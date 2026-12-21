@@ -1,0 +1,171 @@
+# How TinyHand works
+
+TinyHand looks simple: it draws a hand where the mouse is. The work goes into two promises:
+
+1. **The pointer never lags.** The hand follows the mouse at the monitor's refresh rate, even at 4K.
+2. **The mouse is never taken hostage.** TinyHand swallows clicks while the pointer is on. If it hangs or
+   crashes, the user must get their mouse and cursor back without having to log off.
+
+Most of the design follows from those two promises.
+
+## The pieces
+
+| Folder | What lives there |
+|---|---|
+| `App/` | Startup, the tray icon and menu, the toolbar, hotkeys, settings, commands, the watchdog |
+| `Input/` | The low-level mouse and keyboard hooks, the decision about which clicks to swallow, hiding the cursor |
+| `Pointer/` | What the pointer *is*: the hand pictures, the arm's geometry, how it moves (`PointerController`), ink, and every look-and-feel number (`Tuning.cs`) |
+| `Rendering/` | Drawing it: the render thread, one see-through window per monitor, the painter, and `Overlay`, which ties them together |
+| `Interop/` | `Native.cs`: the Windows functions TinyHand calls |
+
+The classes with real logic (`ClickRouter`, `ShiftTapDetector`, `PointerController`, `ArmGeometry`, `Ink`,
+`Command`, `Watchdog.Check`, `Settings`) are plain C# with no windows or hooks, and the tests cover them.
+The classes that talk to Windows are kept thin around them.
+
+## Three threads
+
+```mermaid
+flowchart LR
+    subgraph UI["UI thread (TrayApp)"]
+        tray[Tray icon & menu]
+        bar[Toolbar]
+        hot[Hotkeys]
+        pipe[[Command pipe<br/>background thread]]
+    end
+    subgraph HOOK["Hook thread (InputHook)"]
+        ll[Low-level mouse &<br/>keyboard hooks]
+        router[ClickRouter]
+    end
+    subgraph RENDER["Render thread (Overlay)"]
+        ctl[PointerController]
+        paint[PointerPainter]
+        surf[One layered window<br/>per monitor]
+    end
+    wd([Watchdog timer])
+
+    ll --> router
+    router -- "events queue + wake" --> ctl
+    UI -- "Post(work)" --> RENDER
+    RENDER -- "events via SynchronizationContext" --> UI
+    pipe -- BeginInvoke --> UI
+    wd -. "heartbeats" .-> UI
+    wd -. "heartbeats" .-> RENDER
+    wd -- "Failsafe()" --> HOOK
+```
+
+**UI thread.** An ordinary WinForms thread running `TrayApp`. It owns the tray icon, the toolbar and the
+hotkeys, and it handles commands. It never draws the pointer.
+
+**Hook thread.** Created by `InputHook`, and it does nothing but run the low-level hooks. Windows calls a
+low-level hook on the thread that installed it, and holds back *every* mouse event in the session until the
+callback returns. If that thread were busy, the whole desktop's pointer would stutter, and after a few slow
+calls Windows quietly removes the hook. So the callback only asks `ClickRouter` whether to swallow the event,
+puts it on a queue, and wakes the render thread.
+
+**Render thread.** Created by `RenderThread` and driven by `Overlay`. Each frame it reads the cursor
+position, drains the input queue into `PointerController`, works out the arm's pose, draws into the window
+for the cursor's monitor, and presents. It paces itself with `DwmFlush`, which returns once per screen
+refresh. When the pointer is still, it sleeps until woken. When the pointer is off, it does no work at all.
+
+The threads never share mutable objects. They talk in three ways:
+
+- **UI → render:** `Overlay.Post(action)` queues work that runs on the render thread. Every public `Overlay`
+  method (`Activate`, `SetStyle`, `Clear`…) is a `Post`.
+- **Render → UI:** `Overlay`'s events (`ActiveChanged`, `MonitorChanged`, `StyleChanged`…) are raised
+  through the UI thread's `SynchronizationContext`, so handlers in `TrayApp` run on the UI thread.
+- **Hook → render:** a `ConcurrentQueue<InputEvent>` and an `AutoResetEvent` to wake the render thread.
+
+`Overlay` has a `[Conditional("DEBUG")]` assert that its state is only touched on the render thread.
+
+## How a click becomes a tap
+
+When the pointer is on, a click must not reach the app underneath (the hand *taps*, it doesn't click). But
+Windows apps get confused if they see a button release without its press, or a press without its release.
+So `ClickRouter` decides at **press** time and remembers: the release of that button always gets the same
+treatment as its press. Some cases let the click through:
+
+- **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses.
+- **Over the toolbar or the taskbar.** The click goes through untouched, and the normal cursor shows there.
+- **One of TinyHand's own menus is open.** Everything goes through, so the menu works.
+
+A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
+it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
+becomes a stroke of ink starting at the press point. Holding Ctrl adds an arrowhead.
+
+## Hiding the system cursor
+
+The hand replaces the cursor, so the real cursor has to disappear. `ShowCursor(false)` doesn't work: it
+only hides the cursor over your own windows, and TinyHand's windows let clicks through, so the cursor is
+always over someone else's. Instead `CursorHider` uses `SetSystemCursor` to swap every system cursor for a
+blank one. That changes the cursor for the whole session, so it must be undone in every case:
+
+| When | Done by |
+|---|---|
+| Pointer turned off | `Overlay` calls `CursorHider.Show()` |
+| Pointer over the toolbar or taskbar | Shown temporarily, hidden again when it leaves |
+| Quit | `TrayApp.Quit` |
+| Unhandled exception, process exit | Handlers installed in `Program.Main` |
+| A hang | The watchdog (below) |
+| A crash nothing could catch | The next start calls `CursorHider.Restore()` first |
+
+`Restore()` reloads the user's cursor scheme (`SPI_SETCURSORS`). That is always safe, even if nothing was
+hidden.
+
+## The see-through windows
+
+Each monitor the pointer visits gets its own window (`Surface` in `MonitorSurfaces.cs`). It is:
+
+- **layered** (`WS_EX_LAYERED`): its pixels come from a bitmap with per-pixel transparency;
+- **transparent to clicks** (`WS_EX_TRANSPARENT`): the mouse goes to whatever is underneath;
+- **topmost, a tool window, never activated**: above other windows, not on the taskbar or in Alt+Tab, and
+  it never takes the keyboard focus.
+
+The painter draws into a DIB section (a bitmap TinyHand can write to directly), and
+`UpdateLayeredWindowIndirect` hands Windows only the rectangle that changed: the hand's old and new
+positions. That is why a frame costs about a millisecond even on a 4K monitor.
+
+There is one window per monitor, not one spanning the whole desktop, because monitors can have different
+DPIs and arrangements (PowerToys FancyZones, different scaling). Within its monitor a window is simple:
+one pixel grid, one size for the hand. Ink belongs to the monitor it was drawn on and fades there when the
+pointer moves on.
+
+## The watchdog
+
+While the pointer is on, every click passes through TinyHand. If the render thread or the UI thread hangs,
+clicks stop working. `Watchdog` runs on a thread-pool timer, separate from both threads. Twice a second
+it reads their heartbeats, and if either is stuck (`RenderStallMs`, `UiStallMs`) it calls
+`Overlay.Failsafe`. That function needs neither stuck thread: it tells the hook thread to remove the hooks
+and restores the cursor itself. A balloon then explains what happened. Debug builds have
+`debug-hang-render` and `debug-hang-ui` commands so you can watch it work.
+
+## One instance, and tinyhand:// links
+
+`SingleInstance` holds a mutex, so only one TinyHand runs per session. A second launch (another
+`TinyHand.exe`, a `tinyhand://on` link, a script) sends its command over a named pipe to the one already
+running, and exits. The pipe:
+
+- accepts only connections from the same Windows account (`PipeOptions.CurrentUserOnly`);
+- reads one line of at most `Command.MaxLength` characters;
+- passes it to `Command.Parse`, which recognises a fixed list of commands and ignores everything else.
+
+`UrlScheme` registers `tinyhand://` under HKCU, so it needs no admin rights.
+
+## Files TinyHand writes
+
+All of them are in `%APPDATA%\TinyHand`:
+
+- `settings.json`: the user's choices. Numbers are clamped to a sensible range when read, and if the file
+  doesn't parse, the defaults are used instead, so a hand-edited file can't break anything.
+- `state.json`: what TinyHand is doing right now, for scripts. Removed on quit.
+- `tinyhand.log`: events and errors, for troubleshooting. It never records keys or what is on the screen.
+- `custom\`: the user's own hand pictures. They are size-checked before they are decoded.
+
+## Where to start
+
+- **Change how the pointer looks or moves:** `Pointer/Tuning.cs` holds every number, each with a comment.
+- **Change what a click does:** `Input/ClickRouter.cs` and `Pointer/PointerController.cs`. Both have
+  tests that describe the current behaviour.
+- **Add a command:** `App/Command.cs` (parsing, with tests), then `TrayApp.Handle`.
+- **Add a menu item:** `App/TrayMenu.cs`.
+- **Add a built-in hand:** `Pointer/PointerStyles.cs`. `HandAsset.Measure` finds the fingertip and the
+  stick by itself.

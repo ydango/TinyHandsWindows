@@ -52,6 +52,9 @@ internal sealed class Toolbar : Form
         };
     }
 
+    // The toolbar must never take the keyboard focus: the presenter's app (a slideshow, an editor)
+    // has to stay active while they click here. So it is shown without activating, refuses
+    // activation by mouse (WM_MOUSEACTIVATE below), and is a tool window with no taskbar button.
     protected override bool ShowWithoutActivation => true;
 
     protected override CreateParams CreateParams
@@ -67,13 +70,15 @@ internal sealed class Toolbar : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        int round = 2; // DWMWCP_ROUND
-        Native.DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
+        // Windows 11 look: rounded corners and a dark frame. Both are ignored on Windows 10.
+        int round = DWMWCP_ROUND;
+        Native.DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
         int dark = 1;
-        Native.DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
+        Native.DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
     }
 
     private const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2;
 
     protected override void WndProc(ref Message m)
     {

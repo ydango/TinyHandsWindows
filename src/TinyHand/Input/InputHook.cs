@@ -8,9 +8,16 @@ internal enum InputKind { Down, Up, Drag, InteractDown, InteractUp, PassThroughD
 
 internal readonly record struct InputEvent(InputKind Kind, int X, int Y, bool Left);
 
-/// Low-level mouse and keyboard hooks on their own thread, so a busy UI or render thread
-/// never makes the system pointer lag. While active, clicks are swallowed (they become taps)
-/// and reported to the overlay. The keyboard hook only watches for a double-tap of Shift.
+/// Low-level mouse and keyboard hooks. While the pointer is on, clicks are swallowed (they become
+/// taps) and reported to the overlay; the keyboard hook only watches for a double-tap of Shift.
+///
+/// Why a thread of its own: Windows calls a low-level hook on the thread that installed it, and
+/// holds back *every* mouse event in the system until the callback returns. If that thread is
+/// busy, the whole desktop's pointer stutters, and after a few slow calls Windows quietly removes
+/// the hook. So this thread does nothing else, and the callbacks only decide and enqueue; the
+/// render thread does the work.
+///
+/// The hooks are installed only while the pointer is on, and removed the moment it turns off.
 internal sealed class InputHook
 {
     private const uint MsgInstall = WM_APP + 1;
@@ -62,7 +69,8 @@ internal sealed class InputHook
         _thread = new Thread(() =>
         {
             _threadId = GetCurrentThreadId();
-            PeekMessage(out _, IntPtr.Zero, 0, 0, 0); // create the queue before anyone posts to it
+            PeekMessage(out _, IntPtr.Zero, 0, 0, 0); // creates the thread's message queue, so PostThreadMessage can't be lost
+            // Install and uninstall arrive as thread messages: hooks must be set and removed on this thread.
             ready.Set();
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
             {

@@ -3,6 +3,20 @@
 Thanks for helping. This page covers building, testing and the conventions the code follows. For how the
 pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 
+## Code map
+
+```
+src/TinyHand/
+  App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Hotkeys,
+               Settings, Command, SingleInstance, UrlScheme, StateFile, Watchdog, Log, DevTools
+  Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider
+  Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
+               ArmGeometry, HandAsset, PointerStyles, Ink
+  Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter
+  Interop/     Native (Windows functions)
+tests/TinyHand.Tests/   one test file per class with logic
+```
+
 ## Build
 
 You need Windows 10 or 11 and the .NET 10 SDK (`global.json` pins the major version).

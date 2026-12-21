@@ -4,6 +4,11 @@ namespace TinyHand;
 
 /// Hides the system pointer everywhere while the hand is on, by swapping every system
 /// cursor for a blank one, and puts the user's cursor scheme back afterwards.
+///
+/// Why not ShowCursor(false): that only hides the cursor over our own windows, and our overlay
+/// is click-through, so the cursor is always over somebody else's. SetSystemCursor changes the
+/// cursor for the whole session, which is also why it must always be undone: on turning off,
+/// on quit, on a crash, and at the next start in case a crash got past all of those.
 internal static class CursorHider
 {
     private static readonly object Gate = new();
