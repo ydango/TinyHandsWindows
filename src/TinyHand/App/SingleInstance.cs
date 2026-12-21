@@ -12,32 +12,39 @@ namespace TinyHand;
 internal sealed class SingleInstance : IDisposable
 {
     private const int MaxLine = Command.MaxLength;
+    private const string AppName = "TinyHand"; // the tests use other names, to stay away from a TinyHand that is running
     private readonly Mutex _mutex;
+    private readonly string _name;
 
-    private SingleInstance(Mutex mutex) => _mutex = mutex;
+    private SingleInstance(Mutex mutex, string name)
+    {
+        _mutex = mutex;
+        _name = name;
+    }
 
-    private static string PipeName => $"TinyHand-{Process.GetCurrentProcess().SessionId}-{Environment.UserName}";
+    internal static string PipeName(string name) => $"{name}-{Process.GetCurrentProcess().SessionId}-{Environment.UserName}";
 
     /// Returns the claim if this is the first TinyHand in the session, or null if one is already running.
-    public static SingleInstance? TryClaim()
+    public static SingleInstance? TryClaim(string name = AppName)
     {
-        var mutex = new Mutex(true, @"Local\TinyHand.SingleInstance", out bool first);
+        var mutex = new Mutex(true, $@"Local\{name}.SingleInstance", out bool first);
         if (first)
         {
-            return new SingleInstance(mutex);
+            return new SingleInstance(mutex, name);
         }
         mutex.Dispose();
         return null;
     }
 
-    /// Hands a command to the running TinyHand. Retries for a couple of seconds, since it may still be starting.
-    public static bool Send(string command)
+    /// Hands a command to the running TinyHand. Retries for a few seconds, since it may still be starting.
+    /// Returns false if nothing took it.
+    public static bool Send(string command, string name = AppName, int attempts = 10)
     {
-        for (int attempt = 0; attempt < 10; attempt++)
+        for (int attempt = 0; attempt < attempts; attempt++)
         {
             try
             {
-                using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+                using var client = new NamedPipeClientStream(".", PipeName(name), PipeDirection.Out, PipeOptions.CurrentUserOnly);
                 client.Connect(500);
                 using var writer = new StreamWriter(client);
                 writer.WriteLine(command);
@@ -61,7 +68,7 @@ internal sealed class SingleInstance : IDisposable
             {
                 try
                 {
-                    using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
+                    using var server = new NamedPipeServerStream(PipeName(_name), PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
                     server.WaitForConnection();
                     using var reader = new StreamReader(server);
                     var line = reader.ReadLine();

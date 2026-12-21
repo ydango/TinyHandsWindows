@@ -15,7 +15,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 # Paths under src/TinyHand that hold decisions rather than Windows calls. A new file in Pointer/ counts by itself.
-$logic = "Pointer/*", "Input/ClickRouter.cs", "Input/ShiftTapDetector.cs", "App/Command.cs"
+$logic = "Pointer/*", "Input/ClickRouter.cs", "Input/ShiftTapDetector.cs",
+    "App/Command.cs", "App/SingleInstance.cs", "App/StateFile.cs"
 
 $results = Join-Path $PSScriptRoot "TestResults/coverage"
 if (Test-Path $results) { Remove-Item $results -Recurse -Force } # last run's report

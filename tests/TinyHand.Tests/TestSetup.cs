@@ -5,12 +5,20 @@ namespace TinyHand.Tests;
 [SetUpFixture]
 public class TestSetup
 {
+    private string _folder = null!;
+
     [OneTimeSetUp]
     public void Init()
     {
-        Log.Enabled = false; // never write to the user's %APPDATA%\TinyHand\tinyhand.log
+        // No test may touch the user's own %APPDATA%\TinyHand.
+        _folder = Directory.CreateTempSubdirectory("tinyhand-tests-").FullName;
+        Settings.Directory = _folder;
+        Log.Enabled = false;
         Settings.Current = new Settings();
     }
+
+    [OneTimeTearDown]
+    public void RemoveFolder() => Directory.Delete(_folder, recursive: true);
 
     /// A fresh copy of the default settings for one test.
     internal static Settings Reset()

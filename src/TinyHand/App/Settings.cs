@@ -7,7 +7,8 @@ namespace TinyHand;
 /// User preferences, stored as JSON in %APPDATA%\TinyHand\settings.json.
 internal sealed class Settings
 {
-    public static readonly string Directory =
+    /// The folder for everything TinyHand writes. Only the tests change it, to stay away from the user's files.
+    public static string Directory { get; internal set; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TinyHand");
 
     private static string FilePath => Path.Combine(Directory, "settings.json");

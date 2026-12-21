@@ -44,7 +44,8 @@ suppression really is right, put it next to the code with a comment saying why.
 dotnet test
 ```
 
-About 190 NUnit tests run in a few seconds without windows or hooks. One more drives real overlay windows on
+About 210 NUnit tests run in a few seconds without windows or hooks. They use temporary folders and their own
+pipe names, so they never touch your settings or a TinyHand that is running. One more drives real overlay windows on
 your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
 
 ```powershell
@@ -58,8 +59,8 @@ To see how much of the code the tests run:
 ```
 
 CI runs the same script, shows the table on the build's page, and fails if the tests run less than 90% of the
-logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector` and `Command`). The rest has no
-minimum: it is mostly calls to Windows, which are better checked by running the app. If you add a class with
+logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector`, `Command`, `SingleInstance` and
+`StateFile`). The rest has no minimum: it is mostly calls to Windows, which are better checked by running the app. If you add a class with
 logic outside `Pointer/`, add it to `$logic` at the top of the script. Coverage shows that a line ran, not that
 a test would notice it going wrong, so don't write tests only to raise the number.
 
