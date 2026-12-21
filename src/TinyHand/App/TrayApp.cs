@@ -1,5 +1,8 @@
 using Microsoft.Win32;
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHand;
 
@@ -63,11 +66,11 @@ internal sealed class TrayApp : ApplicationContext
             ToolTipIcon.Warning);
 
         _hotkeys = new Hotkeys(OnHotkey);
-        if (!_hotkeys.Register(HotToggle, MOD_CONTROL | MOD_ALT, 'H'))
+        if (!_hotkeys.Register(HotToggle, HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT, VIRTUAL_KEY.VK_H))
         {
             Log.Write("Ctrl+Alt+H is taken by another app");
         }
-        _hotkeys.Register(HotClear, MOD_CONTROL | MOD_ALT, 'X');
+        _hotkeys.Register(HotClear, HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT, VIRTUAL_KEY.VK_X);
 
         Settings.Changed += OnSettingsChanged;
         SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -180,7 +183,7 @@ internal sealed class TrayApp : ApplicationContext
         _icon.Show(on);
         if (on)
         {
-            _hotkeys.Register(HotEsc, 0, VK_ESCAPE); // Esc is only ours while the pointer is on
+            _hotkeys.Register(HotEsc, 0, VIRTUAL_KEY.VK_ESCAPE); // Esc is only ours while the pointer is on
             ShowToolbar(Settings.Current.ShowToolbar);
             if (!Settings.Current.HintShown)
             {
@@ -221,7 +224,8 @@ internal sealed class TrayApp : ApplicationContext
         {
             _toolbar.Relayout();
             if (!_toolbar.Visible) _toolbar.Show();
-            SetWindowPos(_toolbar.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            PInvoke.SetWindowPos((HWND)_toolbar.Handle, HWND.HWND_TOPMOST, 0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
             Log.Write($"toolbar at {_toolbar.Bounds}, visible={_toolbar.Visible}");
         }
         else if (_toolbar.Visible)

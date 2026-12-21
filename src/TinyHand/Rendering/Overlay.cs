@@ -1,5 +1,7 @@
 using System.Diagnostics;
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
 
 namespace TinyHand;
 
@@ -75,8 +77,11 @@ internal sealed partial class Overlay : IFrameSource
         _thread.Start();
     }
 
+    /// Stops everything and gives the mouse and cursor back. Raises no events from here on, even
+    /// ones already on their way to the UI thread, which is about to tear down what they'd touch.
     public void Shutdown()
     {
+        _shutDown = true;
         _thread.Stop(2000);
         Input.Stop();
         CursorHider.Show();
@@ -126,7 +131,12 @@ internal sealed partial class Overlay : IFrameSource
         Raise(() => { ActiveChanged?.Invoke(false); FailsafeTripped?.Invoke(); });
     }
 
-    private void Raise(Action a) => _ui.Post(_ => a(), null);
+    private volatile bool _shutDown;
+
+    private void Raise(Action a) => _ui.Post(_ =>
+    {
+        if (!_shutDown) a();
+    }, null);
 
     [Conditional("DEBUG")]
     private void AssertRenderThread() =>
@@ -246,7 +256,7 @@ internal sealed partial class Overlay : IFrameSource
         double dt = Math.Clamp((now - _lastFrame) / 1000.0, 0, 0.1);
         _lastFrame = now;
 
-        GetCursorPos(out var p);
+        PInvoke.GetCursorPos(out var p);
         var cursor = _cursorOverride?.Invoke() ?? new Point(p.X, p.Y);
         FollowToMonitor(cursor, now);
         if (_monitors.Current is not { } surface)
@@ -325,7 +335,7 @@ internal sealed partial class Overlay : IFrameSource
     private RectangleF HandleInput(Surface surface, long now)
     {
         var dirty = RectangleF.Empty;
-        bool arrow = KeyDown(VK_CONTROL);
+        bool arrow = Win32.KeyDown(VIRTUAL_KEY.VK_CONTROL);
         var pen = new InkPen(_style.Ink, ArmGeometry.InkWidth(surface.Size.Width, surface.Size.Height), arrow);
         while (Input.TryDequeue(out var e))
         {
@@ -420,12 +430,12 @@ internal sealed partial class Overlay : IFrameSource
     private void ScanTaskbars()
     {
         var list = new List<Rectangle>();
-        var main = FindWindow("Shell_TrayWnd", null); // the primary taskbar
-        if (main != IntPtr.Zero && GetWindowRect(main, out var r)) list.Add(r.ToRectangle());
-        IntPtr next = IntPtr.Zero;
-        while ((next = FindWindowEx(IntPtr.Zero, next, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero) // other monitors
+        var main = PInvoke.FindWindow("Shell_TrayWnd", null); // the primary taskbar
+        if (!main.IsNull && PInvoke.GetWindowRect(main, out var r)) list.Add(r);
+        HWND next = default;
+        while (!(next = PInvoke.FindWindowEx(default, next, "Shell_SecondaryTrayWnd", null)).IsNull) // other monitors
         {
-            if (GetWindowRect(next, out var r2)) list.Add(r2.ToRectangle());
+            if (PInvoke.GetWindowRect(next, out var r2)) list.Add(r2);
         }
         if (!list.SequenceEqual(_taskbars))
         {

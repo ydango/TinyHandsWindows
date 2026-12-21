@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHand;
 
@@ -79,10 +81,10 @@ internal sealed class RenderThread
 
     private unsafe void Run(ManualResetEventSlim ready)
     {
-        timeBeginPeriod(1); // 1 ms timer resolution, so frame pacing sleeps are accurate
+        PInvoke.timeBeginPeriod(1); // 1 ms timer resolution, so frame pacing sleeps are accurate
         _source.Started();
         ready.Set();
-        IntPtr wakeHandle = _wake.SafeWaitHandle.DangerousGetHandle();
+        var wakeHandle = (HANDLE)_wake.SafeWaitHandle.DangerousGetHandle();
         while (!_quit)
         {
             Volatile.Write(ref _heartbeat, Environment.TickCount64);
@@ -107,26 +109,26 @@ internal sealed class RenderThread
             }
             if (moving)
             {
-                if (DwmFlush() != 0) Thread.Sleep(8); // wait for the next display refresh
+                if (PInvoke.DwmFlush().Failed) Thread.Sleep(8); // wait for the next display refresh
             }
             else
             {
                 // Sleep until woken. While frames are wanted, still look every idle tick so the hand
                 // follows a cursor that moved without any input event reaching us.
                 uint timeout = _source.WantsFrames ? Tuning.IdleTickMs : 0xFFFFFFFF;
-                MsgWaitForMultipleObjectsEx(1, &wakeHandle, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+                PInvoke.MsgWaitForMultipleObjectsEx(1, &wakeHandle, timeout, QUEUE_STATUS_FLAGS.QS_ALLINPUT, MSG_WAIT_FOR_MULTIPLE_OBJECTS_EX_FLAGS.MWMO_INPUTAVAILABLE);
             }
         }
         _source.Stopping();
-        timeEndPeriod(1);
+        PInvoke.timeEndPeriod(1);
     }
 
     private static void PumpMessages()
     {
-        while (PeekMessage(out var msg, IntPtr.Zero, 0, 0, PM_REMOVE))
+        while (PInvoke.PeekMessage(out var msg, default, 0, 0, PEEK_MESSAGE_REMOVE_TYPE.PM_REMOVE))
         {
-            TranslateMessage(ref msg);
-            DispatchMessage(ref msg);
+            PInvoke.TranslateMessage(msg);
+            PInvoke.DispatchMessage(msg);
         }
     }
 }

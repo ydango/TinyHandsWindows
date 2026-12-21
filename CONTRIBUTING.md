@@ -13,7 +13,7 @@ src/TinyHand/
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
                ArmGeometry, HandAsset, PointerStyles, Ink
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter
-  Interop/     Native (Windows functions)
+  Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
 tests/TinyHand.Tests/   one test file per class with logic
 ```
 
@@ -49,6 +49,13 @@ $env:TINYHAND_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
 New behaviour should come with a test. The code is arranged so that most decisions (what a click does, where
 the hand goes, how ink fades) live in small classes that take plain values and return plain values, with the
 Windows-facing code only feeding them. Put new logic there, not inside a hook callback or a window procedure.
+
+## Calling Windows
+
+TinyHand declares no Windows functions by hand. [CsWin32](https://github.com/microsoft/CsWin32) generates
+them at build time, with the right types and documentation, from Microsoft's own metadata. To use another
+function, constant or struct, add its name to `src/TinyHand/NativeMethods.txt` and call it as
+`PInvoke.TheFunction(...)`. Go to Definition shows the generated code.
 
 ## Formatting
 

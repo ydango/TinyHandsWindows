@@ -28,3 +28,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Build tools
+
+The Windows API declarations are generated at build time by
+[Microsoft.Windows.CsWin32](https://github.com/microsoft/CsWin32) (MIT License) from the
+[Win32 metadata](https://github.com/microsoft/win32metadata) (MIT License). The package itself is not shipped.

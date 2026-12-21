@@ -2,6 +2,11 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
+using Windows.Win32.UI.WindowsAndMessaging;
+
 namespace TinyHand;
 
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
@@ -62,7 +67,7 @@ internal sealed class Toolbar : Form
         get
         {
             var cp = base.CreateParams;
-            cp.ExStyle |= Native.WS_EX_NOACTIVATE | Native.WS_EX_TOOLWINDOW | Native.WS_EX_TOPMOST;
+            cp.ExStyle |= (int)(WINDOW_EX_STYLE.WS_EX_NOACTIVATE | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_TOPMOST);
             return cp;
         }
     }
@@ -71,20 +76,21 @@ internal sealed class Toolbar : Form
     {
         base.OnHandleCreated(e);
         // Windows 11 look: rounded corners and a dark frame. Both are ignored on Windows 10.
-        int round = DWMWCP_ROUND;
-        Native.DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref round, sizeof(int));
-        int dark = 1;
-        Native.DwmSetWindowAttribute(Handle, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
+        unsafe
+        {
+            var round = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUND;
+            PInvoke.DwmSetWindowAttribute((HWND)Handle, DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &round, (uint)sizeof(DWM_WINDOW_CORNER_PREFERENCE));
+            BOOL dark = true;
+            PInvoke.DwmSetWindowAttribute((HWND)Handle, DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, (uint)sizeof(BOOL));
+        }
     }
 
-    private const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
-    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20, DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2;
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == WM_MOUSEACTIVATE)
+        if (m.Msg == PInvoke.WM_MOUSEACTIVATE)
         {
-            m.Result = MA_NOACTIVATE;
+            m.Result = (IntPtr)PInvoke.MA_NOACTIVATE;
             return;
         }
         base.WndProc(ref m);

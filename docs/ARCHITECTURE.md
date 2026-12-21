@@ -16,7 +16,7 @@ Most of the design follows from those two promises.
 | `Input/` | The low-level mouse and keyboard hooks, the decision about which clicks to swallow, hiding the cursor |
 | `Pointer/` | What the pointer *is*: the hand pictures, the arm's geometry, how it moves (`PointerController`), ink, and every look-and-feel number (`Tuning.cs`) |
 | `Rendering/` | Drawing it: the render thread, one see-through window per monitor, the painter, and `Overlay`, which ties them together |
-| `Interop/` | `Native.cs`: the Windows functions TinyHand calls |
+| `Interop/` | `Win32.cs`: small helpers. The Windows API declarations themselves are generated at build time by [CsWin32](https://github.com/microsoft/CsWin32) from the names in `src/TinyHand/NativeMethods.txt` |
 
 The classes with real logic (`ClickRouter`, `ShiftTapDetector`, `PointerController`, `ArmGeometry`, `Ink`,
 `Command`, `Watchdog.Check`, `Settings`) are plain C# with no windows or hooks, and the tests cover them.

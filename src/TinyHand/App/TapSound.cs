@@ -1,4 +1,7 @@
 using System.Runtime.InteropServices;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Media.Audio;
 
 namespace TinyHand;
 
@@ -41,12 +44,16 @@ internal static class TapSound
                     wav = Synth();
                 }
                 // PlaySound reads the buffer while it plays; stop it before freeing the old one.
-                Native.PlaySound(IntPtr.Zero, IntPtr.Zero, 0);
+                PInvoke.PlaySound(default(PCWSTR), default, 0);
                 if (_pin.IsAllocated) _pin.Free();
                 _pin = GCHandle.Alloc(wav, GCHandleType.Pinned);
                 _loaded = choice;
             }
-            Native.PlaySound(_pin.AddrOfPinnedObject(), IntPtr.Zero, Native.SND_ASYNC | Native.SND_MEMORY | Native.SND_NODEFAULT);
+            unsafe
+            {
+                // With SND_MEMORY the "name" is a pointer to the whole .wav file in memory.
+                PInvoke.PlaySound(new PCWSTR((char*)_pin.AddrOfPinnedObject()), default, SND_FLAGS.SND_ASYNC | SND_FLAGS.SND_MEMORY | SND_FLAGS.SND_NODEFAULT);
+            }
         }
     }
 

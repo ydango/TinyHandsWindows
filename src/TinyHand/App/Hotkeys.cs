@@ -1,4 +1,6 @@
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
 
 namespace TinyHand;
 
@@ -12,26 +14,26 @@ internal sealed class Hotkeys : NativeWindow, IDisposable
     public Hotkeys(Action<int> onHotkey)
     {
         _onHotkey = onHotkey;
-        CreateHandle(new CreateParams { Parent = new IntPtr(-3) }); // HWND_MESSAGE: never shown
+        CreateHandle(new CreateParams { Parent = Win32.HwndMessage });
     }
 
     /// Returns false if another app already owns the shortcut.
-    public bool Register(int id, uint modifiers, int key)
+    public bool Register(int id, HOT_KEY_MODIFIERS modifiers, VIRTUAL_KEY key)
     {
         if (_registered.Contains(id)) return true;
-        bool ok = RegisterHotKey(Handle, id, modifiers | MOD_NOREPEAT, (uint)key);
+        bool ok = PInvoke.RegisterHotKey((HWND)Handle, id, modifiers | HOT_KEY_MODIFIERS.MOD_NOREPEAT, (uint)key);
         if (ok) _registered.Add(id);
         return ok;
     }
 
     public void Unregister(int id)
     {
-        if (_registered.Remove(id)) UnregisterHotKey(Handle, id);
+        if (_registered.Remove(id)) PInvoke.UnregisterHotKey((HWND)Handle, id);
     }
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == WM_HOTKEY)
+        if (m.Msg == PInvoke.WM_HOTKEY)
         {
             _onHotkey((int)m.WParam);
             return;

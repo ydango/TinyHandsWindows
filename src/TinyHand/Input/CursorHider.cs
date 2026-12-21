@@ -1,4 +1,5 @@
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHand;
 
@@ -26,17 +27,24 @@ internal static class CursorHider
             }
             var and = Enumerable.Repeat((byte)0xFF, 32 * 32 / 8).ToArray();
             var xor = new byte[32 * 32 / 8];
-            var blank = CreateCursor(IntPtr.Zero, 0, 0, 32, 32, and, xor);
-            if (blank == IntPtr.Zero)
+            HCURSOR blank;
+            unsafe
+            {
+                fixed (byte* andPlane = and, xorPlane = xor)
+                {
+                    blank = PInvoke.CreateCursor(default, 0, 0, 32, 32, andPlane, xorPlane);
+                }
+            }
+            if (blank.IsNull)
             {
                 return;
             }
-            foreach (var id in SystemCursorIds)
+            foreach (var id in Win32.SystemCursors)
             {
                 // SetSystemCursor takes ownership of the handle, so each id gets its own copy.
-                SetSystemCursor(CopyIcon(blank), id);
+                PInvoke.SetSystemCursor((HCURSOR)(IntPtr)PInvoke.CopyIcon(blank), id);
             }
-            DestroyCursor(blank);
+            PInvoke.DestroyCursor(blank);
             _hidden = true;
         }
     }
@@ -56,5 +64,5 @@ internal static class CursorHider
 
     /// Reloads the user's cursor scheme. Safe to call any time, also to repair
     /// blank cursors left behind by a crash.
-    public static void Restore() => SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, 0);
+    public static void Restore() => PInvoke.SystemParametersInfo(SYSTEM_PARAMETERS_INFO_ACTION.SPI_SETCURSORS, 0, 0);
 }

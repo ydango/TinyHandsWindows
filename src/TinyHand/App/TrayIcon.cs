@@ -1,7 +1,8 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using Microsoft.Win32;
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHand;
 
@@ -29,7 +30,7 @@ internal sealed class TrayIcon : IDisposable
         _handle = bmp.GetHicon();
         _icon.Icon = Icon.FromHandle(_handle);
         _icon.Text = on ? "TinyHand — on" : "TinyHand — off";
-        if (old != IntPtr.Zero) DestroyIcon(old); // Icon.FromHandle doesn't own the handle
+        if (old != IntPtr.Zero) PInvoke.DestroyIcon((HICON)old); // Icon.FromHandle doesn't own the handle
     }
 
     public void Notify(string title, string text, ToolTipIcon kind = ToolTipIcon.None, int ms = 5000) =>
@@ -65,6 +66,6 @@ internal sealed class TrayIcon : IDisposable
     {
         _icon.Visible = false;
         _icon.Dispose();
-        if (_handle != IntPtr.Zero) DestroyIcon(_handle);
+        if (_handle != IntPtr.Zero) PInvoke.DestroyIcon((HICON)_handle);
     }
 }

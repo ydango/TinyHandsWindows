@@ -1,6 +1,9 @@
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
-using static TinyHand.Native;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHand;
 
@@ -16,13 +19,15 @@ internal sealed class Surface : IDisposable
     private static bool s_presentFailed;
 
     public Rectangle Rect { get; private init; }
-    public IntPtr Hwnd { get; private set; }
+    public HWND Hwnd { get; private set; }
     public Bitmap Bitmap { get; private init; } = null!;
     public Graphics G { get; private init; } = null!;
     public Ink Ink { get; } = new();
     public bool Shown { get; set; }
 
-    private IntPtr _memDc, _dib, _oldBitmap;
+    private HDC _memDc;
+    private HBITMAP _dib;
+    private HGDIOBJ _oldBitmap;
 
     public Size Size => Rect.Size;
 
@@ -33,29 +38,35 @@ internal sealed class Surface : IDisposable
         return new Surface { Rect = new Rectangle(0, 0, w, h), Bitmap = bitmap, G = Graphics.FromImage(bitmap) };
     }
 
-    public static Surface Create(Rectangle rect, IntPtr instance)
+    public static unsafe Surface Create(Rectangle rect, HINSTANCE instance)
     {
-        var hwnd = CreateWindowEx(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            WindowClass, "TinyHand", WS_POPUP, rect.X, rect.Y, rect.Width, rect.Height, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
-        if (hwnd == IntPtr.Zero)
+        var hwnd = PInvoke.CreateWindowEx(
+            WINDOW_EX_STYLE.WS_EX_LAYERED | WINDOW_EX_STYLE.WS_EX_TRANSPARENT | WINDOW_EX_STYLE.WS_EX_TOPMOST
+                | WINDOW_EX_STYLE.WS_EX_TOOLWINDOW | WINDOW_EX_STYLE.WS_EX_NOACTIVATE,
+            WindowClass, "TinyHand", WINDOW_STYLE.WS_POPUP, rect.X, rect.Y, rect.Width, rect.Height,
+            default, default, instance, null);
+        if (hwnd.IsNull)
         {
             Log.Write($"overlay window failed: {Marshal.GetLastWin32Error()}");
         }
-        var screen = GetDC(IntPtr.Zero);
-        var memDc = CreateCompatibleDC(screen);
-        ReleaseDC(IntPtr.Zero, screen);
-        var bmi = new BITMAPINFOHEADER
+        var screen = PInvoke.GetDC(default);
+        var memDc = PInvoke.CreateCompatibleDC(screen);
+        _ = PInvoke.ReleaseDC(default, screen);
+        var bmi = new BITMAPINFO
         {
-            biSize = (uint)Marshal.SizeOf<BITMAPINFOHEADER>(),
-            biWidth = rect.Width,
-            biHeight = -rect.Height, // negative: rows run top to bottom, like a GDI+ bitmap
-            biPlanes = 1,
-            biBitCount = 32,
+            bmiHeader = new BITMAPINFOHEADER
+            {
+                biSize = (uint)sizeof(BITMAPINFOHEADER),
+                biWidth = rect.Width,
+                biHeight = -rect.Height, // negative: rows run top to bottom, like a GDI+ bitmap
+                biPlanes = 1,
+                biBitCount = 32,
+            },
         };
-        var dib = CreateDIBSection(memDc, ref bmi, 0, out var bits, IntPtr.Zero, 0);
-        var old = SelectObject(memDc, dib);
+        var dib = PInvoke.CreateDIBSection(memDc, &bmi, DIB_USAGE.DIB_RGB_COLORS, out void* bits, default, 0);
+        var old = PInvoke.SelectObject(memDc, dib);
         // GDI+ draws straight into the DIB's memory, so presenting needs no copy.
-        var bitmap = new Bitmap(rect.Width, rect.Height, rect.Width * 4, PixelFormat.Format32bppPArgb, bits);
+        var bitmap = new Bitmap(rect.Width, rect.Height, rect.Width * 4, PixelFormat.Format32bppPArgb, (IntPtr)bits);
         var g = Graphics.FromImage(bitmap);
         g.Clear(Color.Transparent);
         return new Surface { Rect = rect, Hwnd = hwnd, Bitmap = bitmap, G = g, _memDc = memDc, _dib = dib, _oldBitmap = old };
@@ -69,15 +80,15 @@ internal sealed class Surface : IDisposable
     /// compositor, which is what keeps a 4K overlay cheap.
     public unsafe void Present(Rectangle dirty)
     {
-        if (Hwnd == IntPtr.Zero)
+        if (Hwnd.IsNull)
         {
             return;
         }
-        var dst = new POINT(Rect.X, Rect.Y);
+        var dst = Rect.Location;
         var size = new SIZE(Rect.Width, Rect.Height);
-        var src = new POINT(0, 0);
-        var blend = new BLENDFUNCTION { BlendOp = AC_SRC_OVER, SourceConstantAlpha = 255, AlphaFormat = AC_SRC_ALPHA };
-        var rc = new RECT(dirty.Left, dirty.Top, dirty.Right, dirty.Bottom);
+        var src = Point.Empty;
+        var blend = new BLENDFUNCTION { BlendOp = (byte)PInvoke.AC_SRC_OVER, SourceConstantAlpha = 255, AlphaFormat = (byte)PInvoke.AC_SRC_ALPHA };
+        var rc = new RECT(dirty);
         var info = new UPDATELAYEREDWINDOWINFO
         {
             cbSize = (uint)sizeof(UPDATELAYEREDWINDOWINFO),
@@ -86,10 +97,10 @@ internal sealed class Surface : IDisposable
             hdcSrc = _memDc,
             pptSrc = &src,
             pblend = &blend,
-            dwFlags = ULW_ALPHA,
+            dwFlags = UPDATE_LAYERED_WINDOW_FLAGS.ULW_ALPHA,
             prcDirty = &rc,
         };
-        if (!UpdateLayeredWindowIndirect(Hwnd, ref info) && !s_presentFailed)
+        if (!PInvoke.UpdateLayeredWindowIndirect(Hwnd, &info) && !s_presentFailed)
         {
             s_presentFailed = true; // log once, not every frame
             Log.Write($"UpdateLayeredWindowIndirect failed: {Marshal.GetLastWin32Error()}");
@@ -98,16 +109,18 @@ internal sealed class Surface : IDisposable
 
     public void Dispose()
     {
-        if (Hwnd != IntPtr.Zero) DestroyWindow(Hwnd);
+        if (!Hwnd.IsNull) PInvoke.DestroyWindow(Hwnd);
         G.Dispose();
         Bitmap.Dispose();
-        if (_memDc != IntPtr.Zero)
+        if (!_memDc.IsNull)
         {
-            SelectObject(_memDc, _oldBitmap);
-            DeleteObject(_dib);
-            DeleteDC(_memDc);
+            PInvoke.SelectObject(_memDc, _oldBitmap);
+            PInvoke.DeleteObject(_dib);
+            PInvoke.DeleteDC(_memDc);
         }
-        Hwnd = _memDc = _dib = IntPtr.Zero;
+        Hwnd = default;
+        _memDc = default;
+        _dib = default;
     }
 }
 
@@ -117,8 +130,8 @@ internal sealed class Surface : IDisposable
 internal sealed class MonitorSurfaces
 {
     private readonly List<Surface> _all = new();
-    private WndProc? _wndProc; // kept alive: Windows calls it for every overlay window
-    private IntPtr _instance;
+    private WNDPROC? _wndProc; // kept alive: Windows calls it for every overlay window
+    private HINSTANCE _instance;
 
     public IReadOnlyList<Surface> All => _all;
 
@@ -128,16 +141,22 @@ internal sealed class MonitorSurfaces
     /// Registers the overlay window class. Call once, on the thread that will own the windows.
     public void RegisterWindowClass()
     {
-        _wndProc = (h, m, w, l) => DefWindowProc(h, m, w, l);
-        var wc = new WNDCLASSEX
+        _wndProc = (h, m, w, l) => PInvoke.DefWindowProc(h, m, w, l);
+        _instance = Win32.ThisModule;
+        unsafe
         {
-            cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(),
-            lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_wndProc),
-            hInstance = GetModuleHandle(null),
-            lpszClassName = Surface.WindowClass,
-        };
-        RegisterClassEx(ref wc);
-        _instance = wc.hInstance;
+            fixed (char* className = Surface.WindowClass)
+            {
+                var wc = new WNDCLASSEXW
+                {
+                    cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),
+                    lpfnWndProc = _wndProc,
+                    hInstance = _instance,
+                    lpszClassName = className,
+                };
+                PInvoke.RegisterClassEx(wc);
+            }
+        }
     }
 
     /// Makes the surface for `monitor` current, creating and showing its window if needed. The
@@ -158,7 +177,7 @@ internal sealed class MonitorSurfaces
         if (!next.Shown)
         {
             next.Present(new Rectangle(Point.Empty, monitor.Size)); // fill the window before it appears
-            ShowWindow(next.Hwnd, SW_SHOWNOACTIVATE);
+            PInvoke.ShowWindow(next.Hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
             next.Shown = true;
         }
         BringToTop(next);
@@ -219,32 +238,36 @@ internal sealed class MonitorSurfaces
     }
 
     private static void BringToTop(Surface s) =>
-        SetWindowPos(s.Hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        PInvoke.SetWindowPos(s.Hwnd, HWND.HWND_TOPMOST, 0, 0, 0, 0,
+            SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
 
     /// The monitor nearest to a screen point: its full area and its work area (minus the taskbar).
     public static bool TryGetMonitor(Point p, out Rectangle bounds, out Rectangle workArea)
     {
-        var mon = MonitorFromPoint(new POINT(p.X, p.Y), MONITOR_DEFAULTTONEAREST);
-        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-        if (!GetMonitorInfo(mon, ref mi))
+        var monitor = PInvoke.MonitorFromPoint(p, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+        var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+        if (!PInvoke.GetMonitorInfo(monitor, ref mi))
         {
             bounds = workArea = Rectangle.Empty;
             return false;
         }
-        bounds = mi.rcMonitor.ToRectangle();
-        workArea = mi.rcWork.ToRectangle();
+        bounds = mi.rcMonitor;
+        workArea = mi.rcWork;
         return true;
     }
 
     public static List<Rectangle> MonitorRects()
     {
         var list = new List<Rectangle>();
-        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (mon, _, _, _) =>
+        unsafe
         {
-            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-            if (GetMonitorInfo(mon, ref mi)) list.Add(mi.rcMonitor.ToRectangle());
-            return true;
-        }, IntPtr.Zero);
+            PInvoke.EnumDisplayMonitors(default, (RECT?)null, (monitor, _, _, _) =>
+            {
+                var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+                if (PInvoke.GetMonitorInfo(monitor, ref mi)) list.Add(mi.rcMonitor);
+                return true;
+            }, default);
+        }
         return list;
     }
 }
