@@ -1,0 +1,79 @@
+using System.Runtime.InteropServices;
+
+namespace TinyHand;
+
+/// Plays the little tap sound. Uses the TinyHand .wav files if they were fetched into
+/// assets\sounds, otherwise a synthesized "thock".
+internal static class TapSound
+{
+    public static readonly (string id, string title)[] Choices =
+    {
+        ("thock", "Thock"), ("click", "Click"), ("tock", "Tock"), ("clack", "Clack"),
+        ("typewriter", "Typewriter"), ("snap", "Snap"), ("wood", "Wood block"), ("pop", "Pop"),
+        ("boop", "Boop"), ("blip", "Blip"), ("coin", "Coin"), ("pew", "Pew"),
+        ("squeak", "Squeak"), ("quack", "Quack"), ("chirp", "Chirp"),
+    };
+
+    private static readonly object Gate = new();
+    private static string? _loaded;
+    private static GCHandle _pin;
+
+    public static IEnumerable<(string id, string title)> Available =>
+        Choices.Where(c => File.Exists(PathFor(c.id)) || c.id == "thock");
+
+    private static string PathFor(string id) => Path.Combine(PointerStyles.AssetsDirectory, "sounds", $"tap_{id}.wav");
+
+    public static void Play()
+    {
+        lock (Gate)
+        {
+            var choice = Settings.Current.TapSound;
+            if (_loaded != choice || !_pin.IsAllocated)
+            {
+                byte[] wav;
+                try
+                {
+                    var path = PathFor(choice);
+                    wav = File.Exists(path) ? File.ReadAllBytes(path) : Synth();
+                }
+                catch
+                {
+                    wav = Synth();
+                }
+                // PlaySound reads the buffer while it plays; stop it before freeing the old one.
+                Native.PlaySound(IntPtr.Zero, IntPtr.Zero, 0);
+                if (_pin.IsAllocated) _pin.Free();
+                _pin = GCHandle.Alloc(wav, GCHandleType.Pinned);
+                _loaded = choice;
+            }
+            Native.PlaySound(_pin.AddrOfPinnedObject(), IntPtr.Zero, Native.SND_ASYNC | Native.SND_MEMORY | Native.SND_NODEFAULT);
+        }
+    }
+
+    /// A soft wooden "thock": a low decaying tone with a short noisy click on top.
+    internal static byte[] Synth()
+    {
+        const int rate = 44100;
+        int n = rate * 70 / 1000;
+        var samples = new short[n];
+        var rng = new Random(7);
+        for (int i = 0; i < n; i++)
+        {
+            double t = i / (double)rate;
+            double body = Math.Sin(2 * Math.PI * 190 * t) * Math.Exp(-t * 70);
+            double click = (rng.NextDouble() * 2 - 1) * Math.Exp(-t * 900) * 0.6;
+            double overtone = Math.Sin(2 * Math.PI * 520 * t) * Math.Exp(-t * 160) * 0.3;
+            samples[i] = (short)Math.Clamp((body + click + overtone) * 0.45 * short.MaxValue, short.MinValue, short.MaxValue);
+        }
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        int dataLen = n * 2;
+        w.Write("RIFF"u8.ToArray()); w.Write(36 + dataLen); w.Write("WAVE"u8.ToArray());
+        w.Write("fmt "u8.ToArray()); w.Write(16); w.Write((short)1); w.Write((short)1);
+        w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+        w.Write("data"u8.ToArray()); w.Write(dataLen);
+        foreach (var s in samples) w.Write(s);
+        w.Flush();
+        return ms.ToArray();
+    }
+}

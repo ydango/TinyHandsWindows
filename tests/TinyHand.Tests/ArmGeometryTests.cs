@@ -1,0 +1,157 @@
+namespace TinyHand.Tests;
+
+public class ArmGeometryTests
+{
+    // Landmarks like a typical hand picture: fingertip 2% from the top, wrist at 30%, handle at 85%.
+    private static readonly HandShape Shape = new(
+        Aspect: 0.25, HandTop: 0.016, Tip: 0.02, Wrist: 0.30, RodEnd: 0.85,
+        TipX: 0.42, RodX: 0.5, HandMinX: 0.1, HandMaxX: 0.9, RodMinX: 0.46, RodMaxX: 0.54);
+
+    /// Where the fingertip ends up on screen for a pose, computed from the pose alone.
+    private static PointF Fingertip(HandShape a, Pose p)
+    {
+        double scale = p.HandPts / (a.Wrist - a.HandTop);
+        double lx = (a.TipX - a.RodX) * p.WidthPts;
+        double ly = -(p.RodLen + (a.Wrist - a.Tip) * scale);
+        double d = p.Degrees * Math.PI / 180; // GDI+: clockwise on a y-down screen
+        return new PointF(
+            (float)(p.GripX + lx * Math.Cos(d) - ly * Math.Sin(d)),
+            (float)(p.GripY + lx * Math.Sin(d) + ly * Math.Cos(d)));
+    }
+
+    private static readonly object[] Screens =
+    {
+        new object[] { 1920, 1080, 0.5f, 0.5f },
+        new object[] { 1920, 1080, 0.05f, 0.05f },  // top-left corner
+        new object[] { 1920, 1080, 0.95f, 0.1f },   // top-right
+        new object[] { 1920, 1080, 0.3f, 0.75f },
+        new object[] { 3840, 2160, 0.5f, 0.3f },
+        new object[] { 1440, 2560, 0.5f, 0.2f },    // portrait
+        new object[] { 3440, 1440, 0.1f, 0.5f },    // ultrawide
+    };
+
+    [TestCaseSource(nameof(Screens))]
+    public void The_fingertip_lands_on_the_cursor(int w, int h, float fx, float fy)
+    {
+        var cursor = new PointF(w * fx, h * fy);
+        float grip = (float)ArmGeometry.GripTargetX(cursor.X, w);
+        var pose = ArmGeometry.Hand(Shape, cursor, grip, w, h, size: 0.13, press: 0, shadow: true);
+        var tip = Fingertip(Shape, pose);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tip.X, Is.EqualTo(cursor.X).Within(0.5f));
+            Assert.That(tip.Y, Is.EqualTo(cursor.Y).Within(0.5f));
+        });
+    }
+
+    [TestCase(0.0)]
+    [TestCase(0.5)]
+    [TestCase(1.0)]
+    public void Pressing_keeps_the_fingertip_on_the_cursor(double press)
+    {
+        var cursor = new PointF(700, 400);
+        var pose = ArmGeometry.Hand(Shape, cursor, 1200, 1920, 1080, 0.13, press, shadow: true);
+        var tip = Fingertip(Shape, pose);
+        Assert.That(Math.Abs(tip.X - cursor.X) + Math.Abs(tip.Y - cursor.Y), Is.LessThanOrEqualTo(1));
+    }
+
+    [Test]
+    public void Pressing_shrinks_the_hand_and_lowers_the_shadow()
+    {
+        var up = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
+        var down = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 1, true);
+        Assert.That(down.HandPts, Is.LessThan(up.HandPts));
+        Assert.That(down.ShadowY, Is.LessThan(up.ShadowY));
+        Assert.That(down.Key, Is.Not.EqualTo(up.Key));
+    }
+
+    [Test]
+    public void The_stick_is_held_below_the_bottom_edge()
+    {
+        var pose = ArmGeometry.Hand(Shape, new PointF(960, 540), 1500, 1920, 1080, 0.13, 0, true);
+        Assert.That(pose.GripY, Is.GreaterThan(1080));
+    }
+
+    [Test]
+    public void Hand_size_follows_the_shorter_side_so_portrait_and_landscape_match()
+    {
+        var landscape = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 3840, 2160, 0.13, 0, true);
+        var portrait = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 2160, 3840, 0.13, 0, true);
+        Assert.That(portrait.HandPts, Is.EqualTo(landscape.HandPts));
+        Assert.That(landscape.HandPts, Is.EqualTo(0.13f * 2160).Within(0.01f));
+    }
+
+    [Test]
+    public void A_cursor_right_next_to_the_grip_still_gets_a_short_stick()
+    {
+        // Cursor at the very bottom, directly over the grip: the stick can't get shorter than its minimum.
+        var pose = ArmGeometry.Hand(Shape, new PointF(1000, 1079), 1000, 1920, 1080, 0.13, 0, true);
+        Assert.That(pose.RodLen, Is.GreaterThanOrEqualTo(0.05f * 1080 - 0.01f));
+        Assert.That(float.IsFinite(pose.Degrees), Is.True);
+    }
+
+    [Test]
+    public void No_shadow_means_no_offset()
+    {
+        var pose = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, shadow: false);
+        Assert.That(pose.ShadowX, Is.Zero);
+        Assert.That(pose.ShadowY, Is.Zero);
+    }
+
+    [TestCaseSource(nameof(Screens))]
+    public void The_redraw_box_contains_the_cursor_and_the_grip(int w, int h, float fx, float fy)
+    {
+        var cursor = new PointF(w * fx, h * fy);
+        float grip = (float)ArmGeometry.GripTargetX(cursor.X, w);
+        var pose = ArmGeometry.Hand(Shape, cursor, grip, w, h, 0.13, 0, true);
+        Assert.That(pose.Box.Contains(cursor), Is.True, "cursor");
+        Assert.That(pose.Box.Contains(new PointF(pose.GripX, pose.GripY - 1)), Is.True, "grip");
+    }
+
+    [Test]
+    public void Same_input_gives_the_same_key_so_unchanged_frames_are_skipped()
+    {
+        var a = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
+        var b = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
+        var c = ArmGeometry.Hand(Shape, new PointF(720, 400), 1200, 1920, 1080, 0.13, 0, true);
+        Assert.That(b.Key, Is.EqualTo(a.Key));
+        Assert.That(c.Key, Is.Not.EqualTo(a.Key));
+    }
+
+    [TestCase(0, 1920, 576)]        // never further left than 15% of the width
+    [TestCase(960, 1920, 1536)]     // 30% of the width to the right of the cursor
+    [TestCase(1900, 1920, 2016)]    // up to 5% past the right edge
+    public void Grip_follows_the_cursor_within_limits(double cursorX, double width, double expected)
+    {
+        Assert.That(ArmGeometry.GripTargetX(cursorX, width), Is.EqualTo(expected).Within(0.001));
+    }
+
+    [Test]
+    public void Laser_dot_is_centred_on_the_cursor_and_grows_when_pressed()
+    {
+        var c = new PointF(300, 200);
+        var up = ArmGeometry.Laser(c, 1920, 1080, 0.13, 0);
+        var down = ArmGeometry.Laser(c, 1920, 1080, 0.13, 1);
+        Assert.That(up.Laser, Is.True);
+        Assert.That(up.Cursor, Is.EqualTo(c));
+        Assert.That(down.Radius, Is.GreaterThan(up.Radius));
+        Assert.That(up.Box.X + up.Box.Width / 2, Is.EqualTo(c.X).Within(0.01f));
+        Assert.That(up.Box.Y + up.Box.Height / 2, Is.EqualTo(c.Y).Within(0.01f));
+    }
+
+    [TestCase(800, 600)]
+    [TestCase(1920, 1080)]
+    [TestCase(3840, 2160)]
+    public void Laser_dot_is_never_tiny(int w, int h)
+    {
+        Assert.That(ArmGeometry.Laser(new PointF(10, 10), w, h, 0.06, 0).Radius, Is.GreaterThanOrEqualTo(6));
+    }
+
+    [Test]
+    public void Ink_gets_thicker_on_bigger_monitors_but_never_below_3px()
+    {
+        Assert.That(ArmGeometry.InkWidth(320, 240), Is.EqualTo(3));
+        Assert.That(ArmGeometry.InkWidth(3840, 2160), Is.GreaterThan(ArmGeometry.InkWidth(1920, 1080)));
+        Assert.That(ArmGeometry.InkWidth(1440, 2560), Is.EqualTo(ArmGeometry.InkWidth(2560, 1440)));
+    }
+}
