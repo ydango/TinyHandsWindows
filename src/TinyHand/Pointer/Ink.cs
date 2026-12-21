@@ -42,15 +42,15 @@ internal sealed class Ink
         {
             return RectangleF.Empty;
         }
-        var before = _current.Bounds;
-        var last = _current.Points[^1];
-        if (Math.Abs(p.X - last.X) + Math.Abs(p.Y - last.Y) >= 1.5f)
+        return Change(s =>
         {
-            _current.Points.Add(p);
-        }
-        _current.Arrow = arrow;
-        UpdateBounds(_current);
-        return RectangleF.Union(before, _current.Bounds);
+            var last = s.Points[^1];
+            if (Math.Abs(p.X - last.X) + Math.Abs(p.Y - last.Y) >= 1.5f)
+            {
+                s.Points.Add(p);
+            }
+            s.Arrow = arrow;
+        });
     }
 
     public RectangleF SetArrow(bool arrow)
@@ -59,10 +59,17 @@ internal sealed class Ink
         {
             return RectangleF.Empty;
         }
-        var before = _current.Bounds;
-        _current.Arrow = arrow;
+        return Change(s => s.Arrow = arrow);
+    }
+
+    /// Changes the stroke being drawn; returns the area to repaint, where it was and where it is now.
+    private RectangleF Change(Action<Stroke> change)
+    {
+        var before = _current!.Bounds;
+        change(_current);
         UpdateBounds(_current);
-        return RectangleF.Union(before, _current.Bounds);
+        before.Include(_current.Bounds);
+        return before;
     }
 
     public void End(long now)
@@ -80,7 +87,7 @@ internal sealed class Ink
         var area = RectangleF.Empty;
         foreach (var s in _strokes)
         {
-            area = area.IsEmpty ? s.Bounds : RectangleF.Union(area, s.Bounds);
+            area.Include(s.Bounds);
         }
         _strokes.Clear();
         _current = null;
@@ -108,7 +115,7 @@ internal sealed class Ink
             {
                 continue;
             }
-            area = area.IsEmpty ? s.Bounds : RectangleF.Union(area, s.Bounds);
+            area.Include(s.Bounds);
             if (t >= 1)
             {
                 _strokes.RemoveAt(i);
@@ -129,14 +136,12 @@ internal sealed class Ink
             }
             using var path = BuildPath(s);
             g.TranslateTransform(1f, 1.5f);
-            using (var shadow = new Pen(Color.FromArgb((int)(46 * s.Opacity), 0, 0, 0), s.Width + 1.5f)
-            { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var shadow = Shapes.RoundPen(Color.FromArgb((int)(46 * s.Opacity), 0, 0, 0), s.Width + 1.5f))
             {
                 g.DrawPath(shadow, path);
             }
             g.ResetTransform();
-            using var pen = new Pen(Color.FromArgb((int)(255 * s.Opacity), s.Color), s.Width)
-            { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            using var pen = Shapes.RoundPen(Color.FromArgb((int)(255 * s.Opacity), s.Color), s.Width);
             g.DrawPath(pen, path);
         }
     }

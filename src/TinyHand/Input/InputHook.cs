@@ -61,7 +61,6 @@ internal sealed class InputHook
     public bool Suspended { get => _suspended; set => _suspended = value; }
     public bool AltClicks { set => _altClicks = value; }
     public bool DoubleShift { set => _doubleShift = value; }
-    public bool IsInstalled => !_mouseHook.IsNull;
 
     /// Screen rectangles (physical pixels) where clicks go to the app underneath: our toolbar, the taskbar.
     public Rectangle[] PassThrough { get => Volatile.Read(ref _passThrough); set => Volatile.Write(ref _passThrough, value); }
@@ -180,7 +179,7 @@ internal sealed class InputHook
         {
             _shiftTaps.OtherInput();
             bool interact = _clickThrough || (_altClicks && Win32.KeyDown(VIRTUAL_KEY.VK_MENU));
-            swallow = _router.Down(b, x, y, _suspended, interact, Contains(PassThrough, x, y), out report);
+            swallow = _router.Down(b, x, y, _suspended, interact, IsOverPassThrough(x, y), out report);
         }
         else
         {
@@ -215,9 +214,10 @@ internal sealed class InputHook
         _wake.Set();
     }
 
-    private static bool Contains(Rectangle[] rects, int x, int y)
+    /// Whether a screen point is somewhere clicks go through. Runs inside the hook, so no allocations.
+    public bool IsOverPassThrough(int x, int y)
     {
-        foreach (var r in rects)
+        foreach (var r in PassThrough)
         {
             if (r.Contains(x, y)) return true;
         }

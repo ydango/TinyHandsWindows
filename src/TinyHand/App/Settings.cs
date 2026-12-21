@@ -12,16 +12,24 @@ internal sealed class Settings
 
     private static string FilePath => Path.Combine(Directory, "settings.json");
 
-    /// Hand length as a fraction of the screen height.
+    /// The hand's height as a fraction of the monitor's shorter side.
     public double PointerSize { get; set; } = Tuning.DefaultPointerSize;
     public bool ShowShadow { get; set; } = true;
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
-    public double FadeSeconds { get; set; } = 3;
+    public double FadeSeconds { get; set; } = DefaultFadeSeconds;
     public bool HandSound { get; set; } = true;
     public bool LaserSound { get; set; } = false;
-    public string TapSound { get; set; } = "thock";
-    public string Style { get; set; } = "lavender";
-    public List<string> Pinned { get; set; } = new() { "lavender", "glove", "coral", "plush", "robot", "laser" };
+
+    /// Hands and the laser dot each remember whether they make the tap sound.
+    public bool SoundFor(PointerStyle style) => style.IsLaser ? LaserSound : HandSound;
+
+    public void SetSoundFor(PointerStyle style, bool on)
+    {
+        if (style.IsLaser) LaserSound = on; else HandSound = on;
+    }
+    public string TapSound { get; set; } = TinyHand.TapSound.DefaultId;
+    public string Style { get; set; } = PointerStyles.DefaultId;
+    public List<string> Pinned { get; set; } = [.. PointerStyles.DefaultPinned];
     /// Hold Alt while clicking to send a real click.
     public bool AltClicksThrough { get; set; } = true;
     public bool DoubleShiftClickThrough { get; set; } = true;
@@ -30,6 +38,7 @@ internal sealed class Settings
 
     /// The pointer size slider's range: the hand's height as a fraction of the monitor's shorter side.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
+    private const double DefaultFadeSeconds = 3, MaxFadeSeconds = 600;
 
     [JsonIgnore] public static Settings Current { get; internal set; } = new();
 
@@ -52,11 +61,11 @@ internal sealed class Settings
             result = new Settings();
         }
         result.PointerSize = double.IsFinite(result.PointerSize) ? Math.Clamp(result.PointerSize, MinPointerSize, MaxPointerSize) : Tuning.DefaultPointerSize;
-        result.FadeSeconds = double.IsFinite(result.FadeSeconds) ? Math.Clamp(result.FadeSeconds, 0, 600) : 3;
+        result.FadeSeconds = double.IsFinite(result.FadeSeconds) ? Math.Clamp(result.FadeSeconds, 0, MaxFadeSeconds) : DefaultFadeSeconds;
         result.Pinned ??= new List<string>();
         if (result.Pinned.Count > 64) result.Pinned = result.Pinned.Take(64).ToList();
-        result.Style ??= "lavender";
-        result.TapSound ??= "thock";
+        result.Style ??= PointerStyles.DefaultId;
+        result.TapSound ??= TinyHand.TapSound.DefaultId;
         return result;
     }
 

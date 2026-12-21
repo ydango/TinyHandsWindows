@@ -15,8 +15,6 @@ internal static class CursorHider
     private static readonly object Gate = new();
     private static bool _hidden;
 
-    public static bool IsHidden { get { lock (Gate) return _hidden; } }
-
     public static void Hide()
     {
         lock (Gate)

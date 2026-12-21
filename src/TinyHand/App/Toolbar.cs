@@ -1,7 +1,5 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using System.Runtime.InteropServices;
-
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Dwm;
@@ -85,7 +83,6 @@ internal sealed class Toolbar : Form
         }
     }
 
-
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == PInvoke.WM_MOUSEACTIVATE)
@@ -131,6 +128,9 @@ internal sealed class Toolbar : Form
         Relayout();
     }
 
+    /// The text left of the buttons: a passing hint, or a reminder that click-through is on.
+    private string? HintText => _hint ?? (_clickThrough ? "Click-through" : null);
+
     private IReadOnlyList<PointerStyle> ShownStyles()
     {
         var list = PointerStyles.Pinned.ToList();
@@ -147,10 +147,10 @@ internal sealed class Toolbar : Form
         int button = (int)(40 * s), gap = (int)(6 * s), padX = (int)(10 * s), padY = (int)(8 * s);
         var styles = ShownStyles();
         int hintW = 0;
-        if (_hint != null || _clickThrough)
+        if (HintText is { } hint)
         {
             using var g = CreateGraphics();
-            hintW = (int)Math.Ceiling(g.MeasureString(_hint ?? "Click-through", HintFont).Width) + (int)(16 * s);
+            hintW = (int)Math.Ceiling(g.MeasureString(hint, HintFont).Width) + (int)(16 * s);
         }
         int count = styles.Count + 3; // more, sound, exit
         int width = padX * 2 + count * button + (count - 1) * gap + (int)(10 * s) + hintW;
@@ -190,9 +190,7 @@ internal sealed class Toolbar : Form
     private Font? _hintFont;
     private Font HintFont => _hintFont ??= new Font("Segoe UI", 12f * Scale_, GraphicsUnit.Pixel); // pixels at this monitor's DPI
     private Font? _iconFont;
-    private Font IconFont => _iconFont ??= new Font(IconFontFamily, 17f * Scale_, GraphicsUnit.Pixel);
-    private static readonly string IconFontFamily =
-        new InstalledFontCollection().Families.Any(f => f.Name == "Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets";
+    private Font IconFont => _iconFont ??= new Font(Fonts.Icons, 17f * Scale_, GraphicsUnit.Pixel);
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
@@ -210,9 +208,8 @@ internal sealed class Toolbar : Form
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
         float s = Scale_;
 
-        if (_hint != null || _clickThrough)
+        if (HintText is { } text)
         {
-            var text = _hint ?? "Click-through";
             var first = _hits.Count > 0 ? _hits[0].rect : new Rectangle(0, 0, 0, Height);
             var area = new RectangleF((int)(10 * s), 0, first.Left - (int)(14 * s), Height);
             using var brush = new SolidBrush(_hint != null ? Color.FromArgb(230, 230, 235) : Color.FromArgb(255, 196, 120));
@@ -225,7 +222,7 @@ internal sealed class Toolbar : Form
             bool selected = _selected?.Id == id;
             if (selected || _hover == id)
             {
-                using var path = RoundRect(rect, 9 * s);
+                using var path = Shapes.RoundedRect(rect, 9 * s);
                 using var b = new SolidBrush(selected ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255));
                 g.FillPath(b, path);
             }
@@ -264,18 +261,6 @@ internal sealed class Toolbar : Form
         using var brush = new SolidBrush(Color.FromArgb(235, 235, 240));
         using var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(glyph, IconFont, brush, rect, fmt);
-    }
-
-    private static GraphicsPath RoundRect(Rectangle r, float radius)
-    {
-        var p = new GraphicsPath();
-        float d = radius * 2;
-        p.AddArc(r.X, r.Y, d, d, 180, 90);
-        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
     }
 
     private string? HitTest(Point p) => _hits.FirstOrDefault(h => h.rect.Contains(p)).id;
@@ -343,7 +328,7 @@ internal sealed class Toolbar : Form
         {
             var item = new ToolStripMenuItem(st.Title) { Checked = _selected?.Id == st.Id, Tag = st };
             if (_thumbs.TryGetValue(st.Id, out var t)) item.Image = t;
-            else if (!st.IsLaser) Thumbnails.Request(st.Id);
+            else Thumbnails.Request(st.Id);
             item.Click += (_, _) => Pick?.Invoke(st);
             _more.Items.Add(item);
         }
@@ -358,16 +343,19 @@ internal static class Thumbnails
     public static event Action<string, Bitmap>? Ready;
     private static readonly HashSet<string> Requested = new();
 
+    /// Starts building a thumbnail, once per pointer. The laser dot has none: it is drawn directly.
     public static void Request(string id)
     {
+        if (PointerStyles.Find(id) is not { IsLaser: false } style)
+        {
+            return;
+        }
         lock (Requested)
         {
             if (!Requested.Add(id)) return;
         }
         ThreadPool.QueueUserWorkItem(_ =>
         {
-            var style = PointerStyles.Find(id);
-            if (style == null || style.IsLaser) return;
             using var asset = HandAsset.Load(style);
             if (asset == null) return;
             Ready?.Invoke(id, asset.Thumbnail(64));
@@ -376,6 +364,6 @@ internal static class Thumbnails
 
     public static void RequestAll()
     {
-        foreach (var s in PointerStyles.All) if (!s.IsLaser) Request(s.Id);
+        foreach (var s in PointerStyles.All) Request(s.Id);
     }
 }

@@ -9,6 +9,9 @@ namespace TinyHand;
 /// assets\sounds, otherwise a synthesized "thock".
 internal static class TapSound
 {
+    /// The one that always works: synthesized when the sound files weren't fetched.
+    public const string DefaultId = "thock";
+
     public static readonly (string id, string title)[] Choices =
     {
         ("thock", "Thock"), ("click", "Click"), ("tock", "Tock"), ("clack", "Clack"),
@@ -22,7 +25,7 @@ internal static class TapSound
     private static GCHandle _pin;
 
     public static IEnumerable<(string id, string title)> Available =>
-        Choices.Where(c => File.Exists(PathFor(c.id)) || c.id == "thock");
+        Choices.Where(c => File.Exists(PathFor(c.id)) || c.id == DefaultId);
 
     private static string PathFor(string id) => Path.Combine(PointerStyles.AssetsDirectory, "sounds", $"tap_{id}.wav");
 

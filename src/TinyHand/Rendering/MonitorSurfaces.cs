@@ -220,13 +220,6 @@ internal sealed class MonitorSurfaces
         foreach (var s in _all) BringToTop(s);
     }
 
-    /// For tests and developer checks: uses a surface that has no window.
-    internal void UseOffscreen(Surface s)
-    {
-        _all.Add(s);
-        Current = s;
-    }
-
     private void Remove(Surface s)
     {
         _all.Remove(s);
@@ -245,8 +238,7 @@ internal sealed class MonitorSurfaces
     public static bool TryGetMonitor(Point p, out Rectangle bounds, out Rectangle workArea)
     {
         var monitor = PInvoke.MonitorFromPoint(p, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
-        var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
-        if (!PInvoke.GetMonitorInfo(monitor, ref mi))
+        if (!TryGetInfo(monitor, out var mi))
         {
             bounds = workArea = Rectangle.Empty;
             return false;
@@ -263,11 +255,16 @@ internal sealed class MonitorSurfaces
         {
             PInvoke.EnumDisplayMonitors(default, (RECT?)null, (monitor, _, _, _) =>
             {
-                var mi = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
-                if (PInvoke.GetMonitorInfo(monitor, ref mi)) list.Add(mi.rcMonitor);
+                if (TryGetInfo(monitor, out var mi)) list.Add(mi.rcMonitor);
                 return true;
             }, default);
         }
         return list;
+    }
+
+    private static bool TryGetInfo(HMONITOR monitor, out MONITORINFO info)
+    {
+        info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+        return PInvoke.GetMonitorInfo(monitor, ref info);
     }
 }

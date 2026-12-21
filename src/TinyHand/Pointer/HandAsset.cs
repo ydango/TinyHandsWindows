@@ -9,19 +9,7 @@ namespace TinyHand;
 internal sealed class HandAsset : IDisposable
 {
     public required Bitmap Image { get; init; }
-    public double Aspect { get; init; }
-    public double HandTop { get; init; }
-    public double Tip { get; init; }
-    public double Wrist { get; init; }
-    public double StickEnd { get; init; }
-    public double TipX { get; init; }
-    public double StickX { get; init; }
-    public double HandMinX { get; init; }
-    public double HandMaxX { get; init; }
-    public double StickMinX { get; init; }
-    public double StickMaxX { get; init; }
-
-    public HandShape Shape => new(Aspect, HandTop, Tip, Wrist, StickEnd, TipX, StickX, HandMinX, HandMaxX, StickMinX, StickMaxX);
+    public required HandShape Shape { get; init; }
 
     private Bitmap? _display;
     private Bitmap? _shadow;
@@ -150,46 +138,44 @@ internal sealed class HandAsset : IDisposable
         int stickEnd = lastRow;
         for (int y = from; y < h; y++) if (counts[y] > 1.8 * stickW) { stickEnd = y; break; }
 
-        int minX = w, maxX = 0;
-        for (int y = top; y < wrist; y++)
+        // The leftmost and rightmost solid columns over rows [from, to).
+        (int min, int max) Extent(int from, int to)
         {
-            if (lo[y] >= 0)
+            int min = w, max = 0;
+            for (int y = from; y < to; y++)
             {
-                minX = Math.Min(minX, lo[y]);
-                maxX = Math.Max(maxX, hi[y]);
+                if (lo[y] >= 0)
+                {
+                    min = Math.Min(min, lo[y]);
+                    max = Math.Max(max, hi[y]);
+                }
             }
+            return (min, max);
         }
-
-        int stickMin = w, stickMax = 0;
-        for (int y = wrist; y < stickEnd; y++)
-        {
-            if (lo[y] >= 0)
-            {
-                stickMin = Math.Min(stickMin, lo[y]);
-                stickMax = Math.Max(stickMax, hi[y]);
-            }
-        }
+        var (handMin, handMax) = Extent(top, wrist);
+        var (stickMin, stickMax) = Extent(wrist, stickEnd);
         if (stickMin > stickMax)
         {
             stickMin = 0;
             stickMax = w - 1;
         }
 
-        double fh = h;
+        double fh = h, fw = w;
         return new HandAsset
         {
             Image = image,
-            Aspect = w / fh,
-            HandTop = Math.Max(0, top - 0.004 * fh) / fh,
-            Tip = top / fh,
-            Wrist = wrist / fh,
-            StickEnd = stickEnd / fh,
-            TipX = Center(Math.Min(h - 1, top + h / 200)),
-            StickX = Center((wrist + stickEnd) / 2),
-            HandMinX = minX / (double)w,
-            HandMaxX = maxX / (double)w,
-            StickMinX = stickMin / (double)w,
-            StickMaxX = (stickMax + 1) / (double)w,
+            Shape = new HandShape(
+                Aspect: w / fh,
+                HandTop: Math.Max(0, top - 0.004 * fh) / fh,
+                Tip: top / fh,
+                Wrist: wrist / fh,
+                StickEnd: stickEnd / fh,
+                TipX: Center(Math.Min(h - 1, top + h / 200)),
+                StickX: Center((wrist + stickEnd) / 2),
+                HandMinX: handMin / fw,
+                HandMaxX: handMax / fw,
+                StickMinX: stickMin / fw,
+                StickMaxX: (stickMax + 1) / fw),
         };
     }
 
@@ -306,12 +292,13 @@ internal sealed class HandAsset : IDisposable
     /// A square picture of just the hand, for the toolbar and menus.
     public Bitmap Thumbnail(int px)
     {
+        var s = Shape;
         double w = Image.Width, h = Image.Height;
-        double handW = (HandMaxX - HandMinX) * w;
-        double handH = (Wrist - HandTop) * h;
+        double handW = (s.HandMaxX - s.HandMinX) * w;
+        double handH = (s.Wrist - s.HandTop) * h;
         double side = Math.Max(handW, handH) * 1.06;
-        double cx = (HandMinX + HandMaxX) / 2 * w;
-        double cy = (HandTop + Wrist) / 2 * h;
+        double cx = (s.HandMinX + s.HandMaxX) / 2 * w;
+        double cy = (s.HandTop + s.Wrist) / 2 * h;
         var rect = new RectangleF((float)(cx - side / 2), (float)(cy - side / 2), (float)side, (float)side);
         var bmp = new Bitmap(px, px, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(bmp);
@@ -343,17 +330,17 @@ internal static class ClassicHand
         var outline = Color.FromArgb(92, 58, 38);
         var skin = Color.FromArgb(255, 214, 170);
         var skinShade = Color.FromArgb(240, 180, 135);
-        var cuff = Color.FromArgb(135, 84, 242);
+        var cuff = PointerStyles.Purple;
         var wood = Color.FromArgb(196, 132, 74);
         var woodDark = Color.FromArgb(150, 94, 46);
 
-        using var finger = Rounded(new RectangleF(172, 24, 60, 250), 30);
-        using var palm = Rounded(new RectangleF(112, 218, 190, 200), 56);
+        using var finger = Shapes.RoundedRect(new RectangleF(172, 24, 60, 250), 30);
+        using var palm = Shapes.RoundedRect(new RectangleF(112, 218, 190, 200), 56);
         using var thumb = new GraphicsPath();
         thumb.AddEllipse(78, 262, 86, 120);
-        using var cuffPath = Rounded(new RectangleF(146, 398, 118, 76), 18);
-        using var stick = Rounded(new RectangleF(186, 460, 38, 960), 12);
-        using var handle = Rounded(new RectangleF(152, 1400, 106, 190), 34);
+        using var cuffPath = Shapes.RoundedRect(new RectangleF(146, 398, 118, 76), 18);
+        using var stick = Shapes.RoundedRect(new RectangleF(186, 460, 38, 960), 12);
+        using var handle = Shapes.RoundedRect(new RectangleF(152, 1400, 106, 190), 34);
 
         // Outline pass first, so overlapping shapes read as one silhouette.
         using (var pen = new Pen(outline, 14) { LineJoin = LineJoin.Round })
@@ -394,17 +381,5 @@ internal static class ClassicHand
             g.FillEllipse(b, 196, 480, 8, 900);
         }
         return bmp;
-    }
-
-    private static GraphicsPath Rounded(RectangleF r, float radius)
-    {
-        var p = new GraphicsPath();
-        float d = radius * 2;
-        p.AddArc(r.X, r.Y, d, d, 180, 90);
-        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
     }
 }

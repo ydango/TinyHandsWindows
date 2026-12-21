@@ -1,18 +1,10 @@
 namespace TinyHand.Tests;
 
-public class SettingsTests
+public class SettingsTests : TempFolderTests
 {
-    private string _dir = null!;
-
-    [SetUp]
-    public void MakeFolder() => _dir = Directory.CreateTempSubdirectory("tinyhand-tests-").FullName;
-
-    [TearDown]
-    public void RemoveFolder() => Directory.Delete(_dir, recursive: true);
-
     private string File(string json)
     {
-        var path = Path.Combine(_dir, "settings.json");
+        var path = Path.Combine(Dir, "settings.json");
         System.IO.File.WriteAllText(path, json);
         return path;
     }
@@ -20,7 +12,7 @@ public class SettingsTests
     [Test]
     public void Missing_file_gives_defaults()
     {
-        var s = Settings.LoadFrom(Path.Combine(_dir, "nope.json"));
+        var s = Settings.LoadFrom(Path.Combine(Dir, "nope.json"));
         Assert.That(s.PointerSize, Is.EqualTo(0.13));
         Assert.That(s.Style, Is.EqualTo("lavender"));
         Assert.That(s.AltClicksThrough, Is.True);

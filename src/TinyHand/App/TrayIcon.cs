@@ -49,9 +49,7 @@ internal sealed class TrayIcon : IDisposable
             g.FillEllipse(badge, 1, 1, 30, 30);
             fg = Color.White;
         }
-        // Segoe Fluent Icons ships with Windows 11; Segoe MDL2 Assets is the Windows 10 equivalent.
-        var family = new InstalledFontCollection().Families.Any(f => f.Name == "Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets";
-        using var font = new Font(family, on ? 15 : 18, GraphicsUnit.Pixel);
+        using var font = new Font(Fonts.Icons, on ? 15 : 18, GraphicsUnit.Pixel);
         using var brush = new SolidBrush(fg);
         using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString("\uE7C9", font, brush, new RectangleF(0, 1, 32, 32), format); // TouchPointer: a pointing hand

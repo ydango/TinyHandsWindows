@@ -2,16 +2,8 @@ using System.Drawing.Imaging;
 
 namespace TinyHand.Tests;
 
-public class HandAssetTests
+public class HandAssetTests : TempFolderTests
 {
-    private string _dir = null!;
-
-    [SetUp]
-    public void MakeFolder() => _dir = Directory.CreateTempSubdirectory("tinyhand-tests-").FullName;
-
-    [TearDown]
-    public void RemoveFolder() => Directory.Delete(_dir, recursive: true);
-
     /// A simple hand on a stick: a finger, a fist, a thin stick and a wide handle.
     private static Bitmap Puppet(int fingerX = 90)
     {
@@ -32,17 +24,17 @@ public class HandAssetTests
         using var a = HandAsset.Measure(Puppet())!;
         Assert.Multiple(() =>
         {
-            Assert.That(a.Aspect, Is.EqualTo(0.2).Within(1e-6));
-            Assert.That(a.Tip, Is.EqualTo(0.10).Within(0.001));
-            Assert.That(a.Wrist, Is.EqualTo(0.40).Within(0.001));
-            Assert.That(a.StickEnd, Is.EqualTo(0.80).Within(0.001));
-            Assert.That(a.HandTop, Is.LessThanOrEqualTo(a.Tip));
-            Assert.That(a.TipX, Is.EqualTo(0.4975).Within(0.001));
-            Assert.That(a.StickX, Is.EqualTo(0.4975).Within(0.001));
-            Assert.That(a.HandMinX, Is.EqualTo(0.20).Within(0.001));
-            Assert.That(a.HandMaxX, Is.EqualTo(0.795).Within(0.001));
-            Assert.That(a.StickMinX, Is.EqualTo(0.475).Within(0.001));
-            Assert.That(a.StickMaxX, Is.EqualTo(0.525).Within(0.001));
+            Assert.That(a.Shape.Aspect, Is.EqualTo(0.2).Within(1e-6));
+            Assert.That(a.Shape.Tip, Is.EqualTo(0.10).Within(0.001));
+            Assert.That(a.Shape.Wrist, Is.EqualTo(0.40).Within(0.001));
+            Assert.That(a.Shape.StickEnd, Is.EqualTo(0.80).Within(0.001));
+            Assert.That(a.Shape.HandTop, Is.LessThanOrEqualTo(a.Shape.Tip));
+            Assert.That(a.Shape.TipX, Is.EqualTo(0.4975).Within(0.001));
+            Assert.That(a.Shape.StickX, Is.EqualTo(0.4975).Within(0.001));
+            Assert.That(a.Shape.HandMinX, Is.EqualTo(0.20).Within(0.001));
+            Assert.That(a.Shape.HandMaxX, Is.EqualTo(0.795).Within(0.001));
+            Assert.That(a.Shape.StickMinX, Is.EqualTo(0.475).Within(0.001));
+            Assert.That(a.Shape.StickMaxX, Is.EqualTo(0.525).Within(0.001));
         });
     }
 
@@ -50,8 +42,8 @@ public class HandAssetTests
     public void Finds_a_fingertip_that_is_off_centre()
     {
         using var a = HandAsset.Measure(Puppet(fingerX: 50))!;
-        Assert.That(a.TipX, Is.EqualTo(59.5 / 200).Within(0.001));
-        Assert.That(a.StickX, Is.EqualTo(0.4975).Within(0.001));
+        Assert.That(a.Shape.TipX, Is.EqualTo(59.5 / 200).Within(0.001));
+        Assert.That(a.Shape.StickX, Is.EqualTo(0.4975).Within(0.001));
     }
 
     [Test]
@@ -66,11 +58,11 @@ public class HandAssetTests
     {
         using var a = HandAsset.Load(PointerStyles.Find(PointerStyles.ClassicId)!);
         Assert.That(a, Is.Not.Null);
-        Assert.That(a!.Tip, Is.InRange(0, 0.1));
-        Assert.That(a.Wrist, Is.InRange(a.Tip + 0.1, 0.6));
-        Assert.That(a.StickEnd, Is.InRange(a.Wrist, 1));
-        Assert.That(a.StickMinX, Is.InRange(0, a.StickX));
-        Assert.That(a.StickMaxX, Is.InRange(a.StickX, 1));
+        Assert.That(a!.Shape.Tip, Is.InRange(0, 0.1));
+        Assert.That(a.Shape.Wrist, Is.InRange(a.Shape.Tip + 0.1, 0.6));
+        Assert.That(a.Shape.StickEnd, Is.InRange(a.Shape.Wrist, 1));
+        Assert.That(a.Shape.StickMinX, Is.InRange(0, a.Shape.StickX));
+        Assert.That(a.Shape.StickMaxX, Is.InRange(a.Shape.StickX, 1));
     }
 
     [Test]
@@ -85,8 +77,8 @@ public class HandAssetTests
                 using var a = HandAsset.Load(style);
                 Assert.That(a, Is.Not.Null, $"{style.Id} did not load");
                 if (a == null) continue;
-                Assert.That(a.Tip < a.Wrist && a.Wrist < a.StickEnd, Is.True,
-                    $"{style.Id}: tip {a.Tip:0.000} wrist {a.Wrist:0.000} stick end {a.StickEnd:0.000}");
+                Assert.That(a.Shape.Tip < a.Shape.Wrist && a.Shape.Wrist < a.Shape.StickEnd, Is.True,
+                    $"{style.Id}: tip {a.Shape.Tip:0.000} wrist {a.Shape.Wrist:0.000} stick end {a.Shape.StickEnd:0.000}");
             }
         });
     }
@@ -94,17 +86,17 @@ public class HandAssetTests
     [Test]
     public void A_custom_picture_loads()
     {
-        var path = Path.Combine(_dir, "mine.png");
+        var path = Path.Combine(Dir, "mine.png");
         using (var bmp = Puppet()) bmp.Save(path, ImageFormat.Png);
         using var a = HandAsset.Load(Custom(path));
         Assert.That(a, Is.Not.Null);
-        Assert.That(a!.Tip, Is.EqualTo(0.10).Within(0.001));
+        Assert.That(a!.Shape.Tip, Is.EqualTo(0.10).Within(0.001));
     }
 
     [Test]
     public void A_corrupt_picture_is_skipped_without_crashing()
     {
-        var path = Path.Combine(_dir, "broken.png");
+        var path = Path.Combine(Dir, "broken.png");
         File.WriteAllBytes(path, new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G', 1, 2, 3, 4, 5 });
         Assert.That(HandAsset.Load(Custom(path)), Is.Null);
     }
@@ -112,7 +104,7 @@ public class HandAssetTests
     [Test]
     public void A_missing_picture_is_skipped()
     {
-        Assert.That(HandAsset.Load(Custom(Path.Combine(_dir, "gone.png"))), Is.Null);
+        Assert.That(HandAsset.Load(Custom(Path.Combine(Dir, "gone.png"))), Is.Null);
     }
 
     [TestCase(8300, 64, TestName = "Too wide")]
@@ -120,7 +112,7 @@ public class HandAssetTests
     [TestCase(7000, 7000, TestName = "Each side fine, but 49 megapixels")]
     public void Pictures_that_are_too_large_are_refused(int w, int h)
     {
-        var path = Path.Combine(_dir, "huge.png");
+        var path = Path.Combine(Dir, "huge.png");
         using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) bmp.Save(path, ImageFormat.Png);
         Assert.That(HandAsset.Load(Custom(path)), Is.Null);
     }
@@ -128,7 +120,7 @@ public class HandAssetTests
     [Test]
     public void Files_over_40_MB_are_refused_before_being_opened()
     {
-        var path = Path.Combine(_dir, "big.png");
+        var path = Path.Combine(Dir, "big.png");
         using (var f = File.Create(path)) f.SetLength(41L * 1024 * 1024);
         Assert.That(HandAsset.Load(Custom(path)), Is.Null);
     }

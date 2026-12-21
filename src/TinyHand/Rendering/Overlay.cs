@@ -40,10 +40,9 @@ internal sealed partial class Overlay : IFrameSource
     private long _lastFrame;
     private long _lastMove;
     private Point _lastCursor = new(int.MinValue, int.MinValue);
-    private long _lastTopmost;
+    private long _lastChores;
 
     // Where clicks always go through: the taskbars (found by the render thread) and our toolbar (set by the UI).
-    private long _lastTaskbarScan;
     private Rectangle[] _taskbars = Array.Empty<Rectangle>();
     private readonly object _toolbarGate = new();
     private Rectangle _toolbarRect;
@@ -97,8 +96,7 @@ internal sealed partial class Overlay : IFrameSource
 
     public void SettingsChanged() => Post(() =>
     {
-        Input.AltClicks = Settings.Current.AltClicksThrough;
-        Input.DoubleShift = Settings.Current.DoubleShiftClickThrough;
+        ApplyInputSettings();
         _lastPoseKey = "";
         if (!Settings.Current.DoubleShiftClickThrough && Input.ClickThrough)
         {
@@ -179,14 +177,19 @@ internal sealed partial class Overlay : IFrameSource
         {
             DoSetStyle(_style);
         }
-        Input.AltClicks = Settings.Current.AltClicksThrough;
-        Input.DoubleShift = Settings.Current.DoubleShiftClickThrough;
+        ApplyInputSettings();
         Input.SetActive(true);
         _systemCursorShown = false;
         CursorHider.Hide();
         Frame();
         Log.Write("pointer on");
         Raise(() => ActiveChanged?.Invoke(true));
+    }
+
+    private void ApplyInputSettings()
+    {
+        Input.AltClicks = Settings.Current.AltClicksThrough;
+        Input.DoubleShift = Settings.Current.DoubleShiftClickThrough;
     }
 
     private void DoDeactivate()
@@ -224,7 +227,7 @@ internal sealed partial class Overlay : IFrameSource
         _style = style;
         _publicStyle = style;
         _lastPoseKey = "";
-        Union(ref _pendingDirty, _lastPoseBox);
+        _pendingDirty.Include(_lastPoseBox);
         _thread.Wake.Set();
         Raise(() => StyleChanged?.Invoke(style));
     }
@@ -235,7 +238,7 @@ internal sealed partial class Overlay : IFrameSource
         foreach (var s in _monitors.All.ToArray())
         {
             var area = s.Ink.Clear();
-            if (s == _monitors.Current) Union(ref _pendingDirty, area);
+            if (s == _monitors.Current) _pendingDirty.Include(area);
             else _monitors.Drop(s);
         }
     }
@@ -272,15 +275,15 @@ internal sealed partial class Overlay : IFrameSource
 
         var dirty = _pendingDirty;
         _pendingDirty = RectangleF.Empty;
-        Union(ref dirty, HandleInput(surface, now));
-        Union(ref dirty, surface.Ink.Tick(now));
+        dirty.Include(HandleInput(surface, now));
+        dirty.Include(surface.Ink.Tick(now));
         bool otherInkFading = FadeInkOnOtherMonitors(now);
         UpdateSystemCursor(cursor);
 
         var local = surface.ToLocal(cursor);
         bool settling = _pointer.Settle(local.X, surface.Size.Width, dt);
         var pose = _systemCursorShown ? null : ComputePose(local, (float)_pointer.GripX!.Value, surface.Size, _pointer.Press);
-        Union(ref dirty, PoseChange(pose));
+        dirty.Include(PoseChange(pose));
 
         if (!dirty.IsEmpty)
         {
@@ -320,14 +323,10 @@ internal sealed partial class Overlay : IFrameSource
     /// About once a second: keep our windows on top, and notice taskbars that moved.
     private void DoChores(long now)
     {
-        if (now - _lastTopmost > Tuning.ChoresEveryMs)
+        if (now - _lastChores > Tuning.ChoresEveryMs)
         {
-            _lastTopmost = now;
+            _lastChores = now;
             _monitors.KeepOnTop();
-        }
-        if (now - _lastTaskbarScan > Tuning.ChoresEveryMs)
-        {
-            _lastTaskbarScan = now;
             ScanTaskbars();
         }
     }
@@ -349,7 +348,7 @@ internal sealed partial class Overlay : IFrameSource
                 Raise(() => ClickThroughChanged?.Invoke(on));
                 continue;
             }
-            Union(ref dirty, _pointer.Handle(surface.ToLocal(e), surface.Ink, pen, now, out bool tapped));
+            dirty.Include(_pointer.Handle(surface.ToLocal(e), surface.Ink, pen, now, out bool tapped));
             if (tapped)
             {
                 PlayTap();
@@ -357,7 +356,7 @@ internal sealed partial class Overlay : IFrameSource
         }
         if (surface.Ink.IsDrawing)
         {
-            Union(ref dirty, surface.Ink.SetArrow(arrow)); // Ctrl pressed or released mid-stroke
+            dirty.Include(surface.Ink.SetArrow(arrow)); // Ctrl pressed or released mid-stroke
         }
         return dirty;
     }
@@ -382,7 +381,7 @@ internal sealed partial class Overlay : IFrameSource
     /// since clicks there go through. Not mid-press, so a drag doesn't flicker between the two.
     private void UpdateSystemCursor(Point cursor)
     {
-        bool overUi = Input.Suspended || Contains(Input.PassThrough, cursor);
+        bool overUi = Input.Suspended || Input.IsOverPassThrough(cursor.X, cursor.Y);
         if (overUi == _systemCursorShown || _pointer.Held)
         {
             return;
@@ -403,7 +402,7 @@ internal sealed partial class Overlay : IFrameSource
         _lastPoseKey = key;
         var box = pose?.Box ?? RectangleF.Empty;
         var dirty = _lastPoseBox;
-        Union(ref dirty, box);
+        dirty.Include(box);
         _lastPoseBox = box;
         return dirty;
     }
@@ -418,8 +417,7 @@ internal sealed partial class Overlay : IFrameSource
 
     private void PlayTap()
     {
-        bool on = _style.IsLaser ? Settings.Current.LaserSound : Settings.Current.HandSound;
-        if (on)
+        if (Settings.Current.SoundFor(_style))
         {
             ThreadPool.QueueUserWorkItem(_ => TapSound.Play()); // off the render thread: never delay a frame
         }
@@ -451,11 +449,4 @@ internal sealed partial class Overlay : IFrameSource
         Input.PassThrough = toolbar.IsEmpty ? _taskbars : _taskbars.Append(toolbar).ToArray();
     }
 
-    private static bool Contains(Rectangle[] rects, Point p) => rects.Any(r => r.Contains(p));
-
-    private static void Union(ref RectangleF acc, RectangleF r)
-    {
-        if (r.IsEmpty) return;
-        acc = acc.IsEmpty ? r : RectangleF.Union(acc, r);
-    }
 }

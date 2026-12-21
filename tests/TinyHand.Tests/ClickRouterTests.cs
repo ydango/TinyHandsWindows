@@ -123,7 +123,7 @@ public class ClickRouterTests
     {
         Down(Left);
         _r.Reset();
-        Assert.That(_r.LeftSwallowed, Is.False);
+        Assert.That(_r.Move(5, 5), Is.Null, "no drag after reset");
         Assert.That(Up(Left), Is.False);
     }
 }

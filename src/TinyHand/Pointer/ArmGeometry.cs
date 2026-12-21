@@ -11,7 +11,11 @@ internal readonly record struct HandShape(
     double TipX,        // the fingertip's column
     double StickX,      // the stick's centre column
     double HandMinX, double HandMaxX,     // the hand's left and right edges
-    double StickMinX, double StickMaxX);  // the stick's left and right edges
+    double StickMinX, double StickMaxX)   // the stick's left and right edges
+{
+    /// How tall the whole picture is when its hand (top to wrist) is `handHeight` tall.
+    public double PictureHeight(double handHeight) => handHeight / (Wrist - HandTop);
+}
 
 /// Where and how to draw the pointer for one frame, in the monitor's own pixels (y down).
 internal sealed class Pose
@@ -79,7 +83,7 @@ internal static class ArmGeometry
 
         // Scale the picture so the hand (fingertip row to wrist) is the requested height.
         double handHeight = pointerSize * sizeBase * (1 - Tuning.PressShrink * press);
-        double scale = handHeight / (shape.Wrist - shape.HandTop);
+        double scale = shape.PictureHeight(handHeight);
         double pictureWidth = scale * shape.Aspect;
         double tipAboveWrist = (shape.Wrist - shape.Tip) * scale;
         double tipSideways = (shape.TipX - shape.StickX) * pictureWidth; // the fingertip is rarely right above the stick

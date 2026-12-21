@@ -10,15 +10,11 @@ internal sealed class ClickRouter
 
     private readonly bool[] _swallowed = new bool[Buttons];
     private readonly bool[] _interact = new bool[Buttons];
-    private readonly bool[] _passing = new bool[Buttons];
-
-    public bool LeftSwallowed => _swallowed[0];
 
     public void Reset()
     {
         Array.Clear(_swallowed);
         Array.Clear(_interact);
-        Array.Clear(_passing);
     }
 
     /// <param name="suspended">One of our menus is open: everything goes through, unreported.</param>
@@ -30,7 +26,6 @@ internal sealed class ClickRouter
         report = null;
         if (suspended)
         {
-            _passing[button] = true;
             return false;
         }
         if (interact)
@@ -41,7 +36,6 @@ internal sealed class ClickRouter
         }
         if (overPassThrough)
         {
-            _passing[button] = true;
             report = new InputEvent(InputKind.PassThroughDown, x, y, button == 0);
             return false;
         }
@@ -65,7 +59,6 @@ internal sealed class ClickRouter
             _interact[button] = false;
             report = new InputEvent(InputKind.InteractUp, x, y, button == 0);
         }
-        _passing[button] = false;
         return false; // includes a release whose press happened before the pointer came on
     }
 

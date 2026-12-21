@@ -90,11 +90,11 @@ internal sealed class PointerPainter
     private void DrawArm(Graphics g, Pose p, HandAsset hand, Size monitor)
     {
         // Scale the picture once for the resting hand size; per-frame drawing then only shrinks it slightly.
-        double restHeight = Settings.Current.PointerSize * ArmGeometry.SizeBase(monitor.Width, monitor.Height) / (hand.Wrist - hand.HandTop);
-        var (img, shadow, pad) = hand.Display(restHeight);
+        var shape = hand.Shape;
+        var (img, shadow, pad) = hand.Display(shape.PictureHeight(Settings.Current.PointerSize * ArmGeometry.SizeBase(monitor.Width, monitor.Height)));
         float dw = img.Width, dh = img.Height;
-        float handTop = (float)(hand.HandTop * dh), wrist = (float)(hand.Wrist * dh), stickEnd = (float)(hand.StickEnd * dh);
-        float stickX = (float)hand.StickX;
+        float handTop = (float)(shape.HandTop * dh), wrist = (float)(shape.Wrist * dh), stickEnd = (float)(shape.StickEnd * dh);
+        float stickX = (float)shape.StickX;
 
         // Picture coordinates to the arm's local frame (origin at the grip, stick pointing up the -y axis):
         // hand rows [handTop, wrist] -> [-(stickLength + handPts), -stickLength]; stick rows [wrist, stickEnd] -> [-stickLength, 0].
@@ -107,8 +107,8 @@ internal sealed class PointerPainter
 
         // Draw only the columns that hold the stick or the hand; the rest of the picture is
         // transparent, and skipping it makes a frame about four times cheaper at 4K.
-        float stickL = Math.Max(0, (float)hand.StickMinX * dw - 2), stickR = Math.Min(dw, (float)hand.StickMaxX * dw + 2);
-        float handL = Math.Max(0, (float)hand.HandMinX * dw - 2), handR = Math.Min(dw, (float)hand.HandMaxX * dw + 3);
+        float stickL = Math.Max(0, (float)shape.StickMinX * dw - 2), stickR = Math.Min(dw, (float)shape.StickMaxX * dw + 2);
+        float handL = Math.Max(0, (float)shape.HandMinX * dw - 2), handR = Math.Min(dw, (float)shape.HandMaxX * dw + 3);
 
         if (Settings.Current.ShowShadow)
         {

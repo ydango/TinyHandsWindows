@@ -86,7 +86,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             _icon.Notify("TinyHand is in the tray", Instructions, ms: 6000);
         }
-        foreach (var s in PointerStyles.Pinned) if (!s.IsLaser) Thumbnails.Request(s.Id); // warm up the toolbar
+        foreach (var s in PointerStyles.Pinned) Thumbnails.Request(s.Id); // warm up the toolbar
     }
 
     /// For BeginInvoke from other threads.
@@ -94,7 +94,7 @@ internal sealed class TrayApp : ApplicationContext
 
     public bool IsOn => _overlay.IsActive;
     public PointerStyle Style => _overlay.Style;
-    public bool SoundOn => Style.IsLaser ? Settings.Current.LaserSound : Settings.Current.HandSound;
+    public bool SoundOn => Settings.Current.SoundFor(Style);
 
     public void Toggle() => _overlay.Toggle();
     public void ClearDrawing() => _overlay.Clear();
@@ -113,11 +113,8 @@ internal sealed class TrayApp : ApplicationContext
 
     public void SetSound(bool on)
     {
-        bool laser = Style.IsLaser;
-        Settings.Update(s =>
-        {
-            if (laser) s.LaserSound = on; else s.HandSound = on;
-        });
+        var style = Style;
+        Settings.Update(s => s.SetSoundFor(style, on));
         _toolbar.SetSoundOn(on);
         WriteState();
     }

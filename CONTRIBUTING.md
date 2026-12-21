@@ -12,7 +12,8 @@ src/TinyHand/
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
                ArmGeometry, HandAsset, PointerStyles, Ink
-  Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter
+  Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
+               DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
 tests/TinyHand.Tests/   one test file per class with logic
 ```

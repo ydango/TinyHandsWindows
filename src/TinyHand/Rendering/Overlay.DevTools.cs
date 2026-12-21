@@ -11,19 +11,14 @@ internal sealed partial class Overlay
     /// and returns the picture (premultiplied ARGB, transparent where nothing is drawn).
     internal static Bitmap RenderFrame(PointerStyle style, int w, int h, PointF cursor, double press = 0, Action<Ink>? ink = null)
     {
-        var o = new Overlay(new SynchronizationContext());
+        var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
-        var g = surface.G;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        o.DoSetStyle(style);
         if (ink != null)
         {
             ink(surface.Ink);
-            surface.Ink.Draw(g, new RectangleF(0, 0, w, h));
+            surface.Ink.Draw(surface.G, new RectangleF(0, 0, w, h));
         }
-        var pose = o.ComputePose(cursor, (float)ArmGeometry.GripTargetX(cursor.X, w), surface.Size, press);
-        o._painter.DrawPointer(g, pose, o._asset, surface.Size);
-        g.ResetTransform();
+        o.DrawAt(surface, cursor, press);
         o._asset?.Dispose();
         return (Bitmap)surface.Bitmap.Clone();
     }
@@ -31,10 +26,27 @@ internal sealed partial class Overlay
     /// The style actually in use after asking for one (a hand that fails to load falls back to the laser).
     internal static string EffectiveStyle(PointerStyle style)
     {
-        var o = new Overlay(new SynchronizationContext());
-        o.DoSetStyle(style);
+        var o = Offscreen(style);
         o._asset?.Dispose();
         return o._style.Id;
+    }
+
+    /// An overlay with no thread or windows, showing `style`.
+    private static Overlay Offscreen(PointerStyle style)
+    {
+        var o = new Overlay(new SynchronizationContext());
+        o.DoSetStyle(style);
+        return o;
+    }
+
+    /// Draws the pointer with its fingertip on `cursor` and the grip where it settles. Returns the pose.
+    private Pose DrawAt(Surface surface, PointF cursor, double press)
+    {
+        surface.G.SmoothingMode = SmoothingMode.AntiAlias;
+        var pose = ComputePose(cursor, (float)ArmGeometry.GripTargetX(cursor.X, surface.Size.Width), surface.Size, press);
+        _painter.DrawPointer(surface.G, pose, _asset, surface.Size);
+        surface.G.ResetTransform();
+        return pose;
     }
 
     /// Drives the real per-monitor windows with a simulated cursor (no hooks, no cursor hiding):
@@ -52,7 +64,7 @@ internal sealed partial class Overlay
         Settings.Current.FadeSeconds = 0; // keep strokes (not saved)
         var o = new Overlay(new SynchronizationContext());
         o._monitors.RegisterWindowClass();
-        o.DoSetStyle(PointerStyles.Find("lavender") ?? PointerStyles.All[0]);
+        o.DoSetStyle(PointerStyles.Saved);
         o._active = true;
         Point cursor = default;
         o._cursorOverride = () => cursor;
@@ -111,18 +123,14 @@ internal sealed partial class Overlay
     /// Draws poses for a few cursor positions, plus an arrow stroke, into a PNG.
     public static void RenderTest(string path, PointerStyle style, int w, int h)
     {
-        var o = new Overlay(new SynchronizationContext());
+        var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
         var g = surface.G;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        o.DoSetStyle(style);
         var cursors = new[] { new PointF(w * 0.15f, h * 0.2f), new PointF(w * 0.5f, h * 0.45f), new PointF(w * 0.85f, h * 0.7f) };
         foreach (var c in cursors)
         {
-            var pose = o.ComputePose(c, (float)ArmGeometry.GripTargetX(c.X, w), surface.Size, 0);
-            o._painter.DrawPointer(g, pose, o._asset, surface.Size);
+            var pose = o.DrawAt(surface, c, 0);
             using var pen = new Pen(Color.FromArgb(160, 0, 200, 0), 1); // the redraw box
-            g.ResetTransform();
             g.DrawRectangle(pen, Rectangle.Round(pose.Box));
             g.DrawLine(Pens.Red, c.X - 12, c.Y, c.X + 12, c.Y); // the cursor
             g.DrawLine(Pens.Red, c.X, c.Y - 12, c.X, c.Y + 12);
@@ -150,9 +158,8 @@ internal sealed partial class Overlay
     /// Times the per-frame work (pose + draw) for a cursor sweeping across a w×h screen.
     public static string Bench(PointerStyle style, int w, int h, int frames)
     {
-        var o = new Overlay(new SynchronizationContext());
+        var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
-        o.DoSetStyle(style);
         double grip = w / 2.0;
         var lastBox = RectangleF.Empty;
         var times = new List<double>();
