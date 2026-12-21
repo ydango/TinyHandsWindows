@@ -1,0 +1,5 @@
+# Normalise line endings: LF in the repository, CRLF in Windows working copies.
+* text=auto eol=crlf
+*.png binary
+*.wav binary
+*.ico binary

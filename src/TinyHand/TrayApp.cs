@@ -256,7 +256,7 @@ internal sealed class TrayApp : ApplicationContext
         _menu.Items.Clear();
         bool on = _overlay.IsActive;
         _menu.Items.Add(new ToolStripMenuItem(on ? "Turn pointer off" : "Turn pointer on", null, (_, _) => _overlay.Toggle())
-            { ShortcutKeyDisplayString = "Ctrl+Alt+H", Font = new Font(_menu.Font, FontStyle.Bold) });
+        { ShortcutKeyDisplayString = "Ctrl+Alt+H", Font = new Font(_menu.Font, FontStyle.Bold) });
         _menu.Items.Add(new ToolStripMenuItem("Clear drawing", null, (_, _) => _overlay.Clear()) { ShortcutKeyDisplayString = "Ctrl+Alt+X" });
         _menu.Items.Add(new ToolStripSeparator());
 
@@ -268,14 +268,15 @@ internal sealed class TrayApp : ApplicationContext
         }
         pointer.DropDownItems.Add(new ToolStripSeparator());
         pointer.DropDownItems.Add(new ToolStripMenuItem("Pin current pointer to toolbar", null, (_, _) => TogglePin(_overlay.Style))
-            { Checked = Settings.Current.Pinned.Contains(_overlay.Style.Id) });
+        { Checked = Settings.Current.Pinned.Contains(_overlay.Style.Id) });
         pointer.DropDownItems.Add(new ToolStripMenuItem("Open custom hands folder…", null, (_, _) => OpenCustomFolder()));
         pointer.DropDownItems.Add(new ToolStripMenuItem("Reload pointers", null, (_, _) => { PointerStyles.Reload(); _toolbar.Relayout(); }));
         _menu.Items.Add(pointer);
 
         var sound = new ToolStripMenuItem("Tap sound");
         sound.DropDownItems.Add(new ToolStripMenuItem(_overlay.Style.IsLaser ? "Play for the laser dot" : "Play for hands", null,
-            (_, _) => SetSound(!SoundOn)) { Checked = SoundOn });
+            (_, _) => SetSound(!SoundOn))
+        { Checked = SoundOn });
         sound.DropDownItems.Add(new ToolStripSeparator());
         foreach (var (id, title) in TapSound.Available)
         {
@@ -284,7 +285,8 @@ internal sealed class TrayApp : ApplicationContext
             {
                 Settings.Update(s => s.TapSound = captured);
                 TapSound.Play();
-            }) { Checked = Settings.Current.TapSound == id });
+            })
+            { Checked = Settings.Current.TapSound == id });
         }
         _menu.Items.Add(sound);
 
@@ -292,7 +294,7 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var (title, value) in new[] { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) })
         {
             size.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => Settings.Update(s => s.PointerSize = value))
-                { Checked = Math.Abs(Settings.Current.PointerSize - value) < 0.005 });
+            { Checked = Math.Abs(Settings.Current.PointerSize - value) < 0.005 });
         }
         _menu.Items.Add(size);
 
@@ -300,7 +302,7 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var (title, value) in new[] { ("1 second", 1.0), ("3 seconds", 3.0), ("6 seconds", 6.0), ("10 seconds", 10.0), ("Never", 0.0) })
         {
             fade.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => Settings.Update(s => s.FadeSeconds = value))
-                { Checked = Math.Abs(Settings.Current.FadeSeconds - value) < 0.01 });
+            { Checked = Math.Abs(Settings.Current.FadeSeconds - value) < 0.01 });
         }
         _menu.Items.Add(fade);
 

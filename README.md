@@ -1,7 +1,11 @@
 # TinyHand for Windows
 
-A tiny hand on a stick that points at things on your Windows 11 screen. It is a Windows port of
-[TinyHand for macOS](https://github.com/nilbuild/tinyhand), made for screen shares, demos and recordings.
+A tiny hand on a stick that points at things on your Windows 11 screen, made for screen shares, demos and
+recordings.
+
+This is an **unofficial** Windows port of [TinyHand](https://github.com/nilbuild/tinyhand) for macOS by
+Kamran Ahmed. It is not affiliated with or endorsed by the original project; all credit for the idea, the
+artwork and the sounds goes there.
 
 ## Build and run
 
@@ -10,7 +14,7 @@ Requires the .NET 10 SDK.
 ```powershell
 .\fetch-assets.ps1        # optional: the 36 hand designs and 15 tap sounds from the original (~65 MB, MIT)
 dotnet build -c Release
-.\bin\Release\net10.0-windows\TinyHand.exe
+.\src\TinyHand\bin\Release\net10.0-windows\TinyHand.exe
 ```
 
 If you skip `fetch-assets.ps1`, you still get a built-in drawn "Classic" hand, the laser dot and a synthesized tap sound.
@@ -18,7 +22,7 @@ If you skip `fetch-assets.ps1`, you still get a built-in drawn "Classic" hand, t
 To publish a single self-contained folder that runs without .NET installed:
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained -o publish
+dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
 ```
 
 ## Use
@@ -90,31 +94,10 @@ Settings live in `%APPDATA%\TinyHand\settings.json` and a log in `%APPDATA%\Tiny
 | Menu bar icon | Notification-area icon |
 | `⌃⌥H`, `⌃⌥X`, `⌘` for arrows, `⌥`-click | `Ctrl+Alt+H`, `Ctrl+Alt+X`, `Ctrl` for arrows, `Alt`-click |
 
-Developer checks (Debug builds only, or build with `-p:DevTools=true`): `TinyHand.exe --render-test <style> out.png [w h]` draws poses to a PNG,
-`TinyHand.exe --bench out.txt` times frames at 1080p and 4K, `TinyHand.exe --toolbar-test out.png` renders the toolbar,
-`TinyHand.exe --multimon-test out.txt` checks ink across your monitors, and `TinyHand.exe --toolbar-monitors <folder>` places the toolbar on each monitor.
+## Contributing
 
-## Tests
-
-```powershell
-dotnet test tests/TinyHand.Tests
-```
-
-About 140 NUnit tests, a few seconds, no windows or hooks:
-
-- **Clicks** (`ClickRouter`): which presses are swallowed as taps and which reach the app (Alt, click-through,
-  toolbar and taskbar, open menus), and that a release always matches its press.
-- **Double Shift** (`ShiftTapDetector`): timing windows, and that typing capitals or clicking never toggles.
-- **Arm geometry**: the fingertip lands on the cursor on landscape, portrait and ultrawide monitors and while
-  pressed; the redraw box contains everything that gets drawn.
-- **Rendering**: real frames drawn offscreen and checked pixel by pixel (fingertip, laser, ink).
-- **Hand pictures**: landmark measuring, every shipped hand, corrupt and oversized files refused.
-- **Commands, settings, ink fading, the watchdog and the tap sound.**
-
-Most of the behaviour lives in small classes with no Windows dependencies (`InputLogic.cs`, `ArmGeometry.cs`,
-`Command.cs`, `Watchdog.cs`); the hooks and windows only feed them. One test drives real overlay windows
-across monitors and puts a hand on screen briefly, so it is opt-in (category `Desktop`):
-`$env:TINYHAND_DESKTOP_TESTS = 1; dotnet test tests/TinyHand.Tests --filter TestCategory=Desktop`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, how to run the tests, and the
+developer-only checks.
 
 ## Safety
 
@@ -136,5 +119,6 @@ across monitors and puts a hand on screen briefly, so it is opt-in (category `De
 
 ## License
 
-The hand pictures and sounds fetched by `fetch-assets.ps1` come from TinyHand for macOS (MIT, © 2026 Kamran
-Ahmed). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+MIT; see [LICENSE](LICENSE). The arm geometry is ported from TinyHand for macOS, and the hand pictures and
+sounds fetched by `fetch-assets.ps1` come from it (MIT, © 2026 Kamran Ahmed). See
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

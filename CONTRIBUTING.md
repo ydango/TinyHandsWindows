@@ -1,0 +1,68 @@
+# Contributing
+
+Thanks for helping. This page covers building, testing and the conventions the code follows. For how the
+pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
+
+## Build
+
+You need Windows 10 or 11 and the .NET 10 SDK (`global.json` pins the major version).
+
+```powershell
+.\fetch-assets.ps1                 # the hand pictures and sounds from the original project (~65 MB)
+dotnet build                       # Debug: includes the developer checks below
+dotnet build -c Release            # what users get
+.\src\TinyHand\bin\Debug\net10.0-windows\TinyHand.exe
+```
+
+Open `TinyHand.slnx` in Visual Studio 2022 17.13+ or Rider to get both projects.
+
+Warnings are errors, so a build with a warning fails. Fix the warning rather than suppressing it; if a
+suppression really is right, put it next to the code with a comment saying why.
+
+## Test
+
+```powershell
+dotnet test
+```
+
+About 140 NUnit tests run in a few seconds without windows or hooks. One more drives real overlay windows on
+your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
+
+```powershell
+$env:TINYHAND_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
+```
+
+New behaviour should come with a test. The code is arranged so that most decisions (what a click does, where
+the hand goes, how ink fades) live in small classes that take plain values and return plain values, with the
+Windows-facing code only feeding them. Put new logic there, not inside a hook callback or a window procedure.
+
+## Formatting
+
+`.editorconfig` holds the rules. Before you push:
+
+```powershell
+dotnet format
+```
+
+CI fails if `dotnet format whitespace --verify-no-changes` finds anything.
+
+## Developer checks
+
+Debug builds (or `dotnet build -c Release -p:DevTools=true`) include a few self-checks that write files. They
+are left out of Release builds on purpose, so a shipped exe has no command that writes to a path it is given.
+
+| Command | What it does |
+|---|---|
+| `TinyHand.exe --render-test <style> out.png [w h]` | Draws the pointer at a few positions, plus an arrow, to a PNG |
+| `TinyHand.exe --bench out.txt` | Times frames at 1080p and 4K for every style |
+| `TinyHand.exe --toolbar-test out.png` | Renders the toolbar |
+| `TinyHand.exe --multimon-test out.txt` | Checks that ink stays on its own monitor |
+| `TinyHand.exe --toolbar-monitors <folder>` | Places the toolbar on each monitor and screenshots it |
+| `TinyHand.exe debug-hang-render` / `debug-hang-ui` | Freezes a thread so you can watch the watchdog release the mouse |
+
+## Pull requests
+
+- Keep each PR to one change, and say in the description how you checked it.
+- CI builds, runs the tests, and uploads a ready-to-run `TinyHand-win-x64` folder you can try.
+- The hand pictures and sounds belong to the original project and are not committed; `fetch-assets.ps1`
+  downloads them from a pinned commit.

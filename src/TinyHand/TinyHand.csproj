@@ -2,12 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWindowsForms>true</UseWindowsForms>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>TinyHand</AssemblyName>
     <RootNamespace>TinyHand</RootNamespace>
@@ -26,15 +21,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- the unit tests are their own project -->
-    <Compile Remove="tests\**" />
-    <None Remove="tests\**" />
-    <EmbeddedResource Remove="tests\**" />
+    <InternalsVisibleTo Include="TinyHand.Tests" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="assets\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="assets" />
-    <None Include="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The hand pictures and sounds are downloaded by fetch-assets.ps1 into the repository's assets folder. -->
+    <None Include="$(RepoRoot)assets\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="assets" />
+    <None Include="$(RepoRoot)THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="THIRD-PARTY-NOTICES.md" />
+    <None Include="$(RepoRoot)LICENSE" CopyToOutputDirectory="PreserveNewest" Link="LICENSE.txt" />
   </ItemGroup>
 
 </Project>

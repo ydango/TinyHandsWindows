@@ -132,13 +132,13 @@ internal sealed class Ink
             using var path = BuildPath(s);
             g.TranslateTransform(1f, 1.5f);
             using (var shadow = new Pen(Color.FromArgb((int)(46 * s.Opacity), 0, 0, 0), s.Width + 1.5f)
-                   { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             {
                 g.DrawPath(shadow, path);
             }
             g.ResetTransform();
             using var pen = new Pen(Color.FromArgb((int)(255 * s.Opacity), s.Color), s.Width)
-                { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             g.DrawPath(pen, path);
         }
     }
