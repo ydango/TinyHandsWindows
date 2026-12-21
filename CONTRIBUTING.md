@@ -8,11 +8,13 @@ pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 ```
 src/TinyHand/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Hotkeys,
-               Settings, Command, SingleInstance, UrlScheme, StateFile, Watchdog, Log, DevTools
+               Settings, Command, SingleInstance, UrlScheme, StateFile, TapSound, Watchdog,
+               Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
                SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
-               ArmGeometry, HandAsset, Bamboo (draws the cane), PointerStyles, Ink
+               ArmGeometry, HandAsset, Bamboo (draws the cane), PointerStyles,
+               Ink (lines, arrows and the highlighter)
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
@@ -30,7 +32,8 @@ dotnet build -c Release            # what users get
 .\src\TinyHand\bin\Debug\net10.0-windows\TinyHand.exe
 ```
 
-Open `TinyHand.slnx` in Visual Studio 2022 17.13+ or Rider to get both projects.
+Open `TinyHand.slnx` in Visual Studio 2026 or Rider to get both projects. Visual Studio 2022 doesn't support
+.NET 10 projects.
 
 Warnings are errors, so a build with a warning fails. Fix the warning rather than suppressing it; if a
 suppression really is right, put it next to the code with a comment saying why.
@@ -41,7 +44,7 @@ suppression really is right, put it next to the code with a comment saying why.
 dotnet test
 ```
 
-About 140 NUnit tests run in a few seconds without windows or hooks. One more drives real overlay windows on
+About 190 NUnit tests run in a few seconds without windows or hooks. One more drives real overlay windows on
 your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
 
 ```powershell

@@ -2,7 +2,7 @@
   Downloads the hand pictures and tap sounds from the original TinyHand for macOS
   (https://github.com/nilbuild/tinyhand, MIT License, (c) 2026 Kamran Ahmed) into .\assets.
   TinyHand for Windows runs without them (built-in "Classic" hand, laser dot and a
-  synthesized tap sound); with them you get all 36 hands and 15 sounds. About 70 MB.
+  synthesized tap sound); with them you get all 36 hands and 15 sounds. About 65 MB.
 #>
 param(
     [string]$Commit = "69c5afc08f010a51f0b4154158d73f91d30508ae"

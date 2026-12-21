@@ -30,20 +30,26 @@ dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
 | | |
 |---|---|
 | Click the tray icon, or **Ctrl+Alt+H** | Turn the pointer on or off |
-| Right-click the tray icon | Menu: pointer, sound, size, fade time, options |
+| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, fade time, options |
 | Click | Tap (nothing underneath gets clicked) |
 | Hold and drag | Draw on the screen |
 | Hold **Ctrl** while drawing a line | Add an arrowhead to the end of the line |
-| Hold **Shift** while drawing | Switch the line you're drawing to the highlighter, or to a solid line if the highlighter is on. Let go before you finish to switch it back |
 | Pen button on the toolbar | Switch between a solid line and a broad yellow highlighter |
+| Hold **Shift** while drawing | Use the other pen for this line only |
 | Hold **Alt** while clicking | Click for real |
 | Double-tap **Shift** | Let every click through until you double-tap again |
 | **Ctrl+Alt+X** | Clear the drawing |
 | **Esc** | Clear everything and turn the pointer off |
 
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
-to the highlighter, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups (Search, Start,
-notifications, quick settings) always go through.
+to the highlighter, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
+(Search, Start, notifications, quick settings) always go through.
+
+Drawings fade 4.5 seconds after you finish them. To change that, or to keep them until you clear them, right-click
+the tray icon and choose **Drawings fade after**.
+
+**Shift** changes the whole line, including the part already drawn, and letting go changes it back. To keep the
+change, release the mouse button first. The highlighter never gets an arrowhead.
 
 The pointer turns off when you lock the PC or it goes to sleep.
 
@@ -102,6 +108,9 @@ Settings live in `%APPDATA%\TinyHand\settings.json` and a log in `%APPDATA%\Tiny
 | Menu bar icon | Notification-area icon |
 | `⌃⌥H`, `⌃⌥X`, `⌘` for arrows, `⌥`-click | `Ctrl+Alt+H`, `Ctrl+Alt+X`, `Ctrl` for arrows, `Alt`-click |
 
+The highlighter and the bamboo handle are additions in this port. The original's guided way to make a hand with
+ChatGPT is not included, but you can add your own picture (see [Custom hands](#custom-hands)).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, how to run the tests, and the
@@ -115,9 +124,10 @@ developer-only checks.
 - **Commands only from you.** The pipe that `tinyhand://` links and the command line use accepts connections
   from your own Windows account only, and only the fixed commands listed above.
 - **No keystrokes recorded.** The keyboard hook exists only while the pointer is on. It looks only at whether
-  Shift went down or up and whether some other key was pressed.
+  Shift went down or up and whether some other key was pressed. While the pointer is on, TinyHand also checks
+  whether Ctrl, Shift or Alt is held.
 - **No network.** Nothing is downloaded at run time and there is no auto-update. Release builds contain no
-  modes that write files.
+  commands that write to a path they are given.
 - **Size limits.** Custom hand pictures over 40 MB, over 8192 px on a side, or over 40 megapixels are skipped.
 
 ## Known limits

@@ -13,8 +13,8 @@ Most of the design follows from those two promises.
 | Folder | What lives there |
 |---|---|
 | `App/` | Startup, the tray icon and menu, the toolbar, hotkeys, settings, commands, the watchdog |
-| `Input/` | The low-level mouse and keyboard hooks, the decision about which clicks to swallow, hiding the cursor |
-| `Pointer/` | What the pointer *is*: the hand pictures, the arm's geometry, how it moves (`PointerController`), ink, and every look-and-feel number (`Tuning.cs`) |
+| `Input/` | The low-level mouse and keyboard hooks, the decision about which clicks to swallow, finding Windows' open pop-ups, hiding the cursor |
+| `Pointer/` | What the pointer *is*: the hand pictures, the bamboo cane, the arm's geometry, how it moves (`PointerController`), ink (line and highlighter), and every look-and-feel number (`Tuning.cs`) |
 | `Rendering/` | Drawing it: the render thread, one see-through window per monitor, the painter, and `Overlay`, which ties them together |
 | `Interop/` | `Win32.cs`: small helpers. The Windows API declarations themselves are generated at build time by [CsWin32](https://github.com/microsoft/CsWin32) from the names in `src/TinyHand/NativeMethods.txt` |
 
@@ -65,12 +65,13 @@ puts it on a queue, and wakes the render thread.
 **Render thread.** Created by `RenderThread` and driven by `Overlay`. Each frame it reads the cursor
 position, drains the input queue into `PointerController`, works out the arm's pose, draws into the window
 for the cursor's monitor, and presents. It paces itself with `DwmFlush`, which returns once per screen
-refresh. When the pointer is still, it sleeps until woken. When the pointer is off, it does no work at all.
+refresh. When the pointer is still, it checks only ten times a second
+(`Tuning.IdleTickMs`) until something wakes it. When the pointer is off, it does no work at all.
 
 The threads never share mutable objects. They talk in three ways:
 
-- **UI → render:** `Overlay.Post(action)` queues work that runs on the render thread. Every public `Overlay`
-  method (`Activate`, `SetStyle`, `Clear`…) is a `Post`.
+- **UI → render:** `Overlay.Post(action)` queues work that runs on the render thread. The public `Overlay`
+  methods that change the pointer (`Activate`, `SetStyle`, `Clear`…) are each a `Post`.
 - **Render → UI:** `Overlay`'s events (`ActiveChanged`, `MonitorChanged`, `StyleChanged`…) are raised
   through the UI thread's `SynchronizationContext`, so handlers in `TrayApp` run on the UI thread.
 - **Hook → render:** a `ConcurrentQueue<InputEvent>` and an `AutoResetEvent` to wake the render thread.
@@ -92,9 +93,13 @@ treatment as its press. Some cases let the click through:
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
 it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
-becomes a stroke of ink starting at the press point. Holding Ctrl adds an arrowhead, and
-holding Shift switches the stroke between line and highlighter. Both are read every frame, so they can change
-partway through a stroke. Shift presses while drawing never count towards a double tap.
+becomes a stroke of ink starting at the press point.
+
+The stroke is drawn with an `InkPen`: a solid line, or the highlighter if that setting is on. Holding Ctrl adds
+an arrowhead to a line, and holding Shift swaps to the other pen. `Overlay` reads both keys every frame and
+passes the pen to `Ink.SetPen`, which restyles the whole stroke, so they can change partway through. Shift presses
+while drawing never count towards the double tap (`ShiftTapDetector`). `Ink` draws a highlighter stroke as one
+see-through path, so it doesn't get darker where it crosses itself.
 
 ## Hiding the system cursor
 
@@ -126,11 +131,13 @@ Each monitor the pointer visits gets its own window (`Surface` in `MonitorSurfac
 
 The painter draws into a DIB section (a bitmap TinyHand can write to directly), and
 `UpdateLayeredWindowIndirect` hands Windows only the rectangle that changed: the hand's old and new
-positions. That is why a frame costs about a millisecond even on a 4K monitor.
+positions. That is why a frame typically takes under a millisecond at 1080p and
+about three at 4K. (`TinyHand.exe --bench` in a Debug build measures it.)
 
 There is one window per monitor, not one spanning the whole desktop, because monitors can have different
 DPIs and arrangements (PowerToys FancyZones, different scaling). Within its monitor a window is simple:
-one pixel grid, one size for the hand. Ink belongs to the monitor it was drawn on and fades there when the
+one pixel grid, one scale. The hand's size comes from the main monitor (`ArmGeometry.SizeBase`), so it looks the
+same on every screen. Ink belongs to the monitor it was drawn on and fades there when the
 pointer moves on.
 
 ## The watchdog
@@ -162,7 +169,7 @@ All of them are in `%APPDATA%\TinyHand`:
   doesn't parse, the defaults are used instead, so a hand-edited file can't break anything.
 - `state.json`: what TinyHand is doing right now, for scripts. Removed on quit.
 - `tinyhand.log`: events and errors, for troubleshooting. It never records keys or what is on the screen.
-- `custom\`: the user's own hand pictures. They are size-checked before they are decoded.
+- `hands\`: the user's own hand pictures, which the user puts there (TinyHand only creates the folder). They are size-checked before they are decoded.
 
 ## Where to start
 
