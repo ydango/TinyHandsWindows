@@ -49,6 +49,7 @@ internal sealed class TrayApp : ApplicationContext
         };
 
         _toolbar.Pick += Pick;
+        _toolbar.TogglePen += TogglePen;
         _toolbar.ToggleSound += () => SetSound(!SoundOn);
         _toolbar.ExitPointer += ExitPointer;
         _toolbar.MenuOpenChanged += open => _overlay.Input.Suspended = open; // let clicks reach our own menu
@@ -119,6 +120,14 @@ internal sealed class TrayApp : ApplicationContext
         WriteState();
     }
 
+    public void TogglePen() => SetHighlighter(!Settings.Current.Highlighter);
+
+    public void SetHighlighter(bool on)
+    {
+        Settings.Update(s => s.Highlighter = on);
+        WriteState();
+    }
+
     public void ReloadPointers()
     {
         PointerStyles.Reload();
@@ -146,6 +155,9 @@ internal sealed class TrayApp : ApplicationContext
                 break;
             case CommandVerb.Sound:
                 SetSound(cmd.Arg switch { "on" => true, "off" => false, _ => !SoundOn });
+                break;
+            case CommandVerb.Pen:
+                SetHighlighter(cmd.Arg switch { "highlighter" => true, "line" => false, _ => !Settings.Current.Highlighter });
                 break;
             case CommandVerb.Hello:
                 _icon.Notify("TinyHand is already running", Instructions, ms: 3000);
@@ -185,7 +197,7 @@ internal sealed class TrayApp : ApplicationContext
             if (!Settings.Current.HintShown)
             {
                 Settings.Update(s => s.HintShown = true);
-                _toolbar.ShowHint("Click to tap · Drag to draw · Ctrl for an arrow · Alt+click to click for real · Esc to exit", 10000);
+                _toolbar.ShowHint("Click to tap · Drag to draw · Ctrl for an arrow · Shift for the highlighter · Alt+click to click for real · Esc to exit", 10000);
             }
         }
         else

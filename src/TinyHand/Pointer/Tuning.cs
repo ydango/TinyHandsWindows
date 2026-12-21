@@ -62,6 +62,15 @@ internal static class Tuning
     public const float InkWidth = 0.0055f;
     public const float InkMinWidth = 3;
 
+    /// The highlighter: how wide it is (fraction of the size base), and its minimum in pixels.
+    public const float HighlighterWidth = 0.016f;
+    public const float HighlighterMinWidth = 20;
+
+    /// The highlighter's yellow, and how much it covers what is underneath (0 to 1): enough to
+    /// show on a white page, little enough to read black text through.
+    public static readonly Color HighlighterColor = Color.FromArgb(255, 230, 0);
+    public const float HighlighterOpacity = 0.42f;
+
     /// How long a stroke takes to fade out once its wait is over (the wait is a user setting).
     public const double InkFadeMs = 600;
 

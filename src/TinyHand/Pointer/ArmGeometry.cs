@@ -54,6 +54,8 @@ internal static class ArmGeometry
 
     public static float InkWidth(float sizeBase) => Math.Max(Tuning.InkMinWidth, sizeBase * Tuning.InkWidth);
 
+    public static float HighlighterWidth(float sizeBase) => Math.Max(Tuning.HighlighterMinWidth, sizeBase * Tuning.HighlighterWidth);
+
     public static Pose Laser(PointF cursor, float sizeBase, double pointerSize, double press)
     {
         double atDefaultSize = sizeBase * Tuning.LaserRadius * pointerSize / Tuning.DefaultPointerSize;

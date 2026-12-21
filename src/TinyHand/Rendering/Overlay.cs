@@ -347,7 +347,10 @@ internal sealed partial class Overlay : IFrameSource
     {
         var dirty = RectangleF.Empty;
         bool arrow = Win32.KeyDown(VIRTUAL_KEY.VK_CONTROL);
-        var pen = new InkPen(_style.Ink, ArmGeometry.InkWidth(_sizeBase), arrow);
+        bool highlighter = Settings.Current.Highlighter != Win32.KeyDown(VIRTUAL_KEY.VK_SHIFT); // Shift borrows the other pen
+        var pen = highlighter
+            ? new InkPen(Tuning.HighlighterColor, ArmGeometry.HighlighterWidth(_sizeBase), Arrow: false, Highlighter: true)
+            : new InkPen(_style.Ink, ArmGeometry.InkWidth(_sizeBase), arrow);
         while (Input.TryDequeue(out var e))
         {
             if (e.Kind == InputKind.ToggleClickThrough)
@@ -368,7 +371,7 @@ internal sealed partial class Overlay : IFrameSource
         }
         if (surface.Ink.IsDrawing)
         {
-            dirty.Include(surface.Ink.SetArrow(arrow)); // Ctrl pressed or released mid-stroke
+            dirty.Include(surface.Ink.SetPen(pen)); // Ctrl or Shift pressed or released mid-stroke
         }
         return dirty;
     }

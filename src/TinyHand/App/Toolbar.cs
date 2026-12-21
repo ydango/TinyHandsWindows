@@ -8,10 +8,11 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace TinyHand;
 
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
-/// a "more" menu with every pointer, sound on/off, and exit. It never takes focus.
+/// a "more" menu with every pointer, line or highlighter, sound on/off, and exit. It never takes focus.
 internal sealed class Toolbar : Form
 {
     public event Action<PointerStyle>? Pick;
+    public event Action? TogglePen;
     public event Action? ToggleSound;
     public event Action? ExitPointer;
     public event Action<bool>? MenuOpenChanged;
@@ -28,6 +29,7 @@ internal sealed class Toolbar : Form
     private Rectangle _monitorWork;
 
     private const string MoreId = "::more";
+    private const string PenId = "::pen";
     private const string SoundId = "::sound";
     private const string ExitId = "::exit";
 
@@ -152,7 +154,7 @@ internal sealed class Toolbar : Form
             using var g = CreateGraphics();
             hintW = (int)Math.Ceiling(g.MeasureString(hint, HintFont).Width) + (int)(16 * s);
         }
-        int count = styles.Count + 3; // more, sound, exit
+        int count = styles.Count + 4; // more, pen, sound, exit
         int width = padX * 2 + count * button + (count - 1) * gap + (int)(10 * s) + hintW;
         int height = padY * 2 + button;
 
@@ -169,6 +171,8 @@ internal sealed class Toolbar : Form
         }
         _hits.Add((new Rectangle(x, padY, button, button), MoreId));
         x += button + gap + (int)(10 * s);
+        _hits.Add((new Rectangle(x, padY, button, button), PenId));
+        x += button + gap;
         _hits.Add((new Rectangle(x, padY, button, button), SoundId));
         x += button + gap;
         _hits.Add((new Rectangle(x, padY, button, button), ExitId));
@@ -219,7 +223,7 @@ internal sealed class Toolbar : Form
 
         foreach (var (rect, id) in _hits)
         {
-            bool selected = _selected?.Id == id;
+            bool selected = _selected?.Id == id || (id == PenId && Settings.Current.Highlighter);
             if (selected || _hover == id)
             {
                 using var path = Shapes.RoundedRect(rect, 9 * s);
@@ -230,6 +234,7 @@ internal sealed class Toolbar : Form
             switch (id)
             {
                 case MoreId: Glyph(g, "\uE712", rect); break; // More
+                case PenId: Glyph(g, "\uE7E6", rect, Settings.Current.Highlighter ? Tuning.HighlighterColor : null); break; // Highlight
                 case SoundId: Glyph(g, _soundOn ? "\uE767" : "\uE74F", rect); break; // Volume / Mute
                 case ExitId: Glyph(g, "\uE711", rect); break; // Cancel
                 case PointerStyles.LaserId:
@@ -256,9 +261,9 @@ internal sealed class Toolbar : Form
         }
     }
 
-    private void Glyph(Graphics g, string glyph, Rectangle rect)
+    private void Glyph(Graphics g, string glyph, Rectangle rect, Color? color = null)
     {
-        using var brush = new SolidBrush(Color.FromArgb(235, 235, 240));
+        using var brush = new SolidBrush(color ?? Color.FromArgb(235, 235, 240));
         using var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(glyph, IconFont, brush, rect, fmt);
     }
@@ -276,6 +281,7 @@ internal sealed class Toolbar : Form
             {
                 null => null,
                 MoreId => "All pointers",
+                PenId => Settings.Current.Highlighter ? "Highlighter on: click for a solid line" : "Draw with a yellow highlighter",
                 SoundId => _soundOn ? "Mute tap sound" : "Unmute tap sound",
                 ExitId => "Turn the pointer off (Esc)",
                 _ => PointerStyles.Find(id)?.Title,
@@ -312,6 +318,7 @@ internal sealed class Toolbar : Form
         {
             case null: return;
             case MoreId: ShowMore(); return;
+            case PenId: TogglePen?.Invoke(); return;
             case SoundId: ToggleSound?.Invoke(); return;
             case ExitId: ExitPointer?.Invoke(); return;
         }

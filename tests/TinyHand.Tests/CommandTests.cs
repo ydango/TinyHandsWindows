@@ -36,6 +36,18 @@ public class CommandTests
         Assert.That(Command.Parse(raw), Is.EqualTo(new Command(CommandVerb.Sound, arg)));
     }
 
+    [TestCase("pen/line", "line")]
+    [TestCase("pen/highlighter", "highlighter")]
+    [TestCase("tinyhand://pen/toggle", "toggle")]
+    public void Pen(string raw, string arg)
+    {
+        Assert.That(Command.Parse(raw), Is.EqualTo(new Command(CommandVerb.Pen, arg)));
+    }
+
+    [Test]
+    public void An_unknown_pen_is_ignored() =>
+        Assert.That(Command.Parse("pen/crayon").Verb, Is.EqualTo(CommandVerb.Unknown));
+
     [TestCase(null)]
     [TestCase("")]
     [TestCase("   ")]

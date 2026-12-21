@@ -21,6 +21,7 @@ internal static class StateFile
                 style = style.Id,
                 sound,
                 clickThrough,
+                pen = Settings.Current.Highlighter ? "highlighter" : "line",
                 styles = PointerStyles.All.Select(s => new
                 {
                     id = s.Id,

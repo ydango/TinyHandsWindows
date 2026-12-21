@@ -7,7 +7,7 @@ internal static class TrayMenu
 {
     private static readonly (string Title, double Size)[] Sizes = { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) };
     private static readonly (string Title, double Seconds)[] FadeTimes =
-        { ("1 second", 1), ("3 seconds", 3), ("6 seconds", 6), ("10 seconds", 10), ("Never", 0) };
+        { ("1 second", 1), ("3 seconds", 3), ("4.5 seconds", 4.5), ("6 seconds", 6), ("10 seconds", 10), ("Never", 0) };
 
     public static void Fill(ContextMenuStrip menu, TrayApp app)
     {
@@ -56,6 +56,11 @@ internal static class TrayMenu
         }
         menu.Items.Add(size);
 
+        var pen = new ToolStripMenuItem("Draw with");
+        pen.DropDownItems.Add(new ToolStripMenuItem("Solid line", null, (_, _) => app.SetHighlighter(false)) { Checked = !settings.Highlighter });
+        pen.DropDownItems.Add(new ToolStripMenuItem("Yellow highlighter", null, (_, _) => app.SetHighlighter(true)) { Checked = settings.Highlighter });
+        menu.Items.Add(pen);
+
         var fade = new ToolStripMenuItem("Drawings fade after");
         foreach (var (title, value) in FadeTimes)
         {
@@ -99,13 +104,15 @@ internal static class TrayMenu
             "Click the tray icon, or press Ctrl+Alt+H, to turn the pointer on or off.\n\n" +
             "Click — tap (nothing underneath gets clicked)\n" +
             "Hold and drag — draw on the screen\n" +
-            "Hold Ctrl while drawing — add an arrowhead\n" +
+            "Hold Ctrl while drawing a line — add an arrowhead\n" +
+            "Hold Shift while drawing — switch that line to the highlighter (or back to a line)\n" +
+            "Pen button on the toolbar — switch between a line and a yellow highlighter\n" +
             "Hold Alt while clicking — click for real\n" +
             "Double-tap Shift — let every click through, until you double-tap again\n" +
             "Ctrl+Alt+X — clear the drawing\n" +
             "Esc — clear everything and turn the pointer off\n\n" +
             "Custom hands: drop a PNG of a hand on a stick (fingertip up, transparent background) " +
             "into the custom hands folder and choose Reload pointers.\n\n" +
-            "Automation: Start-Process tinyhand://toggle  (also on, off, clear, style/<id>, sound/on|off|toggle)",
+            "Automation: Start-Process tinyhand://toggle  (also on, off, clear, style/<id>, sound/on|off|toggle, pen/line|highlighter|toggle)",
             "TinyHand", MessageBoxButtons.OK, MessageBoxIcon.Information);
 }

@@ -199,7 +199,7 @@ internal sealed class InputHook
             var info = (KBDLLHOOKSTRUCT*)lParam.Value;
             var vk = (VIRTUAL_KEY)info->vkCode;
             bool isShift = vk is VIRTUAL_KEY.VK_SHIFT or VIRTUAL_KEY.VK_LSHIFT or VIRTUAL_KEY.VK_RSHIFT;
-            if (_shiftTaps.Key(isShift, info->flags.HasFlag(KBDLLHOOKSTRUCT_FLAGS.LLKHF_UP), Environment.TickCount64))
+            if (_shiftTaps.Key(isShift, info->flags.HasFlag(KBDLLHOOKSTRUCT_FLAGS.LLKHF_UP), Environment.TickCount64, _router.LeftHeld))
             {
                 _clickThrough = !_clickThrough;
                 Post(new InputEvent(InputKind.ToggleClickThrough, 0, 0, false));

@@ -114,4 +114,22 @@ public class ShiftTapDetectorTests
         _d.Reset();
         Assert.That(Tap(200), Is.False);
     }
+
+    [Test]
+    public void Shift_taps_while_drawing_never_toggle()
+    {
+        _d.Key(isShift: true, up: false, 0, drawing: true);
+        Assert.That(_d.Key(isShift: true, up: true, 80, drawing: true), Is.False);
+        _d.Key(isShift: true, up: false, 200, drawing: true);
+        Assert.That(_d.Key(isShift: true, up: true, 280, drawing: true), Is.False);
+    }
+
+    [Test]
+    public void Letting_go_of_shift_just_after_a_stroke_is_not_a_tap()
+    {
+        _d.Key(isShift: true, up: false, 0, drawing: true);
+        Assert.That(ShiftUp(100), Is.False);
+        Assert.That(Tap(200), Is.False, "the first clean tap, not the second");
+        Assert.That(Tap(400), Is.True);
+    }
 }

@@ -1,6 +1,6 @@
 namespace TinyHand;
 
-internal enum CommandVerb { Unknown, On, Off, Toggle, Clear, Quit, Style, Sound, Hello, DebugHangRender, DebugHangUi }
+internal enum CommandVerb { Unknown, On, Off, Toggle, Clear, Quit, Style, Sound, Pen, Hello, DebugHangRender, DebugHangUi }
 
 /// A command from a tinyhand:// link, the command line or the command pipe. Only the fixed
 /// verbs below are recognised; anything else parses as Unknown and is ignored.
@@ -35,6 +35,7 @@ internal readonly record struct Command(CommandVerb Verb, string? Arg = null)
             "hello" => new Command(CommandVerb.Hello),
             "style" when arg != null => new Command(CommandVerb.Style, arg),
             "sound" when arg is "on" or "off" or "toggle" => new Command(CommandVerb.Sound, arg),
+            "pen" when arg is "line" or "highlighter" or "toggle" => new Command(CommandVerb.Pen, arg),
             "debug-hang-render" => new Command(CommandVerb.DebugHangRender),
             "debug-hang-ui" => new Command(CommandVerb.DebugHangUi),
             _ => new Command(CommandVerb.Unknown),

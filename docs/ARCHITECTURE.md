@@ -92,7 +92,9 @@ treatment as its press. Some cases let the click through:
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
 it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
-becomes a stroke of ink starting at the press point. Holding Ctrl adds an arrowhead.
+becomes a stroke of ink starting at the press point. Holding Ctrl adds an arrowhead, and
+holding Shift switches the stroke between line and highlighter. Both are read every frame, so they can change
+partway through a stroke. Shift presses while drawing never count towards a double tap.
 
 ## Hiding the system cursor
 

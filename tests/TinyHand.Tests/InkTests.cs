@@ -67,10 +67,11 @@ public class InkTests
         var ink = new Ink();
         ink.Begin(new PointF(100, 100), 4);
         var plain = ink.Extend(new PointF(300, 100), false);
-        var withArrow = ink.SetArrow(true);
+        var arrowPen = new InkPen(ink.Color, 4, Arrow: true);
+        var withArrow = ink.SetPen(arrowPen);
         Assert.That(withArrow.IsEmpty, Is.False);
         Assert.That(withArrow.Height, Is.GreaterThan(plain.Height));
-        Assert.That(ink.SetArrow(true).IsEmpty, Is.True, "no change, nothing to repaint");
+        Assert.That(ink.SetPen(arrowPen).IsEmpty, Is.True, "no change, nothing to repaint");
     }
 
     [Test]
@@ -78,7 +79,7 @@ public class InkTests
     {
         var ink = new Ink();
         Assert.That(ink.Extend(new PointF(1, 1), false).IsEmpty, Is.True);
-        Assert.That(ink.SetArrow(true).IsEmpty, Is.True);
+        Assert.That(ink.SetPen(new InkPen(Color.Red, 4, Arrow: true)).IsEmpty, Is.True);
         ink.End(0);
         Assert.That(ink.Count, Is.Zero);
     }
@@ -122,5 +123,87 @@ public class InkTests
                     Assert.That(box.Contains(x, y), Is.True, $"pixel ({x},{y}) is outside the repaint area {box}");
                 }
         Assert.That(painted, Is.GreaterThan(200));
+    }
+
+    private static Bitmap DrawOnWhite(Action<Ink> draw)
+    {
+        TestSetup.Reset().FadeSeconds = 0;
+        var ink = new Ink { Color = Tuning.HighlighterColor };
+        draw(ink);
+        var page = new Bitmap(300, 200);
+        using var g = Graphics.FromImage(page);
+        g.Clear(Color.White);
+        g.FillRectangle(Brushes.Black, 140, 0, 20, 200); // "text" to read through the ink
+        ink.Draw(g, new RectangleF(0, 0, 300, 200));
+        return page;
+    }
+
+    [Test]
+    public void The_highlighter_is_broad_yellow_and_see_through()
+    {
+        using var page = DrawOnWhite(ink =>
+        {
+            ink.Begin(new PointF(20, 100), 30, highlighter: true);
+            ink.Extend(new PointF(280, 100), arrow: false);
+        });
+        var onPaper = page.GetPixel(80, 100);
+        var onText = page.GetPixel(150, 100);
+        Assert.Multiple(() =>
+        {
+            Assert.That(onPaper.R > 240 && onPaper.G > 230 && onPaper.B < 170, Is.True, $"yellow on white, was {onPaper}");
+            Assert.That(onText.GetBrightness(), Is.LessThan(0.25f), "black text stays dark");
+            Assert.That(page.GetPixel(80, 112), Is.EqualTo(onPaper), "broad");
+            Assert.That(page.GetPixel(80, 120).ToArgb(), Is.EqualTo(Color.White.ToArgb()), "no shadow");
+        });
+    }
+
+    [Test]
+    public void A_highlighter_stroke_that_crosses_itself_is_not_darker_there()
+    {
+        using var page = DrawOnWhite(ink =>
+        {
+            ink.Begin(new PointF(20, 100), 20, highlighter: true);
+            foreach (var p in new[] { new PointF(120, 100), new PointF(120, 40), new PointF(70, 40), new PointF(70, 180) }) ink.Extend(p, false);
+        });
+        Assert.That(page.GetPixel(70, 100), Is.EqualTo(page.GetPixel(40, 100)));
+    }
+
+    [Test]
+    public void The_highlighter_never_gets_an_arrowhead()
+    {
+        var ink = new Ink();
+        ink.Begin(new PointF(100, 100), 20, highlighter: true);
+        var plain = ink.Extend(new PointF(200, 100), arrow: false);
+        Assert.That(ink.Extend(new PointF(200, 100), arrow: true), Is.EqualTo(plain));
+        Assert.That(ink.SetPen(new InkPen(ink.Color, 20, Arrow: true, Highlighter: true)).IsEmpty, Is.True);
+    }
+
+    [Test]
+    public void Switching_pens_mid_stroke_restyles_the_whole_stroke_and_back()
+    {
+        var line = new InkPen(Color.Blue, 6, Arrow: false);
+        var marker = new InkPen(Tuning.HighlighterColor, 30, Arrow: false, Highlighter: true);
+        Bitmap Page(params InkPen[] pens) => DrawOnWhite(ink =>
+        {
+            ink.Color = line.Color;
+            ink.Begin(new PointF(20, 100), line.Width);
+            ink.Extend(new PointF(280, 100), arrow: false);
+            foreach (var pen in pens) Assert.That(ink.SetPen(pen).Contains(new RectangleF(20, 85, 260, 30)), Is.True, "repaints the broad stroke, coming and going");
+        });
+        using var switched = Page(marker);
+        using var back = Page(marker, line);
+        Assert.Multiple(() =>
+        {
+            Assert.That(switched.GetPixel(30, 112).B, Is.LessThan(170), "yellow from the very start of the stroke");
+            Assert.That(back.GetPixel(30, 112).ToArgb(), Is.EqualTo(Color.White.ToArgb()), "narrow again");
+            Assert.That(back.GetPixel(80, 100).ToArgb(), Is.EqualTo(Color.Blue.ToArgb()));
+        });
+    }
+
+    [Test]
+    public void Switching_pens_leaves_finished_strokes_alone()
+    {
+        var ink = Stroke(0, (10, 10), (50, 50));
+        Assert.That(ink.SetPen(new InkPen(Tuning.HighlighterColor, 30, Arrow: false, Highlighter: true)).IsEmpty, Is.True);
     }
 }

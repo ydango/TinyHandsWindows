@@ -1,7 +1,7 @@
 namespace TinyHand;
 
-/// The colour, thickness and arrowhead setting for ink drawn right now.
-internal readonly record struct InkPen(Color Color, float Width, bool Arrow);
+/// The colour, thickness and arrowhead setting for ink drawn right now, and whether it is a highlighter.
+internal readonly record struct InkPen(Color Color, float Width, bool Arrow, bool Highlighter = false);
 
 /// What the pointer is doing from one frame to the next: how far it is pressed in, whether a
 /// button is held, where the stick's grip is easing toward, and turning a held drag into ink.
@@ -71,7 +71,7 @@ internal sealed class PointerController
                         return RectangleF.Empty; // still a tap, not a drag
                     }
                     ink.Color = pen.Color;
-                    ink.Begin(start, pen.Width);
+                    ink.Begin(start, pen.Width, pen.Highlighter);
                 }
                 return ink.Extend(point, pen.Arrow);
 

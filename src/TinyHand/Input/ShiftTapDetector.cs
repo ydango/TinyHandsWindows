@@ -26,8 +26,20 @@ internal sealed class ShiftTapDetector
         _lastTap = long.MinValue;
     }
 
+    /// <param name="drawing">The left button is held. Shift switches pens then, so it is not a tap.</param>
     /// <returns>True when this event completes a double tap.</returns>
-    public bool Key(bool isShift, bool up, long now)
+    public bool Key(bool isShift, bool up, long now, bool drawing = false)
+    {
+        bool doubleTap = Track(isShift, up, now);
+        if (drawing)
+        {
+            OtherInput();
+            return false;
+        }
+        return doubleTap;
+    }
+
+    private bool Track(bool isShift, bool up, long now)
     {
         if (!isShift)
         {

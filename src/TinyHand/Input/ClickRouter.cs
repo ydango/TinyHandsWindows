@@ -62,6 +62,9 @@ internal sealed class ClickRouter
         return false; // includes a release whose press happened before the pointer came on
     }
 
+    /// The left button is down on a press we swallowed: a tap, or a stroke being drawn.
+    public bool LeftHeld => _swallowed[0];
+
     /// Mouse moves always go through; while a swallowed left press is held they also draw.
-    public InputEvent? Move(int x, int y) => _swallowed[0] ? new InputEvent(InputKind.Drag, x, y, true) : null;
+    public InputEvent? Move(int x, int y) => LeftHeld ? new InputEvent(InputKind.Drag, x, y, true) : null;
 }

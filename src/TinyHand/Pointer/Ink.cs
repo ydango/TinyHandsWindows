@@ -12,6 +12,7 @@ internal sealed class Ink
         public Color Color;
         public float Width;
         public bool Arrow;
+        public bool Highlighter; // see-through, square-ended, and never has an arrowhead
         public long EndedAt = -1; // ms tick; -1 while drawing
         public RectangleF Bounds;
         public float Opacity = 1;
@@ -27,9 +28,9 @@ internal sealed class Ink
 
     private static double FadeDelayMs => Settings.Current.FadeSeconds <= 0 ? 0 : Math.Max(0.5, Settings.Current.FadeSeconds) * 1000;
 
-    public void Begin(PointF p, float width)
+    public void Begin(PointF p, float width, bool highlighter = false)
     {
-        _current = new Stroke { Color = Color, Width = width };
+        _current = new Stroke { Color = Color, Width = width, Highlighter = highlighter };
         _current.Points.Add(p);
         _strokes.Add(_current);
         UpdateBounds(_current);
@@ -49,17 +50,26 @@ internal sealed class Ink
             {
                 s.Points.Add(p);
             }
-            s.Arrow = arrow;
+            s.Arrow = arrow && !s.Highlighter;
         });
     }
 
-    public RectangleF SetArrow(bool arrow)
+    /// Redraws the whole stroke being drawn with this pen: Ctrl or Shift went down or up partway through.
+    public RectangleF SetPen(InkPen pen)
     {
-        if (_current == null || _current.Arrow == arrow)
+        bool arrow = pen.Arrow && !pen.Highlighter;
+        if (_current is not { } c
+            || (c.Color == pen.Color && c.Width == pen.Width && c.Highlighter == pen.Highlighter && c.Arrow == arrow))
         {
             return RectangleF.Empty;
         }
-        return Change(s => s.Arrow = arrow);
+        return Change(s =>
+        {
+            s.Color = pen.Color;
+            s.Width = pen.Width;
+            s.Highlighter = pen.Highlighter;
+            s.Arrow = arrow;
+        });
     }
 
     /// Changes the stroke being drawn; returns the area to repaint, where it was and where it is now.
@@ -135,6 +145,13 @@ internal sealed class Ink
                 continue;
             }
             using var path = BuildPath(s);
+            if (s.Highlighter)
+            {
+                // One see-through path, so a stroke that crosses itself doesn't get darker there.
+                using var marker = new Pen(Color.FromArgb((int)(255 * Tuning.HighlighterOpacity * s.Opacity), s.Color), s.Width) { LineJoin = LineJoin.Round };
+                g.DrawPath(marker, path);
+                continue;
+            }
             g.TranslateTransform(1f, 1.5f);
             using (var shadow = Shapes.RoundPen(Color.FromArgb((int)(46 * s.Opacity), 0, 0, 0), s.Width + 1.5f))
             {

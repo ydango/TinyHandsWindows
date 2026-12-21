@@ -33,14 +33,16 @@ dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
 | Right-click the tray icon | Menu: pointer, sound, size, fade time, options |
 | Click | Tap (nothing underneath gets clicked) |
 | Hold and drag | Draw on the screen |
-| Hold **Ctrl** while drawing | Add an arrowhead to the end of the line |
+| Hold **Ctrl** while drawing a line | Add an arrowhead to the end of the line |
+| Hold **Shift** while drawing | Switch the line you're drawing to the highlighter, or to a solid line if the highlighter is on. Let go before you finish to switch it back |
+| Pen button on the toolbar | Switch between a solid line and a broad yellow highlighter |
 | Hold **Alt** while clicking | Click for real |
 | Double-tap **Shift** | Let every click through until you double-tap again |
 | **Ctrl+Alt+X** | Clear the drawing |
 | **Esc** | Clear everything and turn the pointer off |
 
-While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, mute the
-tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups (Search, Start,
+While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
+to the highlighter, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups (Search, Start,
 notifications, quick settings) always go through.
 
 The pointer turns off when you lock the PC or it goes to sleep.
@@ -80,13 +82,14 @@ Start-Process tinyhand://toggle
 | `tinyhand://clear` | Clear the drawing |
 | `tinyhand://style/<id>` | Switch to a hand (or `laser`) and turn the pointer on |
 | `tinyhand://sound/on`, `/off`, `/toggle` | Tap sound for the current pointer |
+| `tinyhand://pen/line`, `/highlighter`, `/toggle` | What dragging draws |
 | `tinyhand://quit` | Quit TinyHand |
 
 The same commands work as arguments, for example `TinyHand.exe toggle`. If TinyHand isn't running, the link
 starts it and then runs the command.
 
 While it runs, TinyHand writes its state to `%APPDATA%\TinyHand\state.json`: `pid`, `on`, `style`, `sound`,
-`clickThrough`, and every style with its `id`, `name` and `type`. The file is removed on quit.
+`clickThrough`, `pen`, and every style with its `id`, `name` and `type`. The file is removed on quit.
 Settings live in `%APPDATA%\TinyHand\settings.json` and a log in `%APPDATA%\TinyHand\tinyhand.log`.
 
 ## How it works

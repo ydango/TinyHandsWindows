@@ -17,6 +17,8 @@ internal sealed class Settings
     public bool ShowShadow { get; set; } = true;
     /// Draw every hand on a bamboo cane instead of the stick in its own picture.
     public bool BambooHandle { get; set; } = true;
+    /// Dragging draws with a broad yellow highlighter instead of a solid line.
+    public bool Highlighter { get; set; }
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
     public double FadeSeconds { get; set; } = DefaultFadeSeconds;
     public bool HandSound { get; set; } = true;
@@ -40,7 +42,7 @@ internal sealed class Settings
 
     /// The pointer size slider's range, as in <see cref="PointerSize"/>.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
-    private const double DefaultFadeSeconds = 3, MaxFadeSeconds = 600;
+    private const double DefaultFadeSeconds = 4.5, MaxFadeSeconds = 600;
 
     [JsonIgnore] public static Settings Current { get; internal set; } = new();
 
