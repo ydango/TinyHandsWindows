@@ -135,4 +135,26 @@ public class HandAssetTests : TempFolderTests
         Assert.That(a.Display(150).image, Is.SameAs(image), "same 64px step: reused");
         Assert.That(a.Display(300).image, Is.Not.SameAs(image));
     }
+
+    /// A blue hand whose cuff ends at row 300, on a pale stick that shows for 20 rows inside the
+    /// cuff and gets darker there, as in the cuff's shadow.
+    [Test]
+    public void The_stick_is_followed_into_the_cuff_even_where_it_darkens()
+    {
+        var picture = new Bitmap(200, 1000, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(picture))
+        {
+            g.FillRectangle(Brushes.DodgerBlue, 80, 10, 40, 100);  // finger
+            g.FillRectangle(Brushes.DodgerBlue, 20, 100, 160, 200); // fist and cuff
+            for (int y = 280; y < 990; y++)
+            {
+                int shade = Math.Min(220, 120 + (y - 280) * 2);
+                using var stick = new SolidBrush(Color.FromArgb(shade, shade - 20, shade - 50));
+                g.FillRectangle(stick, 85, y, 30, 1);
+            }
+        }
+        using var asset = HandAsset.Measure(picture)!;
+        double handHeight = 290; // rows 10 to 300
+        Assert.That(asset.StickInCuff * handHeight, Is.EqualTo(20).Within(3));
+    }
 }

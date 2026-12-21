@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.UI.HiDpi;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHand;
@@ -247,6 +248,18 @@ internal sealed class MonitorSurfaces
         workArea = mi.rcWork;
         return true;
     }
+
+    /// The size base (<see cref="ArmGeometry.SizeBase"/>) on the monitor nearest to a screen point.
+    public static float SizeBaseAt(Point p)
+    {
+        var main = PInvoke.MonitorFromPoint(Point.Empty, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTOPRIMARY);
+        var size = TryGetInfo(main, out var mi) ? ((Rectangle)mi.rcMonitor).Size : new Size(1920, 1080);
+        return ArmGeometry.SizeBase(size, Dpi(main), Dpi(PInvoke.MonitorFromPoint(p, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST)));
+    }
+
+    private static uint Dpi(HMONITOR monitor) =>
+        OperatingSystem.IsWindowsVersionAtLeast(8, 1) // always true, but the build wants to be told
+        && PInvoke.GetDpiForMonitor(monitor, MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, out uint dpi, out _).Succeeded ? dpi : 96;
 
     public static List<Rectangle> MonitorRects()
     {

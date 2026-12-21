@@ -2,8 +2,8 @@ namespace TinyHand;
 
 /// The numbers that decide how the pointer looks and feels. If the hand "feels off", start here.
 ///
-/// Sizes are fractions of a monitor's shorter side (see <see cref="ArmGeometry.SizeBase"/>),
-/// so the pointer looks the same on a 1080p laptop, a 4K screen and a portrait monitor.
+/// Sizes are fractions of the main monitor's shorter side (see <see cref="ArmGeometry.SizeBase"/>),
+/// so the pointer suits a 1080p laptop or a 4K screen, and stays the same size on every monitor.
 internal static class Tuning
 {
     // ---- where the stick is held ----
@@ -25,6 +25,9 @@ internal static class Tuning
 
     /// The pointer size setting's default. The laser dot scales relative to it.
     public const double DefaultPointerSize = 0.13;
+
+    /// The bamboo cane's thickness (fraction of the hand's height).
+    public const double BambooWidth = 0.135;
 
     /// A full press makes the hand this much smaller, as if pushed into the screen.
     public const double PressShrink = 0.06;
@@ -97,4 +100,7 @@ internal static class Tuning
 
     /// How often to put our windows back on top and look for moved taskbars.
     public const long ChoresEveryMs = 1000;
+
+    /// How often to look for an open Search, Start or other system pop-up. Quicker than anyone can open one and click it.
+    public const long PopupCheckMs = 100;
 }

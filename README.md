@@ -40,16 +40,21 @@ dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
 | **Esc** | Clear everything and turn the pointer off |
 
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, mute the
-tap sound, or exit. Clicks on the toolbar and the taskbar always go through.
+tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups (Search, Start,
+notifications, quick settings) always go through.
 
 The pointer turns off when you lock the PC or it goes to sleep.
+
+Every hand sits on a bamboo cane. To see each hand's own stick instead, right-click the tray icon and turn off
+**Options → Bamboo handle**.
 
 ### Multiple monitors
 
 - The hand, the toolbar and the drawing follow the mouse to whichever monitor it is on.
 - A drawing stays on the monitor where you made it, and keeps fading there, while you point somewhere else.
   **Ctrl+Alt+X** and **Esc** clear every monitor.
-- The hand is sized from each monitor's shorter side, so it looks the same on portrait and landscape screens.
+- The hand is sized from your main monitor's shorter side and is the same size on every monitor, adjusted for
+  each one's Windows display scaling.
 - If you add, remove or rearrange monitors, TinyHand picks up the new layout.
 - PowerToys FancyZones needs no setup. TinyHand's windows are tool windows, which FancyZones never snaps.
   While the pointer is on, a plain drag draws instead of moving a window. To drag a window into a zone,

@@ -29,6 +29,7 @@ internal sealed partial class Overlay : IFrameSource
     private bool _active;
     private PointerStyle _style;
     private HandAsset? _asset;
+    private float _sizeBase; // what sizes are measured against on the current monitor
     private Func<Point>? _cursorOverride; // tests drive a simulated cursor
 
     // What is on screen now, so a frame redraws only what changed.
@@ -41,9 +42,12 @@ internal sealed partial class Overlay : IFrameSource
     private long _lastMove;
     private Point _lastCursor = new(int.MinValue, int.MinValue);
     private long _lastChores;
+    private long _lastPopupCheck;
 
-    // Where clicks always go through: the taskbars (found by the render thread) and our toolbar (set by the UI).
+    // Where clicks always go through: the taskbars and the system's open pop-ups (found by the
+    // render thread), and our toolbar (set by the UI).
     private Rectangle[] _taskbars = Array.Empty<Rectangle>();
+    private Rectangle[] _popups = Array.Empty<Rectangle>();
     private readonly object _toolbarGate = new();
     private Rectangle _toolbarRect;
 
@@ -271,7 +275,7 @@ internal sealed partial class Overlay : IFrameSource
             _lastCursor = cursor;
             _lastMove = now;
         }
-        DoChores(now);
+        DoChores(cursor, now);
 
         var dirty = _pendingDirty;
         _pendingDirty = RectangleF.Empty;
@@ -312,6 +316,7 @@ internal sealed partial class Overlay : IFrameSource
             _painter.Render(old, _lastPoseBox, null, null);
         }
         _monitors.SwitchTo(monitor);
+        _sizeBase = MonitorSurfaces.SizeBaseAt(cursor);
         _pointer.MonitorChanged();
         _pendingDirty = RectangleF.Empty;
         _lastPoseBox = RectangleF.Empty;
@@ -320,14 +325,21 @@ internal sealed partial class Overlay : IFrameSource
         Raise(() => MonitorChanged?.Invoke(monitor, workArea));
     }
 
-    /// About once a second: keep our windows on top, and notice taskbars that moved.
-    private void DoChores(long now)
+    /// About once a second: keep our windows on top, and notice changed display scaling and taskbars that moved. More often:
+    /// notice Search, Start and the like opening or closing.
+    private void DoChores(Point cursor, long now)
     {
         if (now - _lastChores > Tuning.ChoresEveryMs)
         {
             _lastChores = now;
             _monitors.KeepOnTop();
+            _sizeBase = MonitorSurfaces.SizeBaseAt(cursor);
             ScanTaskbars();
+        }
+        if (now - _lastPopupCheck >= Tuning.PopupCheckMs)
+        {
+            _lastPopupCheck = now;
+            ScanPopups();
         }
     }
 
@@ -335,7 +347,7 @@ internal sealed partial class Overlay : IFrameSource
     {
         var dirty = RectangleF.Empty;
         bool arrow = Win32.KeyDown(VIRTUAL_KEY.VK_CONTROL);
-        var pen = new InkPen(_style.Ink, ArmGeometry.InkWidth(surface.Size.Width, surface.Size.Height), arrow);
+        var pen = new InkPen(_style.Ink, ArmGeometry.InkWidth(_sizeBase), arrow);
         while (Input.TryDequeue(out var e))
         {
             if (e.Kind == InputKind.ToggleClickThrough)
@@ -377,8 +389,8 @@ internal sealed partial class Overlay : IFrameSource
         return fading;
     }
 
-    /// Over our toolbar, the taskbar or an open menu, show the normal cursor instead of the hand,
-    /// since clicks there go through. Not mid-press, so a drag doesn't flicker between the two.
+    /// Over our toolbar, the taskbar, a system pop-up or an open menu, show the normal cursor instead
+    /// of the hand, since clicks there go through. Not mid-press, so a drag doesn't flicker between the two.
     private void UpdateSystemCursor(Point cursor)
     {
         bool overUi = Input.Suspended || Input.IsOverPassThrough(cursor.X, cursor.Y);
@@ -411,8 +423,8 @@ internal sealed partial class Overlay : IFrameSource
     {
         double size = Settings.Current.PointerSize;
         return _style.IsLaser || _asset == null
-            ? ArmGeometry.Laser(cursor, monitor.Width, monitor.Height, size, press)
-            : ArmGeometry.Hand(_asset.Shape, cursor, gripX, monitor.Width, monitor.Height, size, press, Settings.Current.ShowShadow);
+            ? ArmGeometry.Laser(cursor, _sizeBase, size, press)
+            : ArmGeometry.Hand(_asset.Shape, cursor, gripX, monitor.Height, _sizeBase, size, press, Settings.Current.ShowShadow);
     }
 
     private void PlayTap()
@@ -442,11 +454,21 @@ internal sealed partial class Overlay : IFrameSource
         }
     }
 
+    private void ScanPopups()
+    {
+        var open = SystemPopups.Find();
+        if (!open.SequenceEqual(_popups))
+        {
+            _popups = open.ToArray();
+            UpdatePassThrough();
+        }
+    }
+
     private void UpdatePassThrough()
     {
         Rectangle toolbar;
         lock (_toolbarGate) toolbar = _toolbarRect;
-        Input.PassThrough = toolbar.IsEmpty ? _taskbars : _taskbars.Append(toolbar).ToArray();
+        Input.PassThrough = toolbar.IsEmpty ? [.. _taskbars, .. _popups] : [.. _taskbars, .. _popups, toolbar];
     }
 
 }

@@ -11,6 +11,9 @@ internal sealed class HandAsset : IDisposable
     public required Bitmap Image { get; init; }
     public required HandShape Shape { get; init; }
 
+    /// How far the stick shows above the wrist row, inside the cuff (fraction of the hand's height).
+    public double StickInCuff { get; private init; }
+
     private Bitmap? _display;
     private Bitmap? _shadow;
     private int _displayHeight;
@@ -164,6 +167,7 @@ internal sealed class HandAsset : IDisposable
         return new HandAsset
         {
             Image = image,
+            StickInCuff = MeasureStickInCuff(image, top, wrist),
             Shape = new HandShape(
                 Aspect: w / fh,
                 HandTop: Math.Max(0, top - 0.004 * fh) / fh,
@@ -178,6 +182,33 @@ internal sealed class HandAsset : IDisposable
                 StickMaxX: (stickMax + 1) / fw),
         };
     }
+
+    /// Follows each of the stick's columns up from the wrist to the sudden change of colour where it
+    /// meets the cuff. Compares pixels a short step apart, not with the stick's colour further down,
+    /// because the stick also darkens gradually in the cuff's shadow. Takes the middle result, since
+    /// highlights and reflections throw some columns off.
+    private static double MeasureStickInCuff(Bitmap image, int handTop, int wrist)
+    {
+        int handHeight = wrist - handTop;
+        int step = Math.Max(1, handHeight / 100);
+        int below = Math.Min(image.Height - 1, wrist + image.Height / 50);
+        int highest = Math.Max(0, wrist - (int)(MaxStickInCuff * handHeight));
+        var heights = new List<int>();
+        for (int x = 0; x < image.Width; x++)
+        {
+            if (image.GetPixel(x, below).A < 128) continue; // not a stick column
+            int y = Math.Min(image.Height - 1 - step, wrist);
+            while (y > highest && Difference(image.GetPixel(x, y), image.GetPixel(x, y + step)) < 80) y--;
+            heights.Add(y > highest ? wrist - y : 0); // no edge at all: the hand and stick look alike
+        }
+        heights.Sort();
+        return heights.Count == 0 || handHeight <= 0 ? 0 : (double)heights[heights.Count / 2] / handHeight;
+    }
+
+    private const double MaxStickInCuff = 0.12; // no cuff in the TinyHand set is deeper
+
+    private static int Difference(Color a, Color b) =>
+        Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
 
     /// The picture scaled for drawing at about `heightPx` pixels tall, and its blurred shadow.
     /// Scaling once per size keeps every frame's draw cheap. Heights snap to 64px steps.

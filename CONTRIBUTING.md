@@ -9,9 +9,10 @@ pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 src/TinyHand/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Hotkeys,
                Settings, Command, SingleInstance, UrlScheme, StateFile, Watchdog, Log, DevTools
-  Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider
+  Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
+               SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
-               ArmGeometry, HandAsset, PointerStyles, Ink
+               ArmGeometry, HandAsset, Bamboo (draws the cane), PointerStyles, Ink
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
@@ -53,10 +54,11 @@ Windows-facing code only feeding them. Put new logic there, not inside a hook ca
 
 ## Calling Windows
 
-TinyHand declares no Windows functions by hand. [CsWin32](https://github.com/microsoft/CsWin32) generates
-them at build time, with the right types and documentation, from Microsoft's own metadata. To use another
-function, constant or struct, add its name to `src/TinyHand/NativeMethods.txt` and call it as
-`PInvoke.TheFunction(...)`. Go to Definition shows the generated code.
+[CsWin32](https://github.com/microsoft/CsWin32) generates the Windows declarations at build time, with the
+right types and documentation, from Microsoft's own metadata. To use another function, constant or struct,
+add its name to `src/TinyHand/NativeMethods.txt` and call it as `PInvoke.TheFunction(...)`. Go to Definition
+shows the generated code. The one exception is `GetWindowBand` in `SystemPopups.cs`, declared by hand because
+Microsoft doesn't document it.
 
 ## Formatting
 

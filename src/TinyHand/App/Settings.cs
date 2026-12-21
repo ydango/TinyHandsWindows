@@ -12,9 +12,11 @@ internal sealed class Settings
 
     private static string FilePath => Path.Combine(Directory, "settings.json");
 
-    /// The hand's height as a fraction of the monitor's shorter side.
+    /// The hand's height as a fraction of the main monitor's shorter side.
     public double PointerSize { get; set; } = Tuning.DefaultPointerSize;
     public bool ShowShadow { get; set; } = true;
+    /// Draw every hand on a bamboo cane instead of the stick in its own picture.
+    public bool BambooHandle { get; set; } = true;
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
     public double FadeSeconds { get; set; } = DefaultFadeSeconds;
     public bool HandSound { get; set; } = true;
@@ -36,7 +38,7 @@ internal sealed class Settings
     public bool ShowToolbar { get; set; } = true;
     public bool HintShown { get; set; }
 
-    /// The pointer size slider's range: the hand's height as a fraction of the monitor's shorter side.
+    /// The pointer size slider's range, as in <see cref="PointerSize"/>.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
     private const double DefaultFadeSeconds = 3, MaxFadeSeconds = 600;
 

@@ -12,10 +12,13 @@ SetWindowPos
 GetWindowRect
 FindWindow
 FindWindowEx
+IsWindowVisible
+GetWindowLong
 HWND_TOPMOST
 
 // Monitors
 MonitorFromPoint
+GetDpiForMonitor
 GetMonitorInfo
 EnumDisplayMonitors
 
@@ -79,6 +82,7 @@ SystemParametersInfo
 // Desktop Window Manager
 DwmFlush
 DwmSetWindowAttribute
+DwmGetWindowAttribute
 DWM_WINDOW_CORNER_PREFERENCE
 
 // Timing and sound

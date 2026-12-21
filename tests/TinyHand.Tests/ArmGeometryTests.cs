@@ -7,6 +7,9 @@ public class ArmGeometryTests
         Aspect: 0.25, HandTop: 0.016, Tip: 0.02, Wrist: 0.30, StickEnd: 0.85,
         TipX: 0.42, StickX: 0.5, HandMinX: 0.1, HandMaxX: 0.9, StickMinX: 0.46, StickMaxX: 0.54);
 
+    /// The size base when a w×h monitor is the main one.
+    private static float Base(int w, int h) => ArmGeometry.SizeBase(new Size(w, h), 96, 96);
+
     /// Where the fingertip ends up on screen for a pose, computed from the pose alone.
     private static PointF Fingertip(HandShape a, Pose p)
     {
@@ -35,7 +38,7 @@ public class ArmGeometryTests
     {
         var cursor = new PointF(w * fx, h * fy);
         float grip = (float)ArmGeometry.GripTargetX(cursor.X, w);
-        var pose = ArmGeometry.Hand(Shape, cursor, grip, w, h, pointerSize: 0.13, press: 0, shadow: true);
+        var pose = ArmGeometry.Hand(Shape, cursor, grip, h, Base(w, h), pointerSize: 0.13, press: 0, shadow: true);
         var tip = Fingertip(Shape, pose);
         Assert.Multiple(() =>
         {
@@ -50,7 +53,7 @@ public class ArmGeometryTests
     public void Pressing_keeps_the_fingertip_on_the_cursor(double press)
     {
         var cursor = new PointF(700, 400);
-        var pose = ArmGeometry.Hand(Shape, cursor, 1200, 1920, 1080, 0.13, press, shadow: true);
+        var pose = ArmGeometry.Hand(Shape, cursor, 1200, 1080, Base(1920, 1080), 0.13, press, shadow: true);
         var tip = Fingertip(Shape, pose);
         Assert.That(Math.Abs(tip.X - cursor.X) + Math.Abs(tip.Y - cursor.Y), Is.LessThanOrEqualTo(1));
     }
@@ -58,8 +61,8 @@ public class ArmGeometryTests
     [Test]
     public void Pressing_shrinks_the_hand_and_lowers_the_shadow()
     {
-        var up = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
-        var down = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 1, true);
+        var up = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1080, Base(1920, 1080), 0.13, 0, true);
+        var down = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1080, Base(1920, 1080), 0.13, 1, true);
         Assert.That(down.HandHeight, Is.LessThan(up.HandHeight));
         Assert.That(down.ShadowY, Is.LessThan(up.ShadowY));
         Assert.That(down.Key, Is.Not.EqualTo(up.Key));
@@ -68,15 +71,15 @@ public class ArmGeometryTests
     [Test]
     public void The_stick_is_held_below_the_bottom_edge()
     {
-        var pose = ArmGeometry.Hand(Shape, new PointF(960, 540), 1500, 1920, 1080, 0.13, 0, true);
+        var pose = ArmGeometry.Hand(Shape, new PointF(960, 540), 1500, 1080, Base(1920, 1080), 0.13, 0, true);
         Assert.That(pose.GripY, Is.GreaterThan(1080));
     }
 
     [Test]
     public void Hand_size_follows_the_shorter_side_so_portrait_and_landscape_match()
     {
-        var landscape = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 3840, 2160, 0.13, 0, true);
-        var portrait = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 2160, 3840, 0.13, 0, true);
+        var landscape = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 2160, Base(3840, 2160), 0.13, 0, true);
+        var portrait = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 3840, Base(2160, 3840), 0.13, 0, true);
         Assert.That(portrait.HandHeight, Is.EqualTo(landscape.HandHeight));
         Assert.That(landscape.HandHeight, Is.EqualTo(0.13f * 2160).Within(0.01f));
     }
@@ -85,7 +88,7 @@ public class ArmGeometryTests
     public void A_cursor_right_next_to_the_grip_still_gets_a_short_stick()
     {
         // Cursor at the very bottom, directly over the grip: the stick can't get shorter than its minimum.
-        var pose = ArmGeometry.Hand(Shape, new PointF(1000, 1079), 1000, 1920, 1080, 0.13, 0, true);
+        var pose = ArmGeometry.Hand(Shape, new PointF(1000, 1079), 1000, 1080, Base(1920, 1080), 0.13, 0, true);
         Assert.That(pose.StickLength, Is.GreaterThanOrEqualTo(0.05f * 1080 - 0.01f));
         Assert.That(float.IsFinite(pose.Degrees), Is.True);
     }
@@ -93,7 +96,7 @@ public class ArmGeometryTests
     [Test]
     public void No_shadow_means_no_offset()
     {
-        var pose = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, shadow: false);
+        var pose = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1080, Base(1920, 1080), 0.13, 0, shadow: false);
         Assert.That(pose.ShadowX, Is.Zero);
         Assert.That(pose.ShadowY, Is.Zero);
     }
@@ -103,7 +106,7 @@ public class ArmGeometryTests
     {
         var cursor = new PointF(w * fx, h * fy);
         float grip = (float)ArmGeometry.GripTargetX(cursor.X, w);
-        var pose = ArmGeometry.Hand(Shape, cursor, grip, w, h, 0.13, 0, true);
+        var pose = ArmGeometry.Hand(Shape, cursor, grip, h, Base(w, h), 0.13, 0, true);
         Assert.That(pose.Box.Contains(cursor), Is.True, "cursor");
         Assert.That(pose.Box.Contains(new PointF(pose.GripX, pose.GripY - 1)), Is.True, "grip");
     }
@@ -111,9 +114,9 @@ public class ArmGeometryTests
     [Test]
     public void Same_input_gives_the_same_key_so_unchanged_frames_are_skipped()
     {
-        var a = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
-        var b = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
-        var c = ArmGeometry.Hand(Shape, new PointF(720, 400), 1200, 1920, 1080, 0.13, 0, true);
+        var a = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1080, Base(1920, 1080), 0.13, 0, true);
+        var b = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1080, Base(1920, 1080), 0.13, 0, true);
+        var c = ArmGeometry.Hand(Shape, new PointF(720, 400), 1200, 1080, Base(1920, 1080), 0.13, 0, true);
         Assert.That(b.Key, Is.EqualTo(a.Key));
         Assert.That(c.Key, Is.Not.EqualTo(a.Key));
     }
@@ -130,8 +133,8 @@ public class ArmGeometryTests
     public void Laser_dot_is_centred_on_the_cursor_and_grows_when_pressed()
     {
         var c = new PointF(300, 200);
-        var up = ArmGeometry.Laser(c, 1920, 1080, 0.13, 0);
-        var down = ArmGeometry.Laser(c, 1920, 1080, 0.13, 1);
+        var up = ArmGeometry.Laser(c, Base(1920, 1080), 0.13, 0);
+        var down = ArmGeometry.Laser(c, Base(1920, 1080), 0.13, 1);
         Assert.That(up.Laser, Is.True);
         Assert.That(up.Cursor, Is.EqualTo(c));
         Assert.That(down.Radius, Is.GreaterThan(up.Radius));
@@ -144,14 +147,29 @@ public class ArmGeometryTests
     [TestCase(3840, 2160)]
     public void Laser_dot_is_never_tiny(int w, int h)
     {
-        Assert.That(ArmGeometry.Laser(new PointF(10, 10), w, h, 0.06, 0).Radius, Is.GreaterThanOrEqualTo(6));
+        Assert.That(ArmGeometry.Laser(new PointF(10, 10), Base(w, h), 0.06, 0).Radius, Is.GreaterThanOrEqualTo(6));
+    }
+
+    [TestCase(96, 96, 2160f)]
+    [TestCase(96, 144, 3240f)]  // a screen at 150% next to a main one at 100%
+    [TestCase(192, 96, 1080f)]  // a screen at 100% next to a main one at 200%
+    public void Sizes_come_from_the_main_monitor_adjusted_for_display_scaling(int mainDpi, int dpi, float expected) =>
+        Assert.That(ArmGeometry.SizeBase(new Size(3840, 2160), (uint)mainDpi, (uint)dpi), Is.EqualTo(expected));
+
+    [Test]
+    public void The_hand_is_the_same_size_on_every_monitor()
+    {
+        float sizeBase = Base(3840, 2160); // the main monitor
+        var heights = new[] { 2160, 1440, 2560, 3840 }.Select(monitorHeight =>
+            ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, monitorHeight, sizeBase, 0.13, 0, true).HandHeight);
+        Assert.That(heights.Distinct().Count(), Is.EqualTo(1));
     }
 
     [Test]
     public void Ink_gets_thicker_on_bigger_monitors_but_never_below_3px()
     {
-        Assert.That(ArmGeometry.InkWidth(320, 240), Is.EqualTo(3));
-        Assert.That(ArmGeometry.InkWidth(3840, 2160), Is.GreaterThan(ArmGeometry.InkWidth(1920, 1080)));
-        Assert.That(ArmGeometry.InkWidth(1440, 2560), Is.EqualTo(ArmGeometry.InkWidth(2560, 1440)));
+        Assert.That(ArmGeometry.InkWidth(Base(320, 240)), Is.EqualTo(3));
+        Assert.That(ArmGeometry.InkWidth(Base(3840, 2160)), Is.GreaterThan(ArmGeometry.InkWidth(Base(1920, 1080))));
+        Assert.That(ArmGeometry.InkWidth(Base(1440, 2560)), Is.EqualTo(ArmGeometry.InkWidth(Base(2560, 1440))));
     }
 }

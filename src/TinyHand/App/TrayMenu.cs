@@ -66,6 +66,7 @@ internal static class TrayMenu
 
         var options = new ToolStripMenuItem("Options");
         options.DropDownItems.Add(Check("Show shadow", settings.ShowShadow, v => Settings.Update(s => s.ShowShadow = v)));
+        options.DropDownItems.Add(Check("Bamboo handle", settings.BambooHandle, v => Settings.Update(s => s.BambooHandle = v)));
         options.DropDownItems.Add(Check("Show toolbar", settings.ShowToolbar, v => Settings.Update(s => s.ShowToolbar = v)));
         options.DropDownItems.Add(Check("Hold Alt to click for real", settings.AltClicksThrough, v => Settings.Update(s => s.AltClicksThrough = v)));
         options.DropDownItems.Add(Check("Double-tap Shift to click through", settings.DoubleShiftClickThrough, v => Settings.Update(s => s.DoubleShiftClickThrough = v)));

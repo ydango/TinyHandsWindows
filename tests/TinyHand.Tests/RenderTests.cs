@@ -54,7 +54,7 @@ public class RenderTests
         var cursor = new PointF(500, 300);
         using var frame = Overlay.RenderFrame(Style(PointerStyles.ClassicId), w, h, cursor);
         using var asset = HandAsset.Load(Style(PointerStyles.ClassicId))!;
-        var pose = ArmGeometry.Hand(asset.Shape, cursor, (float)ArmGeometry.GripTargetX(cursor.X, w), w, h, 0.13, 0, shadow: true);
+        var pose = ArmGeometry.Hand(asset.Shape, cursor, (float)ArmGeometry.GripTargetX(cursor.X, w), h, Math.Min(w, h), 0.13, 0, shadow: true);
         var box = Rectangle.Inflate(Rectangle.Round(pose.Box), 1, 1);
         int drawn = 0;
         for (int y = 0; y < h; y++)
@@ -74,7 +74,7 @@ public class RenderTests
         var cursor = new PointF(400, 300);
         using var frame = Overlay.RenderFrame(Style(PointerStyles.LaserId), 800, 600, cursor);
         Assert.That(frame.GetPixel(400, 300).A, Is.EqualTo(255), "hot spot in the middle");
-        var pose = ArmGeometry.Laser(cursor, 800, 600, Settings.Current.PointerSize, 0);
+        var pose = ArmGeometry.Laser(cursor, 600, Settings.Current.PointerSize, 0);
         int ring = (int)Math.Round(pose.Radius * 0.8);
         foreach (var (dx, dy) in new[] { (ring, 0), (-ring, 0), (0, ring), (0, -ring) })
         {

@@ -39,10 +39,14 @@ internal sealed partial class Overlay
         return o;
     }
 
+    /// Sizes the pointer as on a single monitor of this size.
+    private void UseAsMainMonitor(Size size) => _sizeBase = ArmGeometry.SizeBase(size, 96, 96);
+
     /// Draws the pointer with its fingertip on `cursor` and the grip where it settles. Returns the pose.
     private Pose DrawAt(Surface surface, PointF cursor, double press)
     {
         surface.G.SmoothingMode = SmoothingMode.AntiAlias;
+        UseAsMainMonitor(surface.Size);
         var pose = ComputePose(cursor, (float)ArmGeometry.GripTargetX(cursor.X, surface.Size.Width), surface.Size, press);
         _painter.DrawPointer(surface.G, pose, _asset, surface.Size);
         surface.G.ResetTransform();
@@ -80,8 +84,7 @@ internal sealed partial class Overlay
         {
             cursor = new Point(m.X + m.Width / 2, m.Y + m.Height / 2);
             Pump(60);
-            float sizeBase = ArmGeometry.SizeBase(m.Width, m.Height);
-            log.Add(FormattableString.Invariant($"  hand on {m.Width}x{m.Height}: {Settings.Current.PointerSize * sizeBase:0} px"));
+            log.Add(FormattableString.Invariant($"  hand on {m.Width}x{m.Height}: {Settings.Current.PointerSize * o._sizeBase:0} px"));
         }
 
         var a = monitors[0];
@@ -137,7 +140,7 @@ internal sealed partial class Overlay
         }
         var ink = surface.Ink;
         ink.Color = style.Ink;
-        ink.Begin(new PointF(w * 0.1f, h * 0.85f), ArmGeometry.InkWidth(w, h));
+        ink.Begin(new PointF(w * 0.1f, h * 0.85f), ArmGeometry.InkWidth(o._sizeBase));
         for (int i = 1; i <= 40; i++)
         {
             float t = i / 40f;
@@ -160,6 +163,7 @@ internal sealed partial class Overlay
     {
         var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
+        o.UseAsMainMonitor(surface.Size);
         double grip = w / 2.0;
         var lastBox = RectangleF.Empty;
         var times = new List<double>();

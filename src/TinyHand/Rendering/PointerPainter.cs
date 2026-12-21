@@ -11,6 +11,10 @@ internal sealed class PointerPainter
     // TileFlipXY stops GDI+ smearing the picture's edge pixels when it draws part of a scaled image.
     private readonly ImageAttributes _attrs = new();
 
+    // The cane, drawn once per width: every frame then only copies part of it.
+    private Bitmap? _bamboo;
+    private float _bambooWidth;
+
     public PointerPainter() => _attrs.SetWrapMode(WrapMode.TileFlipXY);
 
     /// Redraws the `dirty` part of a surface and shows it.
@@ -91,7 +95,7 @@ internal sealed class PointerPainter
     {
         // Scale the picture once for the resting hand size; per-frame drawing then only shrinks it slightly.
         var shape = hand.Shape;
-        var (img, shadow, pad) = hand.Display(shape.PictureHeight(Settings.Current.PointerSize * ArmGeometry.SizeBase(monitor.Width, monitor.Height)));
+        var (img, shadow, pad) = hand.Display(shape.PictureHeight(p.RestHandHeight));
         float dw = img.Width, dh = img.Height;
         float handTop = (float)(shape.HandTop * dh), wrist = (float)(shape.Wrist * dh), stickEnd = (float)(shape.StickEnd * dh);
         float stickX = (float)shape.StickX;
@@ -122,9 +126,31 @@ internal sealed class PointerPainter
         g.ResetTransform();
         g.TranslateTransform(p.GripX, p.GripY);
         g.RotateTransform(p.Degrees);
-        Portion(g, img, 0, stickL, stickR, wrist, stickEnd, MapX, MapStickY);
+        bool bamboo = Settings.Current.BambooHandle;
+        if (!bamboo) Portion(g, img, 0, stickL, stickR, wrist, stickEnd, MapX, MapStickY);
         Portion(g, img, 0, handL, handR, handTop, wrist, MapX, MapHandY);
+        if (bamboo) DrawBamboo(g, p, hand.StickInCuff, monitor);
         g.ResetTransform();
+    }
+
+    /// Draws a bamboo cane where the picture's stick would be. It isn't stretched to the stick's
+    /// length like the picture is, or its joints would slide about: it hangs from inside the cuff at a
+    /// fixed scale, and whatever isn't needed is cut off at the grip, below the screen's edge.
+    private void DrawBamboo(Graphics g, Pose p, double stickInCuff, Size monitor)
+    {
+        float press = p.HandHeight / p.RestHandHeight; // a pressed hand is drawn slightly smaller
+        float width = Math.Max(4, MathF.Round((float)Tuning.BambooWidth * p.RestHandHeight));
+        int longest = (int)(1.3 * Math.Sqrt((double)monitor.Width * monitor.Width + (double)monitor.Height * monitor.Height));
+        if (_bamboo == null || _bambooWidth != width || _bamboo.Height < longest)
+        {
+            _bamboo?.Dispose();
+            _bamboo = Bamboo.Draw(width, longest);
+            _bambooWidth = width;
+        }
+        float half = _bamboo.Width * press / 2;
+        float top = -(p.StickLength + (float)stickInCuff * p.HandHeight + 1); // covers what shows of the picture's own stick
+        var src = new RectangleF(0, 0, _bamboo.Width, Math.Min(_bamboo.Height, -top / press));
+        g.DrawImage(_bamboo, [new(-half, top), new(half, top), new(-half, top + src.Height * press)], src, GraphicsUnit.Pixel, _attrs);
     }
 
     /// Draws the source rectangle [x0,x1]x[y0,y1] (in display-image coordinates, shifted by

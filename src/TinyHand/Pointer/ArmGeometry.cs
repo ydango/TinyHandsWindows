@@ -32,28 +32,31 @@ internal sealed class Pose
 
     // Hand only. The arm is drawn in its own frame: origin at the grip, stick pointing up.
     public float GripX, GripY, Degrees, StickLength, HandHeight, PictureWidth, ShadowX, ShadowY;
+    public float RestHandHeight; // the hand's height when not pressed
 }
 
 /// The pointer's geometry, kept free of windows and drawing so it can be tested.
 ///
 /// The stick is held below the bottom edge of the monitor, to the right of the cursor, and is
 /// turned and lengthened every frame so the fingertip lands exactly on the cursor. All sizes are
-/// fractions of the monitor's shorter side; the numbers themselves live in <see cref="Tuning"/>.
+/// fractions of <see cref="SizeBase"/>; the numbers themselves live in <see cref="Tuning"/>.
 internal static class ArmGeometry
 {
     /// Where along the bottom edge the stick should be held for this cursor.
     public static double GripTargetX(double cursorX, double width) =>
         Math.Clamp(cursorX + Tuning.GripLead * width, width * Tuning.GripMinX, width * Tuning.GripMaxX);
 
-    /// What sizes are measured against: the monitor's shorter side, so portrait and landscape match.
-    public static float SizeBase(float width, float height) => Math.Min(width, height);
+    /// What sizes are measured against, in pixels: the main monitor's shorter side, whichever monitor
+    /// the pointer is on, so the hand doesn't grow and shrink as it crosses between them. Where
+    /// Windows' display scaling differs, it is scaled the way windows and text are.
+    public static float SizeBase(Size mainMonitor, uint mainDpi, uint dpi) =>
+        Math.Min(mainMonitor.Width, mainMonitor.Height) * (float)dpi / mainDpi;
 
-    public static float InkWidth(float width, float height) =>
-        Math.Max(Tuning.InkMinWidth, SizeBase(width, height) * Tuning.InkWidth);
+    public static float InkWidth(float sizeBase) => Math.Max(Tuning.InkMinWidth, sizeBase * Tuning.InkWidth);
 
-    public static Pose Laser(PointF cursor, float width, float height, double pointerSize, double press)
+    public static Pose Laser(PointF cursor, float sizeBase, double pointerSize, double press)
     {
-        double atDefaultSize = SizeBase(width, height) * Tuning.LaserRadius * pointerSize / Tuning.DefaultPointerSize;
+        double atDefaultSize = sizeBase * Tuning.LaserRadius * pointerSize / Tuning.DefaultPointerSize;
         float radius = (float)(Math.Max(Tuning.LaserMinRadius, atDefaultSize) * (1 + Tuning.LaserPressGrow * press));
         float reach = radius * Tuning.LaserGlow + 2;
         return new Pose
@@ -68,11 +71,10 @@ internal static class ArmGeometry
 
     /// Poses a hand picture with the given landmarks so its fingertip touches `cursor`.
     /// `pointerSize` is the hand's height as a fraction of the size base; `press` runs from 0 to 1.
-    public static Pose Hand(HandShape shape, PointF cursor, float gripX, float width, float height,
+    public static Pose Hand(HandShape shape, PointF cursor, float gripX, float monitorHeight, float sizeBase,
         double pointerSize, double press, bool shadow)
     {
-        float sizeBase = SizeBase(width, height);
-        float gripY = height + Tuning.GripBelowEdge * sizeBase;
+        float gripY = monitorHeight + Tuning.GripBelowEdge * sizeBase;
 
         // The angles below are worked out y-up, as in the macOS original: positive dy means the
         // cursor is above the grip, and positive angles turn counter-clockwise.
@@ -82,7 +84,8 @@ internal static class ArmGeometry
         double aimAngle = Math.Atan2(dy, dx);
 
         // Scale the picture so the hand (fingertip row to wrist) is the requested height.
-        double handHeight = pointerSize * sizeBase * (1 - Tuning.PressShrink * press);
+        double restHandHeight = pointerSize * sizeBase;
+        double handHeight = restHandHeight * (1 - Tuning.PressShrink * press);
         double scale = shape.PictureHeight(handHeight);
         double pictureWidth = scale * shape.Aspect;
         double tipAboveWrist = (shape.Wrist - shape.Tip) * scale;
@@ -121,7 +124,9 @@ internal static class ArmGeometry
         }
         AddRect((shape.HandMinX - shape.StickX) * pictureWidth - pad, (shape.HandMaxX - shape.StickX) * pictureWidth + pad,
             -(stickLength + handHeight) - pad, -stickLength + pad);
-        AddRect((shape.StickMinX - shape.StickX) * pictureWidth - pad, (shape.StickMaxX - shape.StickX) * pictureWidth + pad,
+        double halfCane = Tuning.BambooWidth / 2 * handHeight; // the cane may be wider than the picture's own stick
+        AddRect(Math.Min((shape.StickMinX - shape.StickX) * pictureWidth, -halfCane) - pad,
+            Math.Max((shape.StickMaxX - shape.StickX) * pictureWidth, halfCane) + pad,
             -stickLength - pad, pad);
 
         return new Pose
@@ -133,6 +138,7 @@ internal static class ArmGeometry
             Degrees = degrees,
             StickLength = (float)stickLength,
             HandHeight = (float)handHeight,
+            RestHandHeight = (float)restHandHeight,
             PictureWidth = (float)pictureWidth,
             ShadowX = shadowX,
             ShadowY = shadowY,

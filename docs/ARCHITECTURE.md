@@ -85,7 +85,9 @@ So `ClickRouter` decides at **press** time and remembers: the release of that bu
 treatment as its press. Some cases let the click through:
 
 - **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses.
-- **Over the toolbar or the taskbar.** The click goes through untouched, and the normal cursor shows there.
+- **Over the toolbar, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
+  The click goes through untouched, and the normal cursor shows there. Windows keeps its pop-ups in a layer
+  above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer.
 - **One of TinyHand's own menus is open.** Everything goes through, so the menu works.
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
@@ -102,7 +104,7 @@ blank one. That changes the cursor for the whole session, so it must be undone i
 | When | Done by |
 |---|---|
 | Pointer turned off | `Overlay` calls `CursorHider.Show()` |
-| Pointer over the toolbar or taskbar | Shown temporarily, hidden again when it leaves |
+| Pointer over the toolbar, taskbar or a Windows pop-up | Shown temporarily, hidden again when it leaves |
 | Quit | `TrayApp.Quit` |
 | Unhandled exception, process exit | Handlers installed in `Program.Main` |
 | A hang | The watchdog (below) |
