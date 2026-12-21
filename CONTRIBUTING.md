@@ -51,6 +51,18 @@ your monitors and briefly puts a hand on screen, so it only runs when you ask fo
 $env:TINYHAND_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
 ```
 
+To see how much of the code the tests run:
+
+```powershell
+.\coverage.ps1            # add -Details to list every file
+```
+
+CI runs the same script, shows the table on the build's page, and fails if the tests run less than 90% of the
+logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector` and `Command`). The rest has no
+minimum: it is mostly calls to Windows, which are better checked by running the app. If you add a class with
+logic outside `Pointer/`, add it to `$logic` at the top of the script. Coverage shows that a line ran, not that
+a test would notice it going wrong, so don't write tests only to raise the number.
+
 New behaviour should come with a test. The code is arranged so that most decisions (what a click does, where
 the hand goes, how ink fades) live in small classes that take plain values and return plain values, with the
 Windows-facing code only feeding them. Put new logic there, not inside a hook callback or a window procedure.
@@ -90,6 +102,6 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 ## Pull requests
 
 - Keep each PR to one change, and say in the description how you checked it.
-- CI builds, runs the tests, and uploads a ready-to-run `TinyHand-win-x64` folder you can try.
+- CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHand-win-x64` folder you can try.
 - The hand pictures and sounds belong to the original project and are not committed; `fetch-assets.ps1`
   downloads them from a pinned commit.

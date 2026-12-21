@@ -29,10 +29,11 @@ jobs:
       - name: Build
         run: dotnet build TinyHand.slnx -c Release
 
-      - name: Test
-        run: dotnet test TinyHand.slnx -c Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+      - name: Test and measure coverage
+        shell: pwsh
+        run: ./coverage.ps1 -Configuration Release -NoBuild -Details
 
-      - name: Upload test results
+      - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
