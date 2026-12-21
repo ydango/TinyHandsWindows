@@ -1,0 +1,261 @@
+using Microsoft.Win32;
+using static TinyHand.Native;
+
+namespace TinyHand;
+
+/// The app itself, on the UI thread. Connects the parts: the tray icon and menu, global hotkeys,
+/// the toolbar, the overlay that draws the pointer, and commands from tinyhand:// links or the
+/// command line. It holds no logic of its own beyond that wiring.
+internal sealed class TrayApp : ApplicationContext
+{
+    private const string Instructions = "Click the tray icon or press Ctrl+Alt+H to turn the pointer on.";
+    private const int HotToggle = 1, HotClear = 2, HotEsc = 3;
+
+    private readonly Toolbar _toolbar;
+    private readonly Overlay _overlay;
+    private readonly ContextMenuStrip _menu = new();
+    private readonly TrayIcon _icon;
+    private readonly Hotkeys _hotkeys;
+    private readonly Watchdog _watchdog;
+    private bool _clickThrough;
+
+    public TrayApp()
+    {
+        _toolbar = new Toolbar(); // the first Control: it installs the WinForms SynchronizationContext
+        _toolbar.CreateControl();
+        _ = _toolbar.Handle;
+        _overlay = new Overlay(SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext());
+
+        _overlay.ActiveChanged += OnActiveChanged;
+        _overlay.MonitorChanged += (_, workArea) =>
+        {
+            _toolbar.PlaceOn(workArea);
+            PublishToolbarRect();
+        };
+        _overlay.ClickThroughChanged += on =>
+        {
+            _clickThrough = on;
+            _toolbar.SetClickThrough(on);
+            WriteState();
+        };
+        _overlay.StyleChanged += style =>
+        {
+            _toolbar.SetSelected(style);
+            _toolbar.SetSoundOn(SoundOn);
+            WriteState();
+        };
+
+        _toolbar.Pick += Pick;
+        _toolbar.ToggleSound += () => SetSound(!SoundOn);
+        _toolbar.ExitPointer += ExitPointer;
+        _toolbar.MenuOpenChanged += open => _overlay.Input.Suspended = open; // let clicks reach our own menu
+        _toolbar.Move += (_, _) => PublishToolbarRect();
+        _toolbar.Resize += (_, _) => PublishToolbarRect();
+        _toolbar.VisibleChanged += (_, _) => PublishToolbarRect();
+        _toolbar.SetSelected(_overlay.Style);
+        _toolbar.SetSoundOn(SoundOn);
+
+        _menu.Opening += (_, _) => { TrayMenu.Fill(_menu, this); _overlay.Input.Suspended = true; };
+        _menu.Closed += (_, _) => _overlay.Input.Suspended = false;
+        _icon = new TrayIcon(_menu, Toggle);
+        _overlay.FailsafeTripped += () => _icon.Notify("TinyHand turned the pointer off",
+            "It stopped responding for a moment, so your mouse and cursor were given back. Turn it on again when you like.",
+            ToolTipIcon.Warning);
+
+        _hotkeys = new Hotkeys(OnHotkey);
+        if (!_hotkeys.Register(HotToggle, MOD_CONTROL | MOD_ALT, 'H'))
+        {
+            Log.Write("Ctrl+Alt+H is taken by another app");
+        }
+        _hotkeys.Register(HotClear, MOD_CONTROL | MOD_ALT, 'X');
+
+        Settings.Changed += OnSettingsChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.PowerModeChanged += OnPowerMode;
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+
+        _overlay.Start();
+        _watchdog = new Watchdog(() => _overlay.IsActive, () => _overlay.HeartbeatAge, _overlay.Failsafe);
+        WriteState();
+
+        if (!Settings.Current.HintShown)
+        {
+            _icon.Notify("TinyHand is in the tray", Instructions, ms: 6000);
+        }
+        foreach (var s in PointerStyles.Pinned) if (!s.IsLaser) Thumbnails.Request(s.Id); // warm up the toolbar
+    }
+
+    /// For BeginInvoke from other threads.
+    public Control Invoker => _toolbar;
+
+    public bool IsOn => _overlay.IsActive;
+    public PointerStyle Style => _overlay.Style;
+    public bool SoundOn => Style.IsLaser ? Settings.Current.LaserSound : Settings.Current.HandSound;
+
+    public void Toggle() => _overlay.Toggle();
+    public void ClearDrawing() => _overlay.Clear();
+
+    public void ExitPointer()
+    {
+        _overlay.Clear();
+        _overlay.Deactivate();
+    }
+
+    public void Pick(PointerStyle style)
+    {
+        Settings.Update(s => s.Style = style.Id);
+        _overlay.SetStyle(style);
+    }
+
+    public void SetSound(bool on)
+    {
+        bool laser = Style.IsLaser;
+        Settings.Update(s =>
+        {
+            if (laser) s.LaserSound = on; else s.HandSound = on;
+        });
+        _toolbar.SetSoundOn(on);
+        WriteState();
+    }
+
+    public void ReloadPointers()
+    {
+        PointerStyles.Reload();
+        _toolbar.Relayout();
+    }
+
+    /// Runs a command from a tinyhand:// link, the command line, or a later launch.
+    public void Handle(string raw)
+    {
+        var cmd = Command.Parse(raw);
+        Log.Write($"command: {cmd}");
+        switch (cmd.Verb)
+        {
+            case CommandVerb.On: _overlay.Activate(); break;
+            case CommandVerb.Off: _overlay.Deactivate(); break;
+            case CommandVerb.Toggle: _overlay.Toggle(); break;
+            case CommandVerb.Clear: _overlay.Clear(); break;
+            case CommandVerb.Quit: Quit(); break;
+            case CommandVerb.Style:
+                if (PointerStyles.Find(cmd.Arg!) is { } style)
+                {
+                    Pick(style);
+                    _overlay.Activate();
+                }
+                break;
+            case CommandVerb.Sound:
+                SetSound(cmd.Arg switch { "on" => true, "off" => false, _ => !SoundOn });
+                break;
+            case CommandVerb.Hello:
+                _icon.Notify("TinyHand is already running", Instructions, ms: 3000);
+                break;
+            default:
+#if DEVTOOLS
+                DevTools.RunDebugCommand(cmd.Verb, _overlay);
+#endif
+                break;
+        }
+    }
+
+    public void Quit()
+    {
+        _watchdog.Dispose();
+        _overlay.Shutdown();
+        _hotkeys.Dispose();
+        _icon.Dispose();
+        _toolbar.Close();
+        Settings.Changed -= OnSettingsChanged;
+        SystemEvents.SessionSwitch -= OnSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnPowerMode;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        StateFile.Delete();
+        CursorHider.Restore();
+        ExitThread();
+    }
+
+    private void OnActiveChanged(bool on)
+    {
+        _icon.Show(on);
+        if (on)
+        {
+            _hotkeys.Register(HotEsc, 0, VK_ESCAPE); // Esc is only ours while the pointer is on
+            ShowToolbar(Settings.Current.ShowToolbar);
+            if (!Settings.Current.HintShown)
+            {
+                Settings.Update(s => s.HintShown = true);
+                _toolbar.ShowHint("Click to tap · Drag to draw · Ctrl for an arrow · Alt+click to click for real · Esc to exit", 10000);
+            }
+        }
+        else
+        {
+            _hotkeys.Unregister(HotEsc);
+            ShowToolbar(false);
+            _clickThrough = false;
+        }
+        WriteState();
+    }
+
+    private void OnHotkey(int id)
+    {
+        switch (id)
+        {
+            case HotToggle: Toggle(); break;
+            case HotClear: ClearDrawing(); break;
+            case HotEsc: ExitPointer(); break;
+        }
+    }
+
+    private void OnSettingsChanged()
+    {
+        _overlay.SettingsChanged();
+        _toolbar.SetSoundOn(SoundOn);
+        _toolbar.Relayout();
+        if (_overlay.IsActive) ShowToolbar(Settings.Current.ShowToolbar);
+    }
+
+    private void ShowToolbar(bool show)
+    {
+        if (show)
+        {
+            _toolbar.Relayout();
+            if (!_toolbar.Visible) _toolbar.Show();
+            SetWindowPos(_toolbar.Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            Log.Write($"toolbar at {_toolbar.Bounds}, visible={_toolbar.Visible}");
+        }
+        else if (_toolbar.Visible)
+        {
+            _toolbar.Hide();
+        }
+        PublishToolbarRect();
+    }
+
+    /// Tells the overlay where the toolbar is, so clicks there reach it.
+    private void PublishToolbarRect() =>
+        _overlay.SetToolbarRect(_toolbar.Visible ? _toolbar.Bounds : Rectangle.Empty);
+
+    private void WriteState() => StateFile.Write(_overlay.IsActive, Style, SoundOn, _clickThrough);
+
+    // Turn the pointer off when the PC locks or sleeps, so nobody comes back to a hijacked mouse.
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect
+            or SessionSwitchReason.RemoteDisconnect or SessionSwitchReason.SessionLogoff)
+        {
+            _overlay.Deactivate();
+        }
+    }
+
+    private void OnPowerMode(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend) _overlay.Deactivate();
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) => _overlay.DisplayChanged();
+
+    private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category == UserPreferenceCategory.General) _icon.Show(_overlay.IsActive); // light/dark taskbar
+    }
+}

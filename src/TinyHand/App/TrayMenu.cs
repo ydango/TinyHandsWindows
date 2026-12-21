@@ -1,0 +1,110 @@
+using System.Diagnostics;
+
+namespace TinyHand;
+
+/// The tray icon's right-click menu. Rebuilt each time it opens, so it always shows current settings.
+internal static class TrayMenu
+{
+    private static readonly (string Title, double Size)[] Sizes = { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) };
+    private static readonly (string Title, double Seconds)[] FadeTimes =
+        { ("1 second", 1), ("3 seconds", 3), ("6 seconds", 6), ("10 seconds", 10), ("Never", 0) };
+
+    public static void Fill(ContextMenuStrip menu, TrayApp app)
+    {
+        var settings = Settings.Current;
+        var style = app.Style;
+        menu.Items.Clear();
+
+        menu.Items.Add(new ToolStripMenuItem(app.IsOn ? "Turn pointer off" : "Turn pointer on", null, (_, _) => app.Toggle())
+        { ShortcutKeyDisplayString = "Ctrl+Alt+H", Font = new Font(menu.Font, FontStyle.Bold) });
+        menu.Items.Add(new ToolStripMenuItem("Clear drawing", null, (_, _) => app.ClearDrawing()) { ShortcutKeyDisplayString = "Ctrl+Alt+X" });
+        menu.Items.Add(new ToolStripSeparator());
+
+        var pointer = new ToolStripMenuItem("Pointer");
+        foreach (var s in PointerStyles.All)
+        {
+            pointer.DropDownItems.Add(new ToolStripMenuItem(s.Title, null, (_, _) => app.Pick(s)) { Checked = style.Id == s.Id });
+        }
+        pointer.DropDownItems.Add(new ToolStripSeparator());
+        pointer.DropDownItems.Add(new ToolStripMenuItem("Pin current pointer to toolbar", null, (_, _) => TogglePin(style))
+        { Checked = settings.Pinned.Contains(style.Id) });
+        pointer.DropDownItems.Add(new ToolStripMenuItem("Open custom hands folder…", null, (_, _) => OpenCustomFolder()));
+        pointer.DropDownItems.Add(new ToolStripMenuItem("Reload pointers", null, (_, _) => app.ReloadPointers()));
+        menu.Items.Add(pointer);
+
+        var sound = new ToolStripMenuItem("Tap sound");
+        sound.DropDownItems.Add(new ToolStripMenuItem(style.IsLaser ? "Play for the laser dot" : "Play for hands", null,
+            (_, _) => app.SetSound(!app.SoundOn))
+        { Checked = app.SoundOn });
+        sound.DropDownItems.Add(new ToolStripSeparator());
+        foreach (var (id, title) in TapSound.Available)
+        {
+            sound.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) =>
+            {
+                Settings.Update(s => s.TapSound = id);
+                TapSound.Play(); // let them hear it
+            })
+            { Checked = settings.TapSound == id });
+        }
+        menu.Items.Add(sound);
+
+        var size = new ToolStripMenuItem("Pointer size");
+        foreach (var (title, value) in Sizes)
+        {
+            size.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => Settings.Update(s => s.PointerSize = value))
+            { Checked = Math.Abs(settings.PointerSize - value) < 0.005 });
+        }
+        menu.Items.Add(size);
+
+        var fade = new ToolStripMenuItem("Drawings fade after");
+        foreach (var (title, value) in FadeTimes)
+        {
+            fade.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => Settings.Update(s => s.FadeSeconds = value))
+            { Checked = Math.Abs(settings.FadeSeconds - value) < 0.01 });
+        }
+        menu.Items.Add(fade);
+
+        var options = new ToolStripMenuItem("Options");
+        options.DropDownItems.Add(Check("Show shadow", settings.ShowShadow, v => Settings.Update(s => s.ShowShadow = v)));
+        options.DropDownItems.Add(Check("Show toolbar", settings.ShowToolbar, v => Settings.Update(s => s.ShowToolbar = v)));
+        options.DropDownItems.Add(Check("Hold Alt to click for real", settings.AltClicksThrough, v => Settings.Update(s => s.AltClicksThrough = v)));
+        options.DropDownItems.Add(Check("Double-tap Shift to click through", settings.DoubleShiftClickThrough, v => Settings.Update(s => s.DoubleShiftClickThrough = v)));
+        options.DropDownItems.Add(new ToolStripSeparator());
+        options.DropDownItems.Add(Check("Start with Windows", Settings.LaunchAtLogin, v => Settings.LaunchAtLogin = v));
+        menu.Items.Add(options);
+
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("How to use", null, (_, _) => ShowHelp()));
+        menu.Items.Add(new ToolStripMenuItem("Quit TinyHand", null, (_, _) => app.Quit()));
+    }
+
+    private static ToolStripMenuItem Check(string text, bool value, Action<bool> set) =>
+        new(text, null, (_, _) => set(!value)) { Checked = value };
+
+    private static void TogglePin(PointerStyle style) =>
+        Settings.Update(s =>
+        {
+            if (!s.Pinned.Remove(style.Id)) s.Pinned.Add(style.Id);
+        });
+
+    private static void OpenCustomFolder()
+    {
+        Directory.CreateDirectory(PointerStyles.CustomDirectory);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{PointerStyles.CustomDirectory}\"") { UseShellExecute = true });
+    }
+
+    private static void ShowHelp() =>
+        MessageBox.Show(
+            "Click the tray icon, or press Ctrl+Alt+H, to turn the pointer on or off.\n\n" +
+            "Click — tap (nothing underneath gets clicked)\n" +
+            "Hold and drag — draw on the screen\n" +
+            "Hold Ctrl while drawing — add an arrowhead\n" +
+            "Hold Alt while clicking — click for real\n" +
+            "Double-tap Shift — let every click through, until you double-tap again\n" +
+            "Ctrl+Alt+X — clear the drawing\n" +
+            "Esc — clear everything and turn the pointer off\n\n" +
+            "Custom hands: drop a PNG of a hand on a stick (fingertip up, transparent background) " +
+            "into the custom hands folder and choose Reload pointers.\n\n" +
+            "Automation: Start-Process tinyhand://toggle  (also on, off, clear, style/<id>, sound/on|off|toggle)",
+            "TinyHand", MessageBoxButtons.OK, MessageBoxIcon.Information);
+}

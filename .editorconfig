@@ -40,5 +40,5 @@ dotnet_naming_style.underscore_camel.capitalization = camel_case
 dotnet_naming_style.underscore_camel.required_prefix = _
 
 # Win32 constants and structs keep their documented SDK names (WM_MOUSEMOVE, MSLLHOOKSTRUCT).
-[src/TinyHand/Native.cs]
+[src/TinyHand/Interop/Native.cs]
 dotnet_naming_rule.private_fields_underscore.severity = none
