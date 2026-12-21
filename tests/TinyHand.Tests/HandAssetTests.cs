@@ -12,14 +12,14 @@ public class HandAssetTests
     [TearDown]
     public void RemoveFolder() => Directory.Delete(_dir, recursive: true);
 
-    /// A simple hand on a stick: a finger, a fist, a thin rod and a wide handle.
+    /// A simple hand on a stick: a finger, a fist, a thin stick and a wide handle.
     private static Bitmap Puppet(int fingerX = 90)
     {
         var bmp = new Bitmap(200, 1000, PixelFormat.Format32bppPArgb);
         using var g = Graphics.FromImage(bmp);
         g.FillRectangle(Brushes.Black, fingerX, 100, 20, 100); // finger: rows 100-199
         g.FillRectangle(Brushes.Black, 40, 200, 120, 200);     // fist:   rows 200-399, x 40-159
-        g.FillRectangle(Brushes.Black, 95, 400, 10, 400);      // rod:    rows 400-799, x 95-104
+        g.FillRectangle(Brushes.Black, 95, 400, 10, 400);      // stick:    rows 400-799, x 95-104
         g.FillRectangle(Brushes.Black, 80, 800, 40, 190);      // handle: rows 800-989
         return bmp;
     }
@@ -35,14 +35,14 @@ public class HandAssetTests
             Assert.That(a.Aspect, Is.EqualTo(0.2).Within(1e-6));
             Assert.That(a.Tip, Is.EqualTo(0.10).Within(0.001));
             Assert.That(a.Wrist, Is.EqualTo(0.40).Within(0.001));
-            Assert.That(a.RodEnd, Is.EqualTo(0.80).Within(0.001));
+            Assert.That(a.StickEnd, Is.EqualTo(0.80).Within(0.001));
             Assert.That(a.HandTop, Is.LessThanOrEqualTo(a.Tip));
             Assert.That(a.TipX, Is.EqualTo(0.4975).Within(0.001));
-            Assert.That(a.RodX, Is.EqualTo(0.4975).Within(0.001));
+            Assert.That(a.StickX, Is.EqualTo(0.4975).Within(0.001));
             Assert.That(a.HandMinX, Is.EqualTo(0.20).Within(0.001));
             Assert.That(a.HandMaxX, Is.EqualTo(0.795).Within(0.001));
-            Assert.That(a.RodMinX, Is.EqualTo(0.475).Within(0.001));
-            Assert.That(a.RodMaxX, Is.EqualTo(0.525).Within(0.001));
+            Assert.That(a.StickMinX, Is.EqualTo(0.475).Within(0.001));
+            Assert.That(a.StickMaxX, Is.EqualTo(0.525).Within(0.001));
         });
     }
 
@@ -51,7 +51,7 @@ public class HandAssetTests
     {
         using var a = HandAsset.Measure(Puppet(fingerX: 50))!;
         Assert.That(a.TipX, Is.EqualTo(59.5 / 200).Within(0.001));
-        Assert.That(a.RodX, Is.EqualTo(0.4975).Within(0.001));
+        Assert.That(a.StickX, Is.EqualTo(0.4975).Within(0.001));
     }
 
     [Test]
@@ -68,9 +68,9 @@ public class HandAssetTests
         Assert.That(a, Is.Not.Null);
         Assert.That(a!.Tip, Is.InRange(0, 0.1));
         Assert.That(a.Wrist, Is.InRange(a.Tip + 0.1, 0.6));
-        Assert.That(a.RodEnd, Is.InRange(a.Wrist, 1));
-        Assert.That(a.RodMinX, Is.InRange(0, a.RodX));
-        Assert.That(a.RodMaxX, Is.InRange(a.RodX, 1));
+        Assert.That(a.StickEnd, Is.InRange(a.Wrist, 1));
+        Assert.That(a.StickMinX, Is.InRange(0, a.StickX));
+        Assert.That(a.StickMaxX, Is.InRange(a.StickX, 1));
     }
 
     [Test]
@@ -85,8 +85,8 @@ public class HandAssetTests
                 using var a = HandAsset.Load(style);
                 Assert.That(a, Is.Not.Null, $"{style.Id} did not load");
                 if (a == null) continue;
-                Assert.That(a.Tip < a.Wrist && a.Wrist < a.RodEnd, Is.True,
-                    $"{style.Id}: tip {a.Tip:0.000} wrist {a.Wrist:0.000} rod end {a.RodEnd:0.000}");
+                Assert.That(a.Tip < a.Wrist && a.Wrist < a.StickEnd, Is.True,
+                    $"{style.Id}: tip {a.Tip:0.000} wrist {a.Wrist:0.000} stick end {a.StickEnd:0.000}");
             }
         });
     }

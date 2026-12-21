@@ -4,15 +4,15 @@ public class ArmGeometryTests
 {
     // Landmarks like a typical hand picture: fingertip 2% from the top, wrist at 30%, handle at 85%.
     private static readonly HandShape Shape = new(
-        Aspect: 0.25, HandTop: 0.016, Tip: 0.02, Wrist: 0.30, RodEnd: 0.85,
-        TipX: 0.42, RodX: 0.5, HandMinX: 0.1, HandMaxX: 0.9, RodMinX: 0.46, RodMaxX: 0.54);
+        Aspect: 0.25, HandTop: 0.016, Tip: 0.02, Wrist: 0.30, StickEnd: 0.85,
+        TipX: 0.42, StickX: 0.5, HandMinX: 0.1, HandMaxX: 0.9, StickMinX: 0.46, StickMaxX: 0.54);
 
     /// Where the fingertip ends up on screen for a pose, computed from the pose alone.
     private static PointF Fingertip(HandShape a, Pose p)
     {
-        double scale = p.HandPts / (a.Wrist - a.HandTop);
-        double lx = (a.TipX - a.RodX) * p.WidthPts;
-        double ly = -(p.RodLen + (a.Wrist - a.Tip) * scale);
+        double scale = p.HandHeight / (a.Wrist - a.HandTop);
+        double lx = (a.TipX - a.StickX) * p.PictureWidth;
+        double ly = -(p.StickLength + (a.Wrist - a.Tip) * scale);
         double d = p.Degrees * Math.PI / 180; // GDI+: clockwise on a y-down screen
         return new PointF(
             (float)(p.GripX + lx * Math.Cos(d) - ly * Math.Sin(d)),
@@ -35,7 +35,7 @@ public class ArmGeometryTests
     {
         var cursor = new PointF(w * fx, h * fy);
         float grip = (float)ArmGeometry.GripTargetX(cursor.X, w);
-        var pose = ArmGeometry.Hand(Shape, cursor, grip, w, h, size: 0.13, press: 0, shadow: true);
+        var pose = ArmGeometry.Hand(Shape, cursor, grip, w, h, pointerSize: 0.13, press: 0, shadow: true);
         var tip = Fingertip(Shape, pose);
         Assert.Multiple(() =>
         {
@@ -60,7 +60,7 @@ public class ArmGeometryTests
     {
         var up = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 0, true);
         var down = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1920, 1080, 0.13, 1, true);
-        Assert.That(down.HandPts, Is.LessThan(up.HandPts));
+        Assert.That(down.HandHeight, Is.LessThan(up.HandHeight));
         Assert.That(down.ShadowY, Is.LessThan(up.ShadowY));
         Assert.That(down.Key, Is.Not.EqualTo(up.Key));
     }
@@ -77,8 +77,8 @@ public class ArmGeometryTests
     {
         var landscape = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 3840, 2160, 0.13, 0, true);
         var portrait = ArmGeometry.Hand(Shape, new PointF(500, 500), 900, 2160, 3840, 0.13, 0, true);
-        Assert.That(portrait.HandPts, Is.EqualTo(landscape.HandPts));
-        Assert.That(landscape.HandPts, Is.EqualTo(0.13f * 2160).Within(0.01f));
+        Assert.That(portrait.HandHeight, Is.EqualTo(landscape.HandHeight));
+        Assert.That(landscape.HandHeight, Is.EqualTo(0.13f * 2160).Within(0.01f));
     }
 
     [Test]
@@ -86,7 +86,7 @@ public class ArmGeometryTests
     {
         // Cursor at the very bottom, directly over the grip: the stick can't get shorter than its minimum.
         var pose = ArmGeometry.Hand(Shape, new PointF(1000, 1079), 1000, 1920, 1080, 0.13, 0, true);
-        Assert.That(pose.RodLen, Is.GreaterThanOrEqualTo(0.05f * 1080 - 0.01f));
+        Assert.That(pose.StickLength, Is.GreaterThanOrEqualTo(0.05f * 1080 - 0.01f));
         Assert.That(float.IsFinite(pose.Degrees), Is.True);
     }
 

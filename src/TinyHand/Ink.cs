@@ -17,8 +17,6 @@ internal sealed class Ink
         public float Opacity = 1;
     }
 
-    private const double FadeDuration = 600;
-
     private readonly List<Stroke> _strokes = new();
     private Stroke? _current;
 
@@ -105,7 +103,7 @@ internal sealed class Ink
             {
                 continue;
             }
-            double t = (now - s.EndedAt - delay) / FadeDuration;
+            double t = (now - s.EndedAt - delay) / Tuning.InkFadeMs;
             if (t <= 0)
             {
                 continue;
@@ -167,7 +165,7 @@ internal sealed class Ink
 
         if (s.Arrow)
         {
-            AddHead(path, pts, Math.Max(14, s.Width * 3.2f));
+            AddHead(path, pts, ArrowHeadSize(s.Width));
         }
         return path;
     }
@@ -201,6 +199,8 @@ internal sealed class Ink
         }
     }
 
+    private static float ArrowHeadSize(float lineWidth) => Math.Max(Tuning.ArrowHeadMin, lineWidth * Tuning.ArrowHeadScale);
+
     private static float Dist(PointF a, PointF b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
     private static void UpdateBounds(Stroke s)
@@ -211,7 +211,7 @@ internal sealed class Ink
             minX = Math.Min(minX, p.X); minY = Math.Min(minY, p.Y);
             maxX = Math.Max(maxX, p.X); maxY = Math.Max(maxY, p.Y);
         }
-        float pad = s.Width + 4 + (s.Arrow ? Math.Max(14, s.Width * 3.2f) : 0);
+        float pad = s.Width + 4 + (s.Arrow ? ArrowHeadSize(s.Width) : 0);
         s.Bounds = RectangleF.FromLTRB(minX - pad, minY - pad, maxX + pad, maxY + pad);
     }
 }

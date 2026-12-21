@@ -13,15 +13,15 @@ internal sealed class HandAsset : IDisposable
     public double HandTop { get; init; }
     public double Tip { get; init; }
     public double Wrist { get; init; }
-    public double RodEnd { get; init; }
+    public double StickEnd { get; init; }
     public double TipX { get; init; }
-    public double RodX { get; init; }
+    public double StickX { get; init; }
     public double HandMinX { get; init; }
     public double HandMaxX { get; init; }
-    public double RodMinX { get; init; }
-    public double RodMaxX { get; init; }
+    public double StickMinX { get; init; }
+    public double StickMaxX { get; init; }
 
-    public HandShape Shape => new(Aspect, HandTop, Tip, Wrist, RodEnd, TipX, RodX, HandMinX, HandMaxX, RodMinX, RodMaxX);
+    public HandShape Shape => new(Aspect, HandTop, Tip, Wrist, StickEnd, TipX, StickX, HandMinX, HandMaxX, StickMinX, StickMaxX);
 
     private Bitmap? _display;
     private Bitmap? _shadow;
@@ -82,6 +82,14 @@ internal sealed class HandAsset : IDisposable
         return bmp;
     }
 
+    /// Finds the landmarks from the picture's transparency, row by row, top to bottom:
+    /// <list type="number">
+    /// <item>The first solid row is the fingertip.</item>
+    /// <item>The widest row in the top 45% is the fist; the first row over 60% of that width is where the fist starts.</item>
+    /// <item>Below that, the first row under 35% of the fist's width is the wrist: the stick has begun.</item>
+    /// <item>Further down, the first row more than 1.8 times the stick's width is the handle.</item>
+    /// </list>
+    /// Returns null if the picture doesn't have that shape.
     internal static unsafe HandAsset? Measure(Bitmap image)
     {
         int w = image.Width, h = image.Height;
@@ -135,12 +143,12 @@ internal sealed class HandAsset : IDisposable
         for (int y = fist; y < h; y++) if (counts[y] < 0.35 * maxW) { wrist = y; break; }
         if (wrist < 0) return null;
 
-        int rodW = counts[Math.Min(h - 1, wrist + h / 50)];
+        int stickW = counts[Math.Min(h - 1, wrist + h / 50)];
         int lastRow = Array.FindLastIndex(counts, c => c > 0);
         if (lastRow < 0) lastRow = h - 1;
         int from = Math.Min(h - 1, wrist + h / 33);
-        int rodEnd = lastRow;
-        for (int y = from; y < h; y++) if (counts[y] > 1.8 * rodW) { rodEnd = y; break; }
+        int stickEnd = lastRow;
+        for (int y = from; y < h; y++) if (counts[y] > 1.8 * stickW) { stickEnd = y; break; }
 
         int minX = w, maxX = 0;
         for (int y = top; y < wrist; y++)
@@ -152,19 +160,19 @@ internal sealed class HandAsset : IDisposable
             }
         }
 
-        int rodMin = w, rodMax = 0;
-        for (int y = wrist; y < rodEnd; y++)
+        int stickMin = w, stickMax = 0;
+        for (int y = wrist; y < stickEnd; y++)
         {
             if (lo[y] >= 0)
             {
-                rodMin = Math.Min(rodMin, lo[y]);
-                rodMax = Math.Max(rodMax, hi[y]);
+                stickMin = Math.Min(stickMin, lo[y]);
+                stickMax = Math.Max(stickMax, hi[y]);
             }
         }
-        if (rodMin > rodMax)
+        if (stickMin > stickMax)
         {
-            rodMin = 0;
-            rodMax = w - 1;
+            stickMin = 0;
+            stickMax = w - 1;
         }
 
         double fh = h;
@@ -175,13 +183,13 @@ internal sealed class HandAsset : IDisposable
             HandTop = Math.Max(0, top - 0.004 * fh) / fh,
             Tip = top / fh,
             Wrist = wrist / fh,
-            RodEnd = rodEnd / fh,
+            StickEnd = stickEnd / fh,
             TipX = Center(Math.Min(h - 1, top + h / 200)),
-            RodX = Center((wrist + rodEnd) / 2),
+            StickX = Center((wrist + stickEnd) / 2),
             HandMinX = minX / (double)w,
             HandMaxX = maxX / (double)w,
-            RodMinX = rodMin / (double)w,
-            RodMaxX = (rodMax + 1) / (double)w,
+            StickMinX = stickMin / (double)w,
+            StickMaxX = (stickMax + 1) / (double)w,
         };
     }
 
@@ -251,7 +259,6 @@ internal sealed class HandAsset : IDisposable
             BoxBlur(tmp, alpha, w, h, r, horizontal: false);
         }
 
-        const float opacity = 0.30f;
         var bmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
         var outData = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
         try
@@ -261,7 +268,7 @@ internal sealed class HandAsset : IDisposable
                 uint* row = (uint*)((byte*)outData.Scan0 + (long)y * outData.Stride);
                 for (int x = 0; x < w; x++)
                 {
-                    uint a = (uint)Math.Clamp(alpha[y * w + x] * opacity * 255f, 0, 255);
+                    uint a = (uint)Math.Clamp(alpha[y * w + x] * Tuning.ShadowOpacity * 255f, 0, 255);
                     row[x] = a << 24; // premultiplied black
                 }
             }
@@ -345,13 +352,13 @@ internal static class ClassicHand
         using var thumb = new GraphicsPath();
         thumb.AddEllipse(78, 262, 86, 120);
         using var cuffPath = Rounded(new RectangleF(146, 398, 118, 76), 18);
-        using var rod = Rounded(new RectangleF(186, 460, 38, 960), 12);
+        using var stick = Rounded(new RectangleF(186, 460, 38, 960), 12);
         using var handle = Rounded(new RectangleF(152, 1400, 106, 190), 34);
 
         // Outline pass first, so overlapping shapes read as one silhouette.
         using (var pen = new Pen(outline, 14) { LineJoin = LineJoin.Round })
         {
-            foreach (var p in new[] { handle, rod, cuffPath, thumb, palm, finger })
+            foreach (var p in new[] { handle, stick, cuffPath, thumb, palm, finger })
             {
                 g.DrawPath(pen, p);
             }
@@ -360,7 +367,7 @@ internal static class ClassicHand
         using (var b = new LinearGradientBrush(new Rectangle(150, 1400, 110, 190), woodDark, wood, LinearGradientMode.Horizontal))
             g.FillPath(b, handle);
         using (var b = new LinearGradientBrush(new Rectangle(184, 460, 42, 960), wood, woodDark, LinearGradientMode.Horizontal))
-            g.FillPath(b, rod);
+            g.FillPath(b, stick);
         using (var b = new SolidBrush(cuff)) g.FillPath(b, cuffPath);
         using (var b = new LinearGradientBrush(new Rectangle(110, 218, 194, 200), skin, skinShade, LinearGradientMode.Vertical))
             g.FillPath(b, palm);

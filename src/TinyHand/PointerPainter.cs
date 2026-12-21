@@ -87,28 +87,28 @@ internal sealed class PointerPainter
 
     /// Draws the hand picture bent to the pose: the hand part is drawn at its true size, and the
     /// stick part is stretched to the pose's stick length, so one picture fits any reach.
-    private void DrawArm(Graphics g, Pose p, HandAsset a, Size monitor)
+    private void DrawArm(Graphics g, Pose p, HandAsset hand, Size monitor)
     {
         // Scale the picture once for the resting hand size; per-frame drawing then only shrinks it slightly.
-        double restPts = Settings.Current.PointerSize * ArmGeometry.SizeBase(monitor.Width, monitor.Height) / (a.Wrist - a.HandTop);
-        var (img, shadow, pad) = a.Display(restPts);
+        double restHeight = Settings.Current.PointerSize * ArmGeometry.SizeBase(monitor.Width, monitor.Height) / (hand.Wrist - hand.HandTop);
+        var (img, shadow, pad) = hand.Display(restHeight);
         float dw = img.Width, dh = img.Height;
-        float handTop = (float)(a.HandTop * dh), wrist = (float)(a.Wrist * dh), rodEnd = (float)(a.RodEnd * dh);
-        float rodX = (float)a.RodX;
+        float handTop = (float)(hand.HandTop * dh), wrist = (float)(hand.Wrist * dh), stickEnd = (float)(hand.StickEnd * dh);
+        float stickX = (float)hand.StickX;
 
         // Picture coordinates to the arm's local frame (origin at the grip, stick pointing up the -y axis):
-        // hand rows [handTop, wrist] -> [-(rodLen + handPts), -rodLen]; stick rows [wrist, rodEnd] -> [-rodLen, 0].
-        float MapX(float sx) => (sx / dw - rodX) * p.WidthPts;
-        float MapHandY(float sy) => -(p.RodLen + p.HandPts) + (sy - handTop) / (wrist - handTop) * p.HandPts;
-        float MapRodY(float sy) => -p.RodLen + (sy - wrist) / Math.Max(1, rodEnd - wrist) * p.RodLen;
+        // hand rows [handTop, wrist] -> [-(stickLength + handPts), -stickLength]; stick rows [wrist, stickEnd] -> [-stickLength, 0].
+        float MapX(float sx) => (sx / dw - stickX) * p.PictureWidth;
+        float MapHandY(float sy) => -(p.StickLength + p.HandHeight) + (sy - handTop) / (wrist - handTop) * p.HandHeight;
+        float MapStickY(float sy) => -p.StickLength + (sy - wrist) / Math.Max(1, stickEnd - wrist) * p.StickLength;
 
         g.InterpolationMode = InterpolationMode.Bilinear;
         g.PixelOffsetMode = PixelOffsetMode.Half;
 
         // Draw only the columns that hold the stick or the hand; the rest of the picture is
         // transparent, and skipping it makes a frame about four times cheaper at 4K.
-        float rodL = Math.Max(0, (float)a.RodMinX * dw - 2), rodR = Math.Min(dw, (float)a.RodMaxX * dw + 2);
-        float handL = Math.Max(0, (float)a.HandMinX * dw - 2), handR = Math.Min(dw, (float)a.HandMaxX * dw + 3);
+        float stickL = Math.Max(0, (float)hand.StickMinX * dw - 2), stickR = Math.Min(dw, (float)hand.StickMaxX * dw + 2);
+        float handL = Math.Max(0, (float)hand.HandMinX * dw - 2), handR = Math.Min(dw, (float)hand.HandMaxX * dw + 3);
 
         if (Settings.Current.ShowShadow)
         {
@@ -116,13 +116,13 @@ internal sealed class PointerPainter
             g.TranslateTransform(p.GripX + p.ShadowX, p.GripY + p.ShadowY);
             g.RotateTransform(p.Degrees);
             Portion(g, shadow, pad, handL - pad, handR + pad, handTop - pad, wrist, MapX, MapHandY);
-            Portion(g, shadow, pad, rodL - pad, rodR + pad, wrist, rodEnd + pad, MapX, MapRodY);
+            Portion(g, shadow, pad, stickL - pad, stickR + pad, wrist, stickEnd + pad, MapX, MapStickY);
         }
 
         g.ResetTransform();
         g.TranslateTransform(p.GripX, p.GripY);
         g.RotateTransform(p.Degrees);
-        Portion(g, img, 0, rodL, rodR, wrist, rodEnd, MapX, MapRodY);
+        Portion(g, img, 0, stickL, stickR, wrist, stickEnd, MapX, MapStickY);
         Portion(g, img, 0, handL, handR, handTop, wrist, MapX, MapHandY);
         g.ResetTransform();
     }

@@ -27,7 +27,7 @@ internal interface IFrameSource
 /// never touch those windows: they <see cref="Post"/> work here instead.
 ///
 /// The loop draws one frame per display refresh while something moves (paced by DwmFlush),
-/// and sleeps until it is woken (by posted work, input, or a 100 ms tick) when nothing does.
+/// and sleeps until it is woken (by posted work, input, or the idle tick) when nothing does.
 /// Each time round it records a heartbeat, which the watchdog reads to spot a stuck thread.
 internal sealed class RenderThread
 {
@@ -111,9 +111,9 @@ internal sealed class RenderThread
             }
             else
             {
-                // Sleep until woken. While frames are wanted, still look every 100 ms so the hand
+                // Sleep until woken. While frames are wanted, still look every idle tick so the hand
                 // follows a cursor that moved without any input event reaching us.
-                uint timeout = _source.WantsFrames ? 100u : 0xFFFFFFFF;
+                uint timeout = _source.WantsFrames ? Tuning.IdleTickMs : 0xFFFFFFFF;
                 MsgWaitForMultipleObjectsEx(1, &wakeHandle, timeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             }
         }

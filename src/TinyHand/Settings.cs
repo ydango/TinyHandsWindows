@@ -13,7 +13,7 @@ internal sealed class Settings
     private static string FilePath => Path.Combine(Directory, "settings.json");
 
     /// Hand length as a fraction of the screen height.
-    public double PointerSize { get; set; } = 0.13;
+    public double PointerSize { get; set; } = Tuning.DefaultPointerSize;
     public bool ShowShadow { get; set; } = true;
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
     public double FadeSeconds { get; set; } = 3;
@@ -27,6 +27,9 @@ internal sealed class Settings
     public bool DoubleShiftClickThrough { get; set; } = true;
     public bool ShowToolbar { get; set; } = true;
     public bool HintShown { get; set; }
+
+    /// The pointer size slider's range: the hand's height as a fraction of the monitor's shorter side.
+    public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
 
     [JsonIgnore] public static Settings Current { get; internal set; } = new();
 
@@ -48,7 +51,7 @@ internal sealed class Settings
             Log.Write($"settings unreadable, using defaults: {e.Message}");
             result = new Settings();
         }
-        result.PointerSize = double.IsFinite(result.PointerSize) ? Math.Clamp(result.PointerSize, 0.06, 0.3) : 0.13;
+        result.PointerSize = double.IsFinite(result.PointerSize) ? Math.Clamp(result.PointerSize, MinPointerSize, MaxPointerSize) : Tuning.DefaultPointerSize;
         result.FadeSeconds = double.IsFinite(result.FadeSeconds) ? Math.Clamp(result.FadeSeconds, 0, 600) : 3;
         result.Pinned ??= new List<string>();
         if (result.Pinned.Count > 64) result.Pinned = result.Pinned.Take(64).ToList();

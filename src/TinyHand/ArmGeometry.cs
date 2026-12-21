@@ -1,85 +1,111 @@
 namespace TinyHand;
 
 /// The landmarks of a hand-on-a-stick picture, as fractions of its height (y) or width (x).
+/// The picture is upright: fingertip at the top, the stick running down to a wider handle.
 internal readonly record struct HandShape(
-    double Aspect, double HandTop, double Tip, double Wrist, double RodEnd,
-    double TipX, double RodX, double HandMinX, double HandMaxX, double RodMinX, double RodMaxX);
+    double Aspect,      // width / height
+    double HandTop,     // just above the fingertip
+    double Tip,         // the fingertip's row
+    double Wrist,       // where the hand meets the stick
+    double StickEnd,    // where the stick meets the handle
+    double TipX,        // the fingertip's column
+    double StickX,      // the stick's centre column
+    double HandMinX, double HandMaxX,     // the hand's left and right edges
+    double StickMinX, double StickMaxX);  // the stick's left and right edges
 
 /// Where and how to draw the pointer for one frame, in the monitor's own pixels (y down).
 internal sealed class Pose
 {
+    /// Changes whenever the drawing would; a frame whose key matches the last one draws nothing.
     public required string Key;
+
+    /// Everything this pose draws, shadow included: the area to redraw when it moves away.
     public required RectangleF Box;
+
     public bool Laser;
-    public PointF Cursor;
-    public float Radius;
-    public float GripX, GripY, Degrees, RodLen, HandPts, WidthPts, ShadowX, ShadowY;
+    public PointF Cursor;   // laser only
+    public float Radius;    // laser only
+
+    // Hand only. The arm is drawn in its own frame: origin at the grip, stick pointing up.
+    public float GripX, GripY, Degrees, StickLength, HandHeight, PictureWidth, ShadowX, ShadowY;
 }
 
 /// The pointer's geometry, kept free of windows and drawing so it can be tested.
+///
 /// The stick is held below the bottom edge of the monitor, to the right of the cursor, and is
-/// turned and lengthened so the fingertip lands exactly on the cursor.
+/// turned and lengthened every frame so the fingertip lands exactly on the cursor. All sizes are
+/// fractions of the monitor's shorter side; the numbers themselves live in <see cref="Tuning"/>.
 internal static class ArmGeometry
 {
-    /// Where the hand on the stick is held: follows the cursor, 30% of the width to its right.
+    /// Where along the bottom edge the stick should be held for this cursor.
     public static double GripTargetX(double cursorX, double width) =>
-        Math.Clamp(cursorX + 0.30 * width, width * 0.15, width * 1.05);
+        Math.Clamp(cursorX + Tuning.GripLead * width, width * Tuning.GripMinX, width * Tuning.GripMaxX);
 
-    /// Sizes follow the monitor's shorter side, so portrait and landscape monitors match.
+    /// What sizes are measured against: the monitor's shorter side, so portrait and landscape match.
     public static float SizeBase(float width, float height) => Math.Min(width, height);
 
-    public static float InkWidth(float width, float height) => Math.Max(3, SizeBase(width, height) * 0.0055f);
+    public static float InkWidth(float width, float height) =>
+        Math.Max(Tuning.InkMinWidth, SizeBase(width, height) * Tuning.InkWidth);
 
-    public static Pose Laser(PointF cursor, float width, float height, double size, double press)
+    public static Pose Laser(PointF cursor, float width, float height, double pointerSize, double press)
     {
-        float s = SizeBase(width, height);
-        float r = (float)(Math.Max(6, s * 0.0058 * size / 0.13) * (1 + 0.2 * press));
-        float glow = r * 3.4f;
+        double atDefaultSize = SizeBase(width, height) * Tuning.LaserRadius * pointerSize / Tuning.DefaultPointerSize;
+        float radius = (float)(Math.Max(Tuning.LaserMinRadius, atDefaultSize) * (1 + Tuning.LaserPressGrow * press));
+        float reach = radius * Tuning.LaserGlow + 2;
         return new Pose
         {
-            Key = FormattableString.Invariant($"L{cursor.X:0.0},{cursor.Y:0.0},{r:0.00}"),
-            Box = RectangleF.FromLTRB(cursor.X - glow - 2, cursor.Y - glow - 2, cursor.X + glow + 2, cursor.Y + glow + 2),
+            Key = FormattableString.Invariant($"L{cursor.X:0.0},{cursor.Y:0.0},{radius:0.00}"),
+            Box = RectangleF.FromLTRB(cursor.X - reach, cursor.Y - reach, cursor.X + reach, cursor.Y + reach),
             Laser = true,
             Cursor = cursor,
-            Radius = r,
+            Radius = radius,
         };
     }
 
-    public static Pose Hand(HandShape a, PointF cursor, float gripX, float width, float height, double size, double press, bool shadow)
+    /// Poses a hand picture with the given landmarks so its fingertip touches `cursor`.
+    /// `pointerSize` is the hand's height as a fraction of the size base; `press` runs from 0 to 1.
+    public static Pose Hand(HandShape shape, PointF cursor, float gripX, float width, float height,
+        double pointerSize, double press, bool shadow)
     {
-        float S = SizeBase(width, height);
-        float gripY = height + 0.12f * S;
-        // Math below is in a y-up frame (as on the Mac): positive dy means the cursor is above the grip.
+        float sizeBase = SizeBase(width, height);
+        float gripY = height + Tuning.GripBelowEdge * sizeBase;
+
+        // The angles below are worked out y-up, as in the macOS original: positive dy means the
+        // cursor is above the grip, and positive angles turn counter-clockwise.
         double dx = cursor.X - gripX;
         double dy = gripY - cursor.Y;
         double reach = Math.Sqrt(dx * dx + dy * dy);
         double aimAngle = Math.Atan2(dy, dx);
 
-        double handPts = size * S * (1 - 0.06 * press);
-        double scale = handPts / (a.Wrist - a.HandTop);
-        double widthPts = scale * a.Aspect;
-        double handTipPts = (a.Wrist - a.Tip) * scale;
-        double tipOffX = (a.TipX - a.RodX) * widthPts;
-        double along = Math.Sqrt(Math.Max(0, reach * reach - tipOffX * tipOffX));
-        double rodLen = Math.Max(0.05 * S, along - handTipPts);
-        double tipAngle = Math.Atan2(rodLen + handTipPts, tipOffX);
-        double rotation = aimAngle - tipAngle; // counter-clockwise, y-up
+        // Scale the picture so the hand (fingertip row to wrist) is the requested height.
+        double handHeight = pointerSize * sizeBase * (1 - Tuning.PressShrink * press);
+        double scale = handHeight / (shape.Wrist - shape.HandTop);
+        double pictureWidth = scale * shape.Aspect;
+        double tipAboveWrist = (shape.Wrist - shape.Tip) * scale;
+        double tipSideways = (shape.TipX - shape.StickX) * pictureWidth; // the fingertip is rarely right above the stick
 
-        double lift = 0.06 * S * (1 - 0.8 * press);
-        float shadowX = shadow ? (float)(lift * 0.6) : 0;
+        // Stretch the stick so grip-to-fingertip equals grip-to-cursor, then turn the whole arm
+        // so the fingertip, not the stick, points at the cursor.
+        double along = Math.Sqrt(Math.Max(0, reach * reach - tipSideways * tipSideways));
+        double stickLength = Math.Max(Tuning.MinStickLength * sizeBase, along - tipAboveWrist);
+        double tipAngle = Math.Atan2(stickLength + tipAboveWrist, tipSideways);
+        double rotation = aimAngle - tipAngle;
+
+        double lift = Tuning.ShadowLift * sizeBase * (1 - Tuning.ShadowLiftPressed * press);
+        float shadowX = shadow ? (float)(lift * Tuning.ShadowSideways) : 0;
         float shadowY = shadow ? (float)lift : 0;
-        float degrees = (float)(-rotation * 180 / Math.PI); // GDI+ rotates clockwise in y-down
+        float degrees = (float)(-rotation * 180 / Math.PI); // GDI+ turns clockwise on a y-down screen
 
-        // bounding box: the hand's and the stick's local rectangles, rotated, at the grip and at the shadow offset
-        float pad = (float)Math.Max(8, handPts / 25);
+        // The redraw box: the hand's and the stick's rectangles in the arm's own frame, turned and
+        // placed at the grip, once for the picture and once for its shadow.
+        float pad = (float)Math.Max(8, handHeight / 25);
         double cos = Math.Cos(rotation), sin = Math.Sin(rotation);
         float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
         void AddRect(double l, double r, double t, double b)
         {
             foreach (var (lx, ly) in new[] { (l, t), (r, t), (l, b), (r, b) })
             {
-                // rotate a y-down local point by the y-down angle (-rotation)
-                float rx = (float)(lx * cos + ly * sin);
+                float rx = (float)(lx * cos + ly * sin); // turned by -rotation, the y-down angle
                 float ry = (float)(-lx * sin + ly * cos);
                 foreach (var (ox, oy) in new[] { (0f, 0f), (shadowX, shadowY) })
                 {
@@ -89,19 +115,21 @@ internal static class ArmGeometry
                 }
             }
         }
-        AddRect((a.HandMinX - a.RodX) * widthPts - pad, (a.HandMaxX - a.RodX) * widthPts + pad, -(rodLen + handPts) - pad, -rodLen + pad);
-        AddRect((a.RodMinX - a.RodX) * widthPts - pad, (a.RodMaxX - a.RodX) * widthPts + pad, -rodLen - pad, pad);
+        AddRect((shape.HandMinX - shape.StickX) * pictureWidth - pad, (shape.HandMaxX - shape.StickX) * pictureWidth + pad,
+            -(stickLength + handHeight) - pad, -stickLength + pad);
+        AddRect((shape.StickMinX - shape.StickX) * pictureWidth - pad, (shape.StickMaxX - shape.StickX) * pictureWidth + pad,
+            -stickLength - pad, pad);
 
         return new Pose
         {
-            Key = FormattableString.Invariant($"H{rotation:0.0000},{rodLen:0.0},{handPts:0.0},{gripX:0.0},{lift:0.0}"),
+            Key = FormattableString.Invariant($"H{rotation:0.0000},{stickLength:0.0},{handHeight:0.0},{gripX:0.0},{lift:0.0}"),
             Box = RectangleF.FromLTRB(minX, minY, maxX, maxY),
             GripX = gripX,
             GripY = gripY,
             Degrees = degrees,
-            RodLen = (float)rodLen,
-            HandPts = (float)handPts,
-            WidthPts = (float)widthPts,
+            StickLength = (float)stickLength,
+            HandHeight = (float)handHeight,
+            PictureWidth = (float)pictureWidth,
             ShadowX = shadowX,
             ShadowY = shadowY,
         };

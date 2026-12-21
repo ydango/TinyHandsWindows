@@ -310,12 +310,12 @@ internal sealed partial class Overlay : IFrameSource
     /// About once a second: keep our windows on top, and notice taskbars that moved.
     private void DoChores(long now)
     {
-        if (now - _lastTopmost > 1000)
+        if (now - _lastTopmost > Tuning.ChoresEveryMs)
         {
             _lastTopmost = now;
             _monitors.KeepOnTop();
         }
-        if (now - _lastTaskbarScan > 1000)
+        if (now - _lastTaskbarScan > Tuning.ChoresEveryMs)
         {
             _lastTaskbarScan = now;
             ScanTaskbars();
