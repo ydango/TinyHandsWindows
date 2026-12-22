@@ -34,3 +34,6 @@ SOFTWARE.
 The Windows API declarations are generated at build time by
 [Microsoft.Windows.CsWin32](https://github.com/microsoft/CsWin32) (MIT License) from the
 [Win32 metadata](https://github.com/microsoft/win32metadata) (MIT License). The package itself is not shipped.
+
+The setup program is built with [Inno Setup](https://jrsoftware.org/isinfo.php) (Inno Setup License, © Jordan Russell and
+Martijn Laan) and contains its installer and uninstaller. The zip contains neither.

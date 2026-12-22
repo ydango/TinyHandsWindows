@@ -11,14 +11,21 @@ artwork and the sounds goes there.
 
 ## Download
 
-1. Get `TinyHands-…-win-x64.zip` from the [latest release](https://github.com/ydango/TinyHandsWindows/releases/latest)
-   and extract it. You don't need to install .NET.
-2. Run `TinyHands.exe`. A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the
-   pointer on, and press **Esc** to turn it off.
+Get one of these from the [latest release](https://github.com/ydango/TinyHandsWindows/releases/latest). You don't need
+to install .NET or have administrator rights.
+
+- **`TinyHands-…-setup.exe`** installs TinyHands for you, with a Start menu entry. To upgrade, run a newer one.
+- **`TinyHands-…-win-x64.zip`** needs no installing. Extract it and run `TinyHands.exe`.
+
+A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the pointer on, and press
+**Esc** to turn it off.
 
 **Windows may warn you the first time.** TinyHands isn't code-signed, so Windows doesn't recognise it and may show
-"Windows protected your PC". If you got the zip from the link above and are happy to run it, choose **More info → Run
+"Windows protected your PC". If you got the file from the link above and are happy to run it, choose **More info → Run
 anyway**. If you'd rather not, you can build it yourself.
+
+To remove TinyHands, uninstall it in Windows Settings under **Apps → Installed apps**, or delete the folder you
+extracted. Your settings and custom hands stay in `%APPDATA%\TinyHands`; delete that folder too if you don't want them.
 
 ## Build and run
 
@@ -46,6 +53,9 @@ The published folder contains:
 - Its own copy of .NET 10. Windows Update doesn't update this copy, so .NET security fixes arrive with a new build of
   TinyHands.
 - The hand pictures and tap sounds from the original TinyHand, if you fetched them, and the license files.
+
+The setup program is made with [Inno Setup](https://jrsoftware.org/isinfo.php). It installs the same files and adds
+Inno Setup's uninstaller.
 
 GitHub's dependency page lists more, because it includes the packages used to build and test TinyHands (such as CsWin32
 and NUnit). None of those ship. Every CI build checks this with `check-shipped.ps1`.

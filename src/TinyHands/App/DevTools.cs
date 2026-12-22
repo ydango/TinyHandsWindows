@@ -1,4 +1,5 @@
 #if DEVTOOLS
+using System.Drawing.Imaging;
 using System.Globalization;
 
 namespace TinyHands;
@@ -12,7 +13,7 @@ internal static class DevTools
     {
         exitCode = 0;
         var mode = args.FirstOrDefault();
-        if (mode is not ("--render-test" or "--toolbar-test" or "--multimon-test" or "--toolbar-monitors" or "--bench" or "--package-logos"))
+        if (mode is not ("--render-test" or "--toolbar-test" or "--multimon-test" or "--toolbar-monitors" or "--bench" or "--package-logos" or "--app-icon"))
         {
             return false;
         }
@@ -37,6 +38,9 @@ internal static class DevTools
                 break;
             case "--package-logos" when args.Length >= 2:
                 PackageLogos(args[1]);
+                break;
+            case "--app-icon" when args.Length >= 2:
+                AppIcon(args[1]);
                 break;
             case "--bench":
                 Bench(args.Length > 1 ? args[1] : "bench.txt");
@@ -139,6 +143,38 @@ internal static class DevTools
             g.DrawImage(badge, new Rectangle((size - badgeSize) / 2, (size - badgeSize) / 2, badgeSize, badgeSize));
             logo.Save(Path.Combine(folder, name + ".png"));
         }
+    }
+
+    /// Draws the exe's icon (TinyHands.ico) from the same badge. An .ico file is a header, one 16-byte
+    /// entry for each size, and then the pictures, which may be PNGs.
+    private static void AppIcon(string path)
+    {
+        int[] sizes = [16, 20, 24, 32, 40, 48, 64, 256];
+        var pictures = sizes.Select(size =>
+        {
+            using var badge = TrayIcon.Draw(on: true, lightTaskbar: false, size);
+            using var png = new MemoryStream();
+            badge.Save(png, ImageFormat.Png);
+            return png.ToArray();
+        }).ToList();
+
+        using var file = new BinaryWriter(File.Create(path));
+        file.Write((short)0);
+        file.Write((short)1); // an icon, not a cursor
+        file.Write((short)sizes.Length);
+        int offset = 6 + 16 * sizes.Length;
+        for (int i = 0; i < sizes.Length; i++)
+        {
+            file.Write((byte)sizes[i]); // width and height; 256 is written as 0
+            file.Write((byte)sizes[i]);
+            file.Write((short)0); // no palette
+            file.Write((short)1); // colour planes
+            file.Write((short)32); // bits per pixel
+            file.Write(pictures[i].Length);
+            file.Write(offset);
+            offset += pictures[i].Length;
+        }
+        pictures.ForEach(file.Write);
     }
 
     private static void Bench(string path)

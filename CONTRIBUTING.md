@@ -19,6 +19,8 @@ src/TinyHands/
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
 tests/TinyHands.Tests/   one test file per class with logic
+setup/                   the setup program's script (Inno Setup)
+package/                 the manifest and logos for the Windows package (MSIX)
 ```
 
 ## Build
@@ -117,6 +119,7 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 | `TinyHands.exe --multimon-test out.txt` | Checks that ink stays on its own monitor |
 | `TinyHands.exe --toolbar-monitors <folder>` | Places the toolbar on each monitor and screenshots it |
 | `TinyHands.exe --package-logos package/Images` | Redraws the logos for the Windows package from the tray icon |
+| `TinyHands.exe --app-icon src/TinyHands/TinyHands.ico` | Redraws the exe's icon from the tray icon |
 | `TinyHands.exe debug-hang-render` / `debug-hang-ui` | Freezes a thread so you can watch the watchdog release the mouse |
 
 ## Pull requests
@@ -128,9 +131,22 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 - The hand pictures and sounds belong to the original project and are not committed; `fetch-assets.ps1`
   downloads them from a pinned commit.
 
+## Building the setup program
+
+You need [Inno Setup 6](https://jrsoftware.org/isinfo.php): `winget install JRSoftware.InnoSetup`. Then:
+
+```powershell
+dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish/TinyHands
+.\build-setup.ps1
+```
+
+This writes `publish/TinyHands-setup.exe`. The script is `setup/TinyHands.iss`, and
+[ARCHITECTURE.md](docs/ARCHITECTURE.md#the-setup-program) explains what it does besides copying files. CI builds it,
+installs it and uninstalls it. If you change the script, also try upgrading and uninstalling while TinyHands is running.
+
 ## Building a Windows package (MSIX)
 
-This is experimental: TinyHands isn't in the Microsoft Store, and releases contain only the zip. To build a test
+This is experimental: TinyHands isn't in the Microsoft Store, and releases don't contain this package. To build a test
 package you need the Windows SDK or Visual Studio:
 
 ```powershell
@@ -168,6 +184,6 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub tests and builds that version, then puts the zip in a **draft** on the Releases page
-(`.github/workflows/release.yml`). Check it, edit the notes, and publish it. The version comes from the tag, so there
+GitHub tests and builds that version, then puts the zip and the setup program in a **draft** on the Releases
+page (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. The version comes from the tag, so there
 is nothing to change in the code.

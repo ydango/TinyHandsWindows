@@ -151,10 +151,10 @@ and restores the cursor itself. A balloon then explains what happened. Debug bui
 
 ## One instance, and tinyhands:// links
 
-`SingleInstance` holds a mutex, so only one copy of TinyHands runs per session, whether it came from the zip or a
-[Windows package](#running-as-a-windows-package). Version 1.0.0, then called TinyHand, counts too. A second launch
-(another `TinyHands.exe`, a `tinyhands://on` link, a script) sends its command over a named pipe to the one already
-running, and exits. The pipe:
+`SingleInstance` holds a mutex, so only one copy of TinyHands runs per session, whether it came from the zip, the
+[setup program](#the-setup-program) or a [Windows package](#running-as-a-windows-package). Version 1.0.0, then called
+TinyHand, counts too. A second launch (another `TinyHands.exe`, a `tinyhands://on` link, a script) sends its command
+over a named pipe to the one already running, and exits. The pipe:
 
 - accepts only connections from the same Windows account (`PipeOptions.CurrentUserOnly`);
 - reads one line of at most `Command.MaxLength` characters;
@@ -171,6 +171,19 @@ All of them are in `%APPDATA%\TinyHands` (a [Windows package](#running-as-a-wind
 - `state.json`: what TinyHands is doing right now, for scripts. Removed on quit.
 - `tinyhands.log`: events and errors, for troubleshooting. It never records keys or what is on the screen.
 - `hands\`: the user's own hand pictures, which the user puts there (TinyHands only creates the folder). They are size-checked before they are decoded.
+
+## The setup program
+
+`setup/TinyHands.iss` installs the same files as the zip in `%LOCALAPPDATA%\Programs\TinyHands`, for the current user, so
+it needs no admin rights. The app doesn't know or care that it was installed. Besides copying files and adding a Start
+menu entry, the script:
+
+- **closes the running copy** before it installs or uninstalls, by sending `quit` over the same pipe that later launches
+  use. It works for any copy, so a new install never hands over to an old one. The mutex and pipe names must match
+  `SingleInstance.cs`;
+- **moves "Start with Windows"** to the installed copy if it was on for a copy from the zip;
+- **removes the links and "Start with Windows"** when uninstalling, if they point at the installed copy. Settings and custom
+  hands stay.
 
 ## Running as a Windows package
 

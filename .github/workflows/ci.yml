@@ -47,6 +47,16 @@ jobs:
         shell: pwsh
         run: ./check-shipped.ps1
 
+      - name: Build the setup program, install and uninstall
+        shell: pwsh
+        run: |
+          ./build-setup.ps1 -Folder publish -Output setup-test/TinyHands-setup.exe
+          $app = "$env:LOCALAPPDATA/Programs/TinyHands"
+          Start-Process setup-test/TinyHands-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          if (-not (Test-Path $app/TinyHands.exe)) { throw 'Setup did not install TinyHands.' }
+          Start-Process $app/unins000.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          if (Test-Path $app/TinyHands.exe) { throw 'Uninstalling left TinyHands behind.' }
+
       - name: Upload TinyHands
         uses: actions/upload-artifact@v4
         with:
