@@ -7,14 +7,14 @@ namespace TinyHands.Tests;
 public class TrayMenuTests : AppFolderTests
 {
     private readonly FakeApp _app = new();
-    private OwnRunKey _runKey = null!;
+    private OwnRegistryKey _registry = null!;
     private ContextMenuStrip _menu = null!;
 
     [SetUp]
     public void Open()
     {
         _app.Reset();
-        _runKey = new OwnRunKey();
+        _registry = new OwnRegistryKey();
         _menu = new ContextMenuStrip();
         TrayMenu.Fill(_menu, _app);
     }
@@ -23,7 +23,7 @@ public class TrayMenuTests : AppFolderTests
     public void Close()
     {
         _menu.Dispose();
-        _runKey.Dispose();
+        _registry.Dispose();
     }
 
     /// What happens each time the user opens the menu.

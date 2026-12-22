@@ -6,13 +6,13 @@ namespace TinyHands.Tests;
 public class RegistryTests
 {
     private const string Exe = @"C:\Some folder\TinyHands.exe";
-    private OwnRunKey _own = null!;
+    private OwnRegistryKey _own = null!;
     private string _key = null!;
 
     [SetUp]
     public void UseOwnKey()
     {
-        _own = new OwnRunKey();
+        _own = new OwnRegistryKey();
         _key = _own.Path;
     }
 
@@ -26,9 +26,10 @@ public class RegistryTests
     }
 
     [Test]
-    public void The_real_key_is_the_one_windows_reads()
+    public void The_real_keys_are_the_ones_windows_reads()
     {
         Assert.That(_own.RealRunKey, Is.EqualTo(@"Software\Microsoft\Windows\CurrentVersion\Run"));
+        Assert.That(_own.RealLinkKey, Is.EqualTo(@"Software\Classes\tinyhands"));
     }
 
     [Test]

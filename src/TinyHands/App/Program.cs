@@ -20,15 +20,22 @@ internal static class Program
         }
 
         ApplicationConfiguration.Initialize();
-        Settings.Load();
-        CursorHider.Restore(); // repair blank cursors if a previous run crashed
-        if (!AppPackage.IsPackaged) UrlScheme.Register(); // a package's links are in its manifest
-
         // Whatever happens, never leave the user with an invisible cursor.
         Application.ThreadException += (_, e) => Crash(e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Crash(e.ExceptionObject as Exception);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => CursorHider.Restore();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+
+        Run(instance, command);
+        return 0;
+    }
+
+    /// Starts TinyHands and returns when it quits. The tests call it with a claim of their own.
+    internal static void Run(SingleInstance instance, string? command)
+    {
+        Settings.Load();
+        CursorHider.Restore(); // repair blank cursors if a previous run crashed
+        if (!AppPackage.IsPackaged) UrlScheme.Register(); // a package's links are in its manifest
 
         var app = new TrayApp();
         instance.Listen(line => app.Invoker.BeginInvoke(() => app.Handle(line)));
@@ -38,10 +45,9 @@ internal static class Program
         }
         Log.Write($"started {Application.ProductVersion}");
         Application.Run(app);
-        return 0;
     }
 
-    private static void Crash(Exception? e)
+    internal static void Crash(Exception? e)
     {
         CursorHider.Restore();
         Log.Write($"crash: {e}");

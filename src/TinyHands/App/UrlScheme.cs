@@ -6,9 +6,11 @@ namespace TinyHands;
 /// Browsers ask before opening such a link; Windows then starts TinyHands.exe with the link as its argument.
 internal static class UrlScheme
 {
-    public static void Register() => Register(@"Software\Classes\tinyhands", Environment.ProcessPath!);
+    /// Only the tests change it, to stay away from the user's real links.
+    internal static string Key { get; set; } = @"Software\Classes\tinyhands";
 
-    /// The tests register under a key of their own.
+    public static void Register() => Register(Key, Environment.ProcessPath!);
+
     internal static void Register(string keyPath, string exe)
     {
         try

@@ -28,11 +28,28 @@ internal static class StateFile
                 }),
             };
             Directory.CreateDirectory(Settings.Directory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(state, Settings.Json));
+            WriteWhenFree(JsonSerializer.Serialize(state, Settings.Json));
         }
         catch (Exception e)
         {
             Log.Write($"could not write state: {e.Message}");
+        }
+    }
+
+    /// A script may be reading the file right now, which blocks writing. It is done in a moment, so try again.
+    private static void WriteWhenFree(string text)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.WriteAllText(FilePath, text);
+                return;
+            }
+            catch (IOException) when (attempt < 6)
+            {
+                Thread.Sleep(20);
+            }
         }
     }
 

@@ -62,5 +62,8 @@ internal static class CursorHider
 
     /// Reloads the user's cursor scheme. Safe to call any time, also to repair
     /// blank cursors left behind by a crash.
-    public static void Restore() => PInvoke.SystemParametersInfo(SYSTEM_PARAMETERS_INFO_ACTION.SPI_SETCURSORS, 0, 0);
+    public static void Restore() => Reload();
+
+    /// Only the tests change it, to leave the real cursors alone.
+    internal static Action Reload { get; set; } = () => PInvoke.SystemParametersInfo(SYSTEM_PARAMETERS_INFO_ACTION.SPI_SETCURSORS, 0, 0);
 }

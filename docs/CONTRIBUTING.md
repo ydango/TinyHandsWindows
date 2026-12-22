@@ -49,8 +49,9 @@ suppression really is right, put it next to the code with a comment saying why.
 dotnet test
 ```
 
-About 300 NUnit tests run in a few seconds without windows or hooks. They use temporary folders and their own
-pipe names, so they never touch your settings or a running TinyHands. One more drives real overlay windows on
+Almost 400 NUnit tests run in a few seconds without hooking the mouse. A few start the whole app, so its tray icon
+shows for a moment. They use folders, registry keys and pipe names of their own, so they never touch your settings
+or a running TinyHands. One more drives real overlay windows on
 your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
 
 ```powershell
