@@ -8,7 +8,7 @@
     <ApplicationIcon>TinyHands.ico</ApplicationIcon>
     <AssemblyName>TinyHands</AssemblyName>
     <RootNamespace>TinyHands</RootNamespace>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
     <Product>TinyHands for Windows</Product>
     <Description>A tiny hand on a stick that points at things on your screen.</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
