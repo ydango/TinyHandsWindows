@@ -1,0 +1,123 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Win32;
+
+namespace TinyHands;
+
+/// User preferences, stored as JSON in settings.json.
+internal sealed class Settings
+{
+    /// The folder for everything TinyHands writes: %APPDATA%\TinyHands, unless TinyHands is installed as a package.
+    /// Only the tests change it, to stay away from the user's files.
+    public static string Directory { get; internal set; } = AppPackage.DataFolder;
+
+    private static string FilePath => Path.Combine(Directory, "settings.json");
+
+    /// The hand's height as a fraction of the main monitor's shorter side.
+    public double PointerSize { get; set; } = Tuning.DefaultPointerSize;
+    public bool ShowShadow { get; set; } = true;
+    /// Draw every hand on a bamboo cane instead of the stick in its own picture.
+    public bool BambooHandle { get; set; } = true;
+    /// Dragging draws with a broad yellow highlighter instead of a solid line.
+    public bool Highlighter { get; set; }
+    /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
+    public double FadeSeconds { get; set; } = DefaultFadeSeconds;
+    public bool HandSound { get; set; } = true;
+    public bool LaserSound { get; set; }
+
+    /// Hands and the laser dot each remember whether they make the tap sound.
+    public bool SoundFor(PointerStyle style) => style.IsLaser ? LaserSound : HandSound;
+
+    public void SetSoundFor(PointerStyle style, bool on)
+    {
+        if (style.IsLaser) LaserSound = on; else HandSound = on;
+    }
+    public string TapSound { get; set; } = TinyHands.TapSound.DefaultId;
+    public string Style { get; set; } = PointerStyles.DefaultId;
+    public List<string> Pinned { get; set; } = [.. PointerStyles.DefaultPinned];
+    /// Hold Alt while clicking to send a real click.
+    public bool AltClicksThrough { get; set; } = true;
+    public bool DoubleShiftClickThrough { get; set; } = true;
+    public bool ShowToolbar { get; set; } = true;
+    public bool HintShown { get; set; }
+
+    /// The pointer size slider's range, as in <see cref="PointerSize"/>.
+    public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
+    private const double DefaultFadeSeconds = 4.5, MaxFadeSeconds = 600;
+
+    [JsonIgnore] public static Settings Current { get; internal set; } = new();
+
+    public static event Action? Changed;
+
+    public static void Load() => Current = LoadFrom(FilePath);
+
+    /// Reads settings from a file. A missing or unreadable file gives the defaults; out-of-range
+    /// values are pulled back into range.
+    internal static Settings LoadFrom(string path)
+    {
+        Settings result;
+        try
+        {
+            result = File.Exists(path) ? JsonSerializer.Deserialize<Settings>(File.ReadAllText(path)) ?? new Settings() : new Settings();
+        }
+        catch (Exception e)
+        {
+            Log.Write($"settings unreadable, using defaults: {e.Message}");
+            result = new Settings();
+        }
+        result.PointerSize = double.IsFinite(result.PointerSize) ? Math.Clamp(result.PointerSize, MinPointerSize, MaxPointerSize) : Tuning.DefaultPointerSize;
+        result.FadeSeconds = double.IsFinite(result.FadeSeconds) ? Math.Clamp(result.FadeSeconds, 0, MaxFadeSeconds) : DefaultFadeSeconds;
+        result.Pinned ??= new List<string>();
+        if (result.Pinned.Count > 64) result.Pinned = result.Pinned.Take(64).ToList();
+        result.Style ??= PointerStyles.DefaultId;
+        result.TapSound ??= TinyHands.TapSound.DefaultId;
+        return result;
+    }
+
+    public static void Update(Action<Settings> change)
+    {
+        change(Current);
+        Save();
+        Changed?.Invoke();
+    }
+
+    /// How TinyHands writes its JSON files: indented, so people can read them.
+    internal static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static void Save()
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(Directory);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, Json));
+        }
+        catch (Exception e)
+        {
+            Log.Write($"could not save settings: {e.Message}");
+        }
+    }
+
+    // ---- launch at login (HKCU Run key; a package uses Windows Settings instead) ----
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    public static bool LaunchAtLogin
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue("TinyHands") is string;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (value)
+            {
+                key.SetValue("TinyHands", $"\"{Environment.ProcessPath}\"");
+            }
+            else
+            {
+                key.DeleteValue("TinyHands", false);
+            }
+        }
+    }
+}

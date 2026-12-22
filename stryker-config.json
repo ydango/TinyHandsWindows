@@ -1,7 +1,7 @@
 {
   "stryker-config": {
-    "solution": "TinyHand.slnx",
-    "project": "TinyHand.csproj",
+    "solution": "TinyHands.slnx",
+    "project": "TinyHands.csproj",
     "mutate": [
       "**/Pointer/*.cs",
       "!**/Pointer/Bamboo.cs",

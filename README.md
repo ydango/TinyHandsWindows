@@ -1,4 +1,4 @@
-# TinyHand for Windows
+# TinyHands for Windows
 
 A tiny hand on a stick that points at things on your Windows 11 screen, made for screen shares, demos and
 recordings.
@@ -11,12 +11,12 @@ artwork and the sounds goes there.
 
 ## Download
 
-1. Get `TinyHand-…-win-x64.zip` from the [latest release](https://github.com/ydango/TinyHandsWindows/releases/latest)
+1. Get `TinyHands-…-win-x64.zip` from the [latest release](https://github.com/ydango/TinyHandsWindows/releases/latest)
    and extract it. You don't need to install .NET.
-2. Run `TinyHand.exe`. A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the
+2. Run `TinyHands.exe`. A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the
    pointer on, and press **Esc** to turn it off.
 
-**Windows may warn you the first time.** TinyHand isn't code-signed, so Windows doesn't recognise it and may show
+**Windows may warn you the first time.** TinyHands isn't code-signed, so Windows doesn't recognise it and may show
 "Windows protected your PC". If you got the zip from the link above and are happy to run it, choose **More info → Run
 anyway**. If you'd rather not, you can build it yourself.
 
@@ -27,7 +27,7 @@ Requires the .NET 10 SDK.
 ```powershell
 .\fetch-assets.ps1        # optional: the 36 hand designs and 15 tap sounds from the original (~65 MB, MIT)
 dotnet build -c Release
-.\src\TinyHand\bin\Release\net10.0-windows\TinyHand.exe
+.\src\TinyHands\bin\Release\net10.0-windows\TinyHands.exe
 ```
 
 If you skip `fetch-assets.ps1`, you still get a built-in drawn "Classic" hand, the laser dot and a synthesized tap sound.
@@ -35,19 +35,19 @@ If you skip `fetch-assets.ps1`, you still get a built-in drawn "Classic" hand, t
 To publish a single self-contained folder that runs without .NET installed:
 
 ```powershell
-dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
+dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish
 ```
 
 ### What's in the download
 
 The published folder contains:
 
-- TinyHand itself. **It uses no third-party packages.**
+- TinyHands itself. **It uses no third-party packages.**
 - Its own copy of .NET 10. Windows Update doesn't update this copy, so .NET security fixes arrive with a new build of
-  TinyHand.
+  TinyHands.
 - The hand pictures and tap sounds from the original TinyHand, if you fetched them, and the license files.
 
-GitHub's dependency page lists more, because it includes the packages used to build and test TinyHand (such as CsWin32
+GitHub's dependency page lists more, because it includes the packages used to build and test TinyHands (such as CsWin32
 and NUnit). None of those ship. Every CI build checks this with `check-shipped.ps1`.
 
 ## Use
@@ -88,40 +88,40 @@ Every hand sits on a bamboo cane. To see each hand's own stick instead, right-cl
   **Ctrl+Alt+X** and **Esc** clear every monitor.
 - The hand is sized from your main monitor's shorter side and is the same size on every monitor, adjusted for
   each one's Windows display scaling.
-- If you add, remove or rearrange monitors, TinyHand picks up the new layout.
-- PowerToys FancyZones needs no setup. TinyHand's windows are tool windows, which FancyZones never snaps.
+- If you add, remove or rearrange monitors, TinyHands picks up the new layout.
+- PowerToys FancyZones needs no setup. TinyHands' windows are tool windows, which FancyZones never snaps.
   While the pointer is on, a plain drag draws instead of moving a window. To drag a window into a zone,
   hold **Alt** or double-tap **Shift** first.
 
 ### Custom hands
 
 Drop a PNG of a hand on a stick (fingertip pointing up, stick running down to a wider handle, transparent
-background) into `%APPDATA%\TinyHand\hands`. Then choose **Pointer → Reload pointers**. TinyHand measures the
+background) into `%APPDATA%\TinyHands\hands`. Then choose **Pointer → Reload pointers**. TinyHands measures the
 fingertip, wrist and stick from the picture's transparency.
 
 ## Automation
 
-`tinyhand://` links are registered for the current user the first time TinyHand runs:
+`tinyhands://` links are registered for the current user the first time TinyHands runs:
 
 ```powershell
-Start-Process tinyhand://toggle
+Start-Process tinyhands://toggle
 ```
 
 | Link | Action |
 |---|---|
-| `tinyhand://on`, `tinyhand://off`, `tinyhand://toggle` | Turn the pointer on, off, or flip it |
-| `tinyhand://clear` | Clear the drawing |
-| `tinyhand://style/<id>` | Switch to a hand (or `laser`) and turn the pointer on |
-| `tinyhand://sound/on`, `/off`, `/toggle` | Tap sound for the current pointer |
-| `tinyhand://pen/line`, `/highlighter`, `/toggle` | What dragging draws |
-| `tinyhand://quit` | Quit TinyHand |
+| `tinyhands://on`, `tinyhands://off`, `tinyhands://toggle` | Turn the pointer on, off, or flip it |
+| `tinyhands://clear` | Clear the drawing |
+| `tinyhands://style/<id>` | Switch to a hand (or `laser`) and turn the pointer on |
+| `tinyhands://sound/on`, `/off`, `/toggle` | Tap sound for the current pointer |
+| `tinyhands://pen/line`, `/highlighter`, `/toggle` | What dragging draws |
+| `tinyhands://quit` | Quit TinyHands |
 
-The same commands work as arguments, for example `TinyHand.exe toggle`. If TinyHand isn't running, the link
+The same commands work as arguments, for example `TinyHands.exe toggle`. If TinyHands isn't running, the link
 starts it and then runs the command.
 
-While it runs, TinyHand writes its state to `%APPDATA%\TinyHand\state.json`: `pid`, `on`, `style`, `sound`,
+While it runs, TinyHands writes its state to `%APPDATA%\TinyHands\state.json`: `pid`, `on`, `style`, `sound`,
 `clickThrough`, `pen`, and every style with its `id`, `name` and `type`. The file is removed on quit.
-Settings live in `%APPDATA%\TinyHand\settings.json` and a log in `%APPDATA%\TinyHand\tinyhand.log`.
+Settings live in `%APPDATA%\TinyHands\settings.json` and a log in `%APPDATA%\TinyHands\tinyhands.log`.
 
 ## How it works
 
@@ -145,13 +145,13 @@ developer-only checks.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 
-- **Watchdog.** If TinyHand stops responding while the pointer is on (its drawing thread for 2 seconds or its
+- **Watchdog.** If TinyHands stops responding while the pointer is on (its drawing thread for 2 seconds or its
   UI for 3), a separate thread removes the mouse hooks and restores your cursor, then turns the pointer off and
   tells you so. A hang can never leave you unable to click.
-- **Commands only from you.** The pipe that `tinyhand://` links and the command line use accepts connections
+- **Commands only from you.** The pipe that `tinyhands://` links and the command line use accepts connections
   from your own Windows account only, and only the fixed commands listed above.
 - **No keystrokes recorded.** The keyboard hook exists only while the pointer is on. It looks only at whether
-  Shift went down or up and whether some other key was pressed. While the pointer is on, TinyHand also checks
+  Shift went down or up and whether some other key was pressed. While the pointer is on, TinyHands also checks
   whether Ctrl, Shift or Alt is held.
 - **No network.** Nothing is downloaded at run time and there is no auto-update. Release builds contain no
   commands that write to a path they are given.
@@ -159,7 +159,7 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Known limits
 
-- Clicks on windows of apps running as administrator may not be blocked unless TinyHand also runs as administrator.
+- Clicks on windows of apps running as administrator may not be blocked unless TinyHands also runs as administrator.
 - The Start menu, Action Center and other shell flyouts draw above every app window, so the hand appears under them.
 
 ## License

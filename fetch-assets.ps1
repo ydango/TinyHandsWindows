@@ -1,7 +1,7 @@
 <#
   Downloads the hand pictures and tap sounds from the original TinyHand for macOS
   (https://github.com/nilbuild/tinyhand, MIT License, (c) 2026 Kamran Ahmed) into .\assets.
-  TinyHand for Windows runs without them (built-in "Classic" hand, laser dot and a
+  TinyHands for Windows runs without them (built-in "Classic" hand, laser dot and a
   synthesized tap sound); with them you get all 36 hands and 15 sounds. About 65 MB.
 #>
 param(
@@ -25,4 +25,4 @@ $jobs | ForEach-Object -ThrottleLimit 8 -Parallel {
         Write-Host "fetched $(Split-Path $_.Out -Leaf)"
     }
 }
-Write-Host "Done. Rebuild to copy the assets next to TinyHand.exe."
+Write-Host "Done. Rebuild to copy the assets next to TinyHands.exe."

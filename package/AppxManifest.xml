@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Describes TinyHands to Windows when it is installed as a package (MSIX). build-package.ps1 fills in
+     the {Placeholders} and packs it; the Store gives you the real identity when you reserve a name. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 desktop rescap">
+
+  <Identity Name="{IdentityName}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>{DisplayName}</DisplayName>
+    <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
+    <Logo>Images\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <Application Id="TinyHands" Executable="TinyHands.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{DisplayName}"
+                          Description="A tiny hand on a stick that points at things on your screen."
+                          BackgroundColor="transparent"
+                          Square150x150Logo="Images\Square150x150Logo.png"
+                          Square44x44Logo="Images\Square44x44Logo.png" />
+      <Extensions>
+        <!-- tinyhands:// links. Windows starts TinyHands.exe with the link as its argument. -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="tinyhands" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>TinyHands</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <!-- Makes "TinyHands.exe toggle" work in any terminal. -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="TinyHands.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="TinyHands.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+        <!-- Off until the user turns it on in Windows Settings > Apps > Startup. -->
+        <desktop:Extension Category="windows.startupTask" Executable="TinyHands.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="TinyHandsStartup" Enabled="false" DisplayName="{DisplayName}" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- TinyHands draws over other apps, hides the pointer and listens for clicks while it is on.
+         Sandboxed apps can't do any of these. The Store asks for this reason when you submit. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

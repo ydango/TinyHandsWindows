@@ -14,7 +14,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 
-# Paths under src/TinyHand that hold decisions rather than Windows calls. A new file in Pointer/ counts by itself.
+# Paths under src/TinyHands that hold decisions rather than Windows calls. A new file in Pointer/ counts by itself.
 $logic = "Pointer/*", "Input/ClickRouter.cs", "Input/ShiftTapDetector.cs",
     "App/Command.cs", "App/SingleInstance.cs", "App/StateFile.cs"
 
@@ -22,7 +22,7 @@ $results = Join-Path $PSScriptRoot "TestResults/coverage"
 if (Test-Path $results) { Remove-Item $results -Recurse -Force } # last run's report
 
 $testArgs = @(
-    "test", (Join-Path $PSScriptRoot "TinyHand.slnx"), "-c", $Configuration
+    "test", (Join-Path $PSScriptRoot "TinyHands.slnx"), "-c", $Configuration
     "--collect", "Code Coverage;Format=cobertura"
     "--logger", "trx;LogFileName=results.trx"
     "--results-directory", $results
@@ -38,7 +38,7 @@ if (-not $report) { throw "The tests ran, but no coverage report was written." }
 $files = @{}
 foreach ($class in ([xml](Get-Content $report.FullName -Raw)).SelectNodes("//class")) {
     $path = $class.filename.Replace("\", "/")
-    if ($path -notmatch "(?:^|/)src/TinyHand/(?!obj/)(.+)$" -or $path -like "*DevTools*") { continue }
+    if ($path -notmatch "(?:^|/)src/TinyHands/(?!obj/)(.+)$" -or $path -like "*DevTools*") { continue }
     $file = $Matches[1]
     if (-not $files.ContainsKey($file)) { $files[$file] = @{} }
     foreach ($line in $class.SelectNodes(".//line")) {
@@ -46,7 +46,7 @@ foreach ($class in ([xml](Get-Content $report.FullName -Raw)).SelectNodes("//cla
         $files[$file][$number] = $files[$file][$number] -or ([long]$line.hits -gt 0)
     }
 }
-if ($files.Count -eq 0) { throw "The coverage report has no TinyHand files in it." }
+if ($files.Count -eq 0) { throw "The coverage report has no TinyHands files in it." }
 
 function Measure-Coverage([string]$Name, [string[]]$Paths) {
     $run = 0; $total = 0

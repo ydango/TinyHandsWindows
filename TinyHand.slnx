@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/TinyHand/TinyHand.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/TinyHand.Tests/TinyHand.Tests.csproj" />
-  </Folder>
-</Solution>

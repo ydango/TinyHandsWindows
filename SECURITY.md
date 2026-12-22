@@ -10,9 +10,9 @@ publish the details.
 
 Only the latest release gets fixes.
 
-## What TinyHand can do on your PC
+## What TinyHands can do on your PC
 
-TinyHand hooks the mouse and keyboard, so it's fair to ask what it does with them:
+TinyHands hooks the mouse and keyboard, so it's fair to ask what it does with them:
 
 - The hooks exist only while the pointer is on. The mouse hook keeps your clicks from reaching the apps underneath.
 - Nothing you type is recorded or stored.
@@ -20,5 +20,5 @@ TinyHand hooks the mouse and keyboard, so it's fair to ask what it does with the
 - It takes commands only from your own Windows account, and only from a fixed list.
 
 The [Safety section of the README](README.md#safety) has the details. The code is in
-[`src/TinyHand/Input`](src/TinyHand/Input) and [`SingleInstance.cs`](src/TinyHand/App/SingleInstance.cs).
+[`src/TinyHands/Input`](src/TinyHands/Input) and [`SingleInstance.cs`](src/TinyHands/App/SingleInstance.cs).
 A way around any of these points is a security problem worth reporting.

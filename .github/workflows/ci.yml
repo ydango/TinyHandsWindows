@@ -20,14 +20,14 @@ jobs:
           global-json-file: global.json
 
       - name: Check formatting
-        run: dotnet format whitespace TinyHand.slnx --verify-no-changes
+        run: dotnet format whitespace TinyHands.slnx --verify-no-changes
 
       - name: Fetch hand pictures and sounds
         shell: pwsh
         run: ./fetch-assets.ps1
 
       - name: Build
-        run: dotnet build TinyHand.slnx -c Release
+        run: dotnet build TinyHands.slnx -c Release
 
       - name: Test and measure coverage
         shell: pwsh
@@ -41,14 +41,14 @@ jobs:
           path: TestResults
 
       - name: Publish
-        run: dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
+        run: dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish
 
       - name: Check that no packages ship
         shell: pwsh
         run: ./check-shipped.ps1
 
-      - name: Upload TinyHand
+      - name: Upload TinyHands
         uses: actions/upload-artifact@v4
         with:
-          name: TinyHand-win-x64
+          name: TinyHands-win-x64
           path: publish

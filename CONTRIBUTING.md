@@ -6,9 +6,9 @@ pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 ## Code map
 
 ```
-src/TinyHand/
+src/TinyHands/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Hotkeys,
-               Settings, Command, SingleInstance, UrlScheme, StateFile, TapSound, Watchdog,
+               Settings, Command, SingleInstance, UrlScheme, AppPackage, StateFile, TapSound, Watchdog,
                Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
                SystemPopups (finds an open Search, Start and so on)
@@ -18,7 +18,7 @@ src/TinyHand/
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
-tests/TinyHand.Tests/   one test file per class with logic
+tests/TinyHands.Tests/   one test file per class with logic
 ```
 
 ## Build
@@ -29,10 +29,10 @@ You need Windows 10 or 11 and the .NET 10 SDK (`global.json` pins the major vers
 .\fetch-assets.ps1                 # the hand pictures and sounds from the original project (~65 MB)
 dotnet build                       # Debug: includes the developer checks below
 dotnet build -c Release            # what users get
-.\src\TinyHand\bin\Debug\net10.0-windows\TinyHand.exe
+.\src\TinyHands\bin\Debug\net10.0-windows\TinyHands.exe
 ```
 
-Open `TinyHand.slnx` in Visual Studio 2026 or Rider to get both projects. Visual Studio 2022 doesn't support
+Open `TinyHands.slnx` in Visual Studio 2026 or Rider to get both projects. Visual Studio 2022 doesn't support
 .NET 10 projects.
 
 Warnings are errors, so a build with a warning fails. Fix the warning rather than suppressing it; if a
@@ -45,11 +45,11 @@ dotnet test
 ```
 
 About 300 NUnit tests run in a few seconds without windows or hooks. They use temporary folders and their own
-pipe names, so they never touch your settings or a TinyHand that is running. One more drives real overlay windows on
+pipe names, so they never touch your settings or a running TinyHands. One more drives real overlay windows on
 your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
 
 ```powershell
-$env:TINYHAND_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
+$env:TINYHANDS_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
 ```
 
 To see how much of the code the tests run:
@@ -85,7 +85,7 @@ Windows-facing code only feeding them. Put new logic there, not inside a hook ca
 
 [CsWin32](https://github.com/microsoft/CsWin32) generates the Windows declarations at build time, with the
 right types and documentation, from Microsoft's own metadata. To use another function, constant or struct,
-add its name to `src/TinyHand/NativeMethods.txt` and call it as `PInvoke.TheFunction(...)`. Go to Definition
+add its name to `src/TinyHands/NativeMethods.txt` and call it as `PInvoke.TheFunction(...)`. Go to Definition
 shows the generated code. The one exception is `GetWindowBand` in `SystemPopups.cs`, declared by hand because
 Microsoft doesn't document it.
 
@@ -111,21 +111,53 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 
 | Command | What it does |
 |---|---|
-| `TinyHand.exe --render-test <style> out.png [w h]` | Draws the pointer at a few positions, plus an arrow, to a PNG |
-| `TinyHand.exe --bench out.txt` | Times frames at 1080p and 4K for every style |
-| `TinyHand.exe --toolbar-test out.png` | Renders the toolbar |
-| `TinyHand.exe --multimon-test out.txt` | Checks that ink stays on its own monitor |
-| `TinyHand.exe --toolbar-monitors <folder>` | Places the toolbar on each monitor and screenshots it |
-| `TinyHand.exe debug-hang-render` / `debug-hang-ui` | Freezes a thread so you can watch the watchdog release the mouse |
+| `TinyHands.exe --render-test <style> out.png [w h]` | Draws the pointer at a few positions, plus an arrow, to a PNG |
+| `TinyHands.exe --bench out.txt` | Times frames at 1080p and 4K for every style |
+| `TinyHands.exe --toolbar-test out.png` | Renders the toolbar |
+| `TinyHands.exe --multimon-test out.txt` | Checks that ink stays on its own monitor |
+| `TinyHands.exe --toolbar-monitors <folder>` | Places the toolbar on each monitor and screenshots it |
+| `TinyHands.exe --package-logos package/Images` | Redraws the logos for the Windows package from the tray icon |
+| `TinyHands.exe debug-hang-render` / `debug-hang-ui` | Freezes a thread so you can watch the watchdog release the mouse |
 
 ## Pull requests
 
 - Keep each PR to one change, and say in the description how you checked it.
-- No third-party packages ship with TinyHand, and CI fails if one would (`check-shipped.ps1`). Packages that are only
+- No third-party packages ship with TinyHands, and CI fails if one would (`check-shipped.ps1`). Packages that are only
   used to build or test are fine.
-- CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHand-win-x64` folder you can try.
+- CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-win-x64` folder you can try.
 - The hand pictures and sounds belong to the original project and are not committed; `fetch-assets.ps1`
   downloads them from a pinned commit.
+
+## Building a Windows package (MSIX)
+
+This is experimental: TinyHands isn't in the Microsoft Store, and releases contain only the zip. To build a test
+package you need the Windows SDK or Visual Studio:
+
+```powershell
+.\build-package.ps1
+```
+
+It writes `publish/TinyHands.msix`, which isn't signed, and the same files unpacked in `publish/package`. To try it, turn
+on Developer Mode in Windows Settings, quit TinyHands if it is running, and install the unpacked files:
+
+```powershell
+Add-AppxPackage -Register publish/package/AppxManifest.xml
+```
+
+Remove it with `Get-AppxPackage TinyHands.Test | Remove-AppxPackage`, which also deletes its settings.
+To run Microsoft's Store checks on the installed package, quit TinyHands and use a terminal opened as administrator. The
+tool comes with the Windows SDK, starts TinyHands by itself and takes a few minutes:
+
+```powershell
+$kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit"
+& $kit\appcert.exe reset
+& $kit\appcert.exe test -packagefullname (Get-AppxPackage TinyHands.Test).PackageFullName -reportoutputpath "$PWD\publish\store-checks.xml"
+```
+
+The overall result should be a pass. The optional "Blocked executables" check fails, because .NET contains code that can
+start other programs, and TinyHands uses it to open the hands folder and Windows Settings.
+
+[ARCHITECTURE.md](docs/ARCHITECTURE.md#running-as-a-windows-package) explains what differs from the zip.
 
 ## Making a release
 

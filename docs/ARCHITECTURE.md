@@ -1,9 +1,9 @@
-# How TinyHand works
+# How TinyHands works
 
-TinyHand looks simple: it draws a hand where the mouse is. The work goes into two promises:
+TinyHands looks simple: it draws a hand where the mouse is. The work goes into two promises:
 
 1. **The pointer never lags.** The hand follows the mouse at the monitor's refresh rate, even at 4K.
-2. **The mouse is never taken hostage.** TinyHand swallows clicks while the pointer is on. If it hangs or
+2. **The mouse is never taken hostage.** TinyHands swallows clicks while the pointer is on. If it hangs or
    crashes, the user must get their mouse and cursor back without having to log off.
 
 Most of the design follows from those two promises.
@@ -16,7 +16,7 @@ Most of the design follows from those two promises.
 | `Input/` | The low-level mouse and keyboard hooks, the decision about which clicks to swallow, finding Windows' open pop-ups, hiding the cursor |
 | `Pointer/` | What the pointer *is*: the hand pictures, the bamboo cane, the arm's geometry, how it moves (`PointerController`), ink (line and highlighter), and every look-and-feel number (`Tuning.cs`) |
 | `Rendering/` | Drawing it: the render thread, one see-through window per monitor, the painter, and `Overlay`, which ties them together |
-| `Interop/` | `Win32.cs`: small helpers. The Windows API declarations themselves are generated at build time by [CsWin32](https://github.com/microsoft/CsWin32) from the names in `src/TinyHand/NativeMethods.txt` |
+| `Interop/` | `Win32.cs`: small helpers. The Windows API declarations themselves are generated at build time by [CsWin32](https://github.com/microsoft/CsWin32) from the names in `src/TinyHands/NativeMethods.txt` |
 
 The classes with real logic (`ClickRouter`, `ShiftTapDetector`, `PointerController`, `ArmGeometry`, `Ink`,
 `Command`, `Watchdog.Check`, `Settings`) are plain C# with no windows or hooks, and the tests cover them.
@@ -89,7 +89,7 @@ treatment as its press. Some cases let the click through:
 - **Over the toolbar, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
   The click goes through untouched, and the normal cursor shows there. Windows keeps its pop-ups in a layer
   above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer.
-- **One of TinyHand's own menus is open.** Everything goes through, so the menu works.
+- **One of TinyHands' own menus is open.** Everything goes through, so the menu works.
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
 it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
@@ -104,7 +104,7 @@ see-through path, so it doesn't get darker where it crosses itself.
 ## Hiding the system cursor
 
 The hand replaces the cursor, so the real cursor has to disappear. `ShowCursor(false)` doesn't work: it
-only hides the cursor over your own windows, and TinyHand's windows let clicks through, so the cursor is
+only hides the cursor over your own windows, and TinyHands' windows let clicks through, so the cursor is
 always over someone else's. Instead `CursorHider` uses `SetSystemCursor` to swap every system cursor for a
 blank one. That changes the cursor for the whole session, so it must be undone in every case:
 
@@ -129,10 +129,10 @@ Each monitor the pointer visits gets its own window (`Surface` in `MonitorSurfac
 - **topmost, a tool window, never activated**: above other windows, not on the taskbar or in Alt+Tab, and
   it never takes the keyboard focus.
 
-The painter draws into a DIB section (a bitmap TinyHand can write to directly), and
+The painter draws into a DIB section (a bitmap TinyHands can write to directly), and
 `UpdateLayeredWindowIndirect` hands Windows only the rectangle that changed: the hand's old and new
 positions. That is why a frame typically takes under a millisecond at 1080p and
-about three at 4K. (`TinyHand.exe --bench` in a Debug build measures it.)
+about three at 4K. (`TinyHands.exe --bench` in a Debug build measures it.)
 
 There is one window per monitor, not one spanning the whole desktop, because monitors can have different
 DPIs and arrangements (PowerToys FancyZones, different scaling). Within its monitor a window is simple:
@@ -142,34 +142,46 @@ pointer moves on.
 
 ## The watchdog
 
-While the pointer is on, every click passes through TinyHand. If the render thread or the UI thread hangs,
+While the pointer is on, every click passes through TinyHands. If the render thread or the UI thread hangs,
 clicks stop working. `Watchdog` runs on a thread-pool timer, separate from both threads. Twice a second
 it reads their heartbeats, and if either is stuck (`RenderStallMs`, `UiStallMs`) it calls
 `Overlay.Failsafe`. That function needs neither stuck thread: it tells the hook thread to remove the hooks
 and restores the cursor itself. A balloon then explains what happened. Debug builds have
 `debug-hang-render` and `debug-hang-ui` commands so you can watch it work.
 
-## One instance, and tinyhand:// links
+## One instance, and tinyhands:// links
 
-`SingleInstance` holds a mutex, so only one TinyHand runs per session. A second launch (another
-`TinyHand.exe`, a `tinyhand://on` link, a script) sends its command over a named pipe to the one already
+`SingleInstance` holds a mutex, so only one copy of TinyHands runs per session, whether it came from the zip or a
+[Windows package](#running-as-a-windows-package). Version 1.0.0, then called TinyHand, counts too. A second launch
+(another `TinyHands.exe`, a `tinyhands://on` link, a script) sends its command over a named pipe to the one already
 running, and exits. The pipe:
 
 - accepts only connections from the same Windows account (`PipeOptions.CurrentUserOnly`);
 - reads one line of at most `Command.MaxLength` characters;
 - passes it to `Command.Parse`, which recognises a fixed list of commands and ignores everything else.
 
-`UrlScheme` registers `tinyhand://` under HKCU, so it needs no admin rights.
+`UrlScheme` registers `tinyhands://` under HKCU, so it needs no admin rights.
 
-## Files TinyHand writes
+## Files TinyHands writes
 
-All of them are in `%APPDATA%\TinyHand`:
+All of them are in `%APPDATA%\TinyHands` (a [Windows package](#running-as-a-windows-package) has its own folder):
 
 - `settings.json`: the user's choices. Numbers are clamped to a sensible range when read, and if the file
   doesn't parse, the defaults are used instead, so a hand-edited file can't break anything.
-- `state.json`: what TinyHand is doing right now, for scripts. Removed on quit.
-- `tinyhand.log`: events and errors, for troubleshooting. It never records keys or what is on the screen.
-- `hands\`: the user's own hand pictures, which the user puts there (TinyHand only creates the folder). They are size-checked before they are decoded.
+- `state.json`: what TinyHands is doing right now, for scripts. Removed on quit.
+- `tinyhands.log`: events and errors, for troubleshooting. It never records keys or what is on the screen.
+- `hands\`: the user's own hand pictures, which the user puts there (TinyHands only creates the folder). They are size-checked before they are decoded.
+
+## Running as a Windows package
+
+`build-package.ps1` can also build TinyHands as an MSIX, the format the Microsoft Store uses. The program is the
+same; `AppPackage` notices that it was installed that way, and three things change:
+
+- **Links and starting with Windows** come from `package/AppxManifest.xml`, not the registry. The menu's
+  **Start with Windows…** opens Windows Settings, where the user turns it on.
+- **Files** go in `%LOCALAPPDATA%\Packages\<package>\LocalState`. Windows redirects what a package writes to
+  `%APPDATA%`, so File Explorer and scripts would look in the wrong place. Uninstalling deletes this folder.
+- **`TinyHands.exe`** works as a command in any terminal, through an alias in the manifest.
 
 ## Where to start
 
