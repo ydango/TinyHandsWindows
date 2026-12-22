@@ -59,6 +59,7 @@ public class CommandTests
     [TestCase("onx")]
     [TestCase("http://on")]
     [TestCase("tinyhands://../../quit")]
+    [TestCase("style/robot\nquit")] // a line break could fake a line in the log
     public void Anything_else_is_unknown(string? raw)
     {
         Assert.That(Command.Parse(raw).Verb, Is.EqualTo(CommandVerb.Unknown));

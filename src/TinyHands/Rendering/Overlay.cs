@@ -196,7 +196,15 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         Input.SetActive(true);
         _systemCursorShown = false;
         CursorHider.Hide();
-        Frame();
+        try
+        {
+            Frame();
+        }
+        catch
+        {
+            DoDeactivate(); // or clicks would be blocked with nothing on the screen
+            throw;
+        }
         Log.Write("pointer on");
         Raise(() => ActiveChanged?.Invoke(true));
     }

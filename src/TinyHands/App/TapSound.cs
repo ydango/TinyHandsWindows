@@ -27,6 +27,10 @@ internal static class TapSound
     public static IEnumerable<(string id, string title)> Available =>
         Choices.Where(c => File.Exists(PathFor(c.id)) || c.id == DefaultId);
 
+    /// Whether a sound in the settings is one of ours. The id becomes part of a file name, and Windows can crash
+    /// on a damaged .wav file, so no other id may be used.
+    public static bool IsKnown(string? id) => Choices.Any(c => c.id == id);
+
     private static string PathFor(string id) => Path.Combine(PointerStyles.AssetsDirectory, "sounds", $"tap_{id}.wav");
 
     /// Only the tests change it, so that they run silently.

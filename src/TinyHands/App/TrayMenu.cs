@@ -115,7 +115,7 @@ internal static class TrayMenu
     private static void OpenCustomFolder()
     {
         Directory.CreateDirectory(PointerStyles.CustomDirectory);
-        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{PointerStyles.CustomDirectory}\"") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{PointerStyles.CustomDirectory}\"") { UseShellExecute = true });
     }
 
     private static void ShowHelp() =>

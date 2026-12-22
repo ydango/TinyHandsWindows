@@ -120,6 +120,14 @@ public class SingleInstanceTests
     }
 
     [Test]
+    public void An_endless_line_is_given_up_at_the_limit()
+    {
+        var endless = new StringReader(new string('x', 100_000));
+        Assert.That(SingleInstance.ReadShortLine(endless), Is.Null);
+        Assert.That(endless.ReadToEnd(), Has.Length.EqualTo(100_000 - Command.MaxLength - 1), "the rest was never read");
+    }
+
+    [Test]
     public void Only_the_first_line_of_a_connection_counts()
     {
         _first!.Listen(_received.Add);

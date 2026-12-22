@@ -59,6 +59,11 @@ internal sealed class SettingsWindow : Form
         {
             AddCheck("Start with Windows", () => Settings.LaunchAtLogin, v => Settings.LaunchAtLogin = v);
         }
+
+        AddHeading("About");
+        AddRow("Version", new Label { Text = About.Version, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3) });
+        AddLink("TinyHands on GitHub", About.HomePage);
+        AddLink("Releases and downloads", About.ReleasesPage);
         CancelButton = AddButton("Close", Close, AnchorStyles.Right); // Esc closes the window too
 
         Controls.Add(_grid);
@@ -179,6 +184,13 @@ internal sealed class SettingsWindow : Form
         _controlUpdates.Add(() => slider.Value = Math.Clamp((int)Math.Round(Settings.Current.PointerSize * 100), slider.Minimum, slider.Maximum));
         slider.ValueChanged += (_, _) => Apply(() => Settings.Update(s => s.PointerSize = slider.Value / 100.0));
         AddRow("Size", slider);
+    }
+
+    private void AddLink(string text, string url)
+    {
+        var link = new LinkLabel { Text = text, AutoSize = true, Margin = new Padding(3) };
+        link.LinkClicked += (_, _) => About.Open(url);
+        AddUnlabelled(link);
     }
 
     private Button AddButton(string text, Action click, AnchorStyles side)

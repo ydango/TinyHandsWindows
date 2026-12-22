@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace TinyHands.Tests;
 
 /// Builds the window without showing it, and uses its controls.
@@ -102,6 +104,35 @@ public class SettingsWindowTests : AppFolderTests
         Check("Show shadow").Checked = false;
         Assert.That(Settings.Current.FadeSeconds, Is.EqualTo(7));
     }
+
+    [Test]
+    public void Shows_the_version_without_the_commit()
+    {
+        Assert.That(Find<Label>("Version").Text, Does.Match(@"^\d+\.\d+\.\d+$"));
+    }
+
+    [TestCase("TinyHands on GitHub", "https://github.com/ydango/TinyHandsWindows")]
+    [TestCase("Releases and downloads", "https://github.com/ydango/TinyHandsWindows/releases")]
+    public void A_link_opens_its_page(string text, string url)
+    {
+        var open = About.Open;
+        var opened = new List<string>();
+        About.Open = opened.Add;
+        try
+        {
+            Click(Find<LinkLabel>(text));
+        }
+        finally
+        {
+            About.Open = open;
+        }
+        Assert.That(opened, Is.EqualTo(new[] { url }));
+    }
+
+    /// A LinkLabel has no PerformClick, so this raises the event that a click on the link raises.
+    private static void Click(LinkLabel link) =>
+        typeof(LinkLabel).GetMethod("OnLinkClicked", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(link, [new LinkLabelLinkClickedEventArgs(link.Links[0])]);
 
     [Test]
     public void A_closed_window_stops_listening()

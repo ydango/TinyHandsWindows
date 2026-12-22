@@ -101,6 +101,28 @@ public class HandAssetTests : TempFolderTests
         Assert.That(HandAsset.Load(Custom(path)), Is.Null);
     }
 
+    /// GDI+ opens these too, and a metafile can hold a picture far over the size limits.
+    [Test]
+    public void Only_a_real_png_is_opened([Values("Tiff", "Bmp", "Emf")] string kind)
+    {
+        var path = Path.Combine(Dir, "renamed.png");
+        using var puppet = Puppet();
+        if (kind == "Emf")
+        {
+            using var screen = Graphics.FromImage(puppet);
+            using var metafile = new Metafile(path, screen.GetHdc(), new Rectangle(0, 0, puppet.Width, puppet.Height), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+            screen.ReleaseHdc();
+            using var copy = Puppet();
+            using var g = Graphics.FromImage(metafile);
+            g.DrawImage(copy, 0, 0, copy.Width, copy.Height);
+        }
+        else
+        {
+            puppet.Save(path, kind == "Tiff" ? ImageFormat.Tiff : ImageFormat.Bmp);
+        }
+        Assert.That(HandAsset.Load(Custom(path)), Is.Null);
+    }
+
     [Test]
     public void A_missing_picture_is_skipped()
     {

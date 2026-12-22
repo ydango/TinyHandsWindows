@@ -101,7 +101,8 @@ The pointer turns off when you lock the PC or it goes to sleep.
 ### Settings
 
 Right-click the tray icon and choose **Settings…** to see everything in one window. Changes apply right away. You can
-keep the window open while the pointer is on: clicks on it work normally.
+keep the window open while the pointer is on: clicks on it work normally. It also shows which version you have, with
+links to this page and to the releases.
 
 Solid lines match the pointer's own color unless you pick another: red, orange, yellow, green, blue, purple, white or
 black. The highlighter is always yellow. Picking a color from the toolbar or the menu also switches back to a solid line.
@@ -181,13 +182,16 @@ To report a security problem, see [SECURITY.md](docs/SECURITY.md).
 - **No keystrokes recorded.** The keyboard hook exists only while the pointer is on. It looks only at whether
   Shift went down or up and whether some other key was pressed. While the pointer is on, TinyHands also checks
   whether Ctrl, Shift or Alt is held.
-- **No network.** Nothing is downloaded at run time and there is no auto-update. Release builds contain no
+- **No network.** Nothing is downloaded at run time and there is no auto-update. The links in the settings window open in
+  your browser, and only when you click them. Release builds contain no
   commands that write to a path they are given.
-- **Size limits.** Custom hand pictures over 40 MB, over 8192 px on a side, or over 40 megapixels are skipped.
+- **Size limits.** Custom hand pictures must be real PNG files. Those over 40 MB, over 8192 px on a side, or over
+  40 megapixels are skipped.
 
 ## Known limits
 
 - Clicks on windows of apps running as administrator may not be blocked unless TinyHands also runs as administrator.
+  Running it that way isn't recommended: any program you run can change TinyHands' files, and would gain those rights.
 - The Start menu, Action Center and other shell flyouts draw above every app window, so the hand appears under them.
 
 ## License

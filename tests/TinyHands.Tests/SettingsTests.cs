@@ -69,6 +69,12 @@ public class SettingsTests : TempFolderTests
         Assert.That(s.Pinned, Is.Not.Null);
     }
 
+    [TestCase("quack", "quack")]
+    [TestCase("none of them", "thock")]
+    [TestCase(@"x\\..\\..\\..\\hands\\mine", "thock")] // would reach a .wav outside the sounds folder
+    public void Only_a_tap_sound_from_the_list_is_kept(string saved, string expected) =>
+        Assert.That(Settings.LoadFrom(File($$"""{"TapSound":"{{saved}}"}""")).TapSound, Is.EqualTo(expected));
+
     [Test]
     public void A_huge_pinned_list_is_cut_down()
     {

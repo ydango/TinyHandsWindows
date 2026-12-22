@@ -13,6 +13,7 @@ public class SettingsSavingTests : AppFolderTests
         bool on => !on,
         double when p.Name == nameof(Settings.PointerSize) => 0.21,
         double seconds => seconds + 7,
+        string when p.Name == nameof(Settings.TapSound) => "quack",
         string text => text + "-changed",
         List<string> => new List<string> { "robot", "laser" },
         var other => throw new NotSupportedException($"{p.Name}: add a test value for {other?.GetType()}"),

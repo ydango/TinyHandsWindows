@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Security.Principal;
+using System.Text;
 
 namespace TinyHands;
 
@@ -78,7 +80,8 @@ internal sealed class SingleInstance : IDisposable
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", PipeName(name), PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var client = new NamedPipeClientStream(".", PipeName(name), PipeDirection.Out,
+                PipeOptions.CurrentUserOnly, TokenImpersonationLevel.Identification); // whoever listens can't act as this user
             client.Connect(250);
             using var writer = new StreamWriter(client);
             writer.WriteLine(command);
@@ -109,8 +112,8 @@ internal sealed class SingleInstance : IDisposable
                     using var server = new NamedPipeServerStream(PipeName(name), PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
                     server.WaitForConnection();
                     using var reader = new StreamReader(server);
-                    var line = reader.ReadLine();
-                    if (!string.IsNullOrWhiteSpace(line) && line.Length <= MaxLine)
+                    var line = ReadShortLine(reader);
+                    if (!string.IsNullOrWhiteSpace(line))
                     {
                         onCommand(line);
                     }
@@ -124,6 +127,18 @@ internal sealed class SingleInstance : IDisposable
         })
         { IsBackground = true, Name = "TinyHands commands" };
         thread.Start();
+    }
+
+    /// Reads up to the end of the line, or returns null as soon as the line is too long, so an endless one can't fill the memory.
+    internal static string? ReadShortLine(TextReader reader)
+    {
+        var line = new StringBuilder();
+        while (reader.Read() is var c && c is not (-1 or '\r' or '\n'))
+        {
+            if (line.Length == MaxLine) return null;
+            line.Append((char)c);
+        }
+        return line.ToString();
     }
 
     public void Dispose()

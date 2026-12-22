@@ -77,7 +77,7 @@ internal sealed class Settings
         if (result.Pinned.Count > 64) result.Pinned = result.Pinned.Take(64).ToList();
         result.Style ??= PointerStyles.DefaultId;
         result.InkColor ??= InkColors.DefaultId;
-        result.TapSound ??= TinyHands.TapSound.DefaultId;
+        if (!TinyHands.TapSound.IsKnown(result.TapSound)) result.TapSound = TinyHands.TapSound.DefaultId;
         return result;
     }
 

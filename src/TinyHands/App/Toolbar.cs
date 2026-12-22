@@ -397,9 +397,16 @@ internal static class Thumbnails
         }
         ThreadPool.QueueUserWorkItem(_ =>
         {
-            using var asset = HandAsset.Load(style);
-            if (asset == null) return;
-            Ready?.Invoke(id, asset.Thumbnail(64));
+            try
+            {
+                using var asset = HandAsset.Load(style);
+                if (asset == null) return;
+                Ready?.Invoke(id, asset.Thumbnail(64));
+            }
+            catch (Exception e)
+            {
+                Log.Write($"no thumbnail for {id}: {e.Message}"); // out of memory, for example; it must not end the app
+            }
         });
     }
 

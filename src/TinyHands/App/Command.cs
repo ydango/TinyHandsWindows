@@ -15,6 +15,10 @@ internal readonly record struct Command(CommandVerb Verb, string? Arg = null)
             return new Command(CommandVerb.Unknown);
         }
         var text = raw.Trim();
+        if (text.Any(char.IsControl)) // a line break could fake a line in the log
+        {
+            return new Command(CommandVerb.Unknown);
+        }
         foreach (var prefix in new[] { "tinyhands://", "tinyhands:" })
         {
             if (text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))

@@ -50,14 +50,26 @@ internal sealed class HandAsset : IDisposable
     private const int MaxSide = 8192;
     private const long MaxPixels = 40_000_000;
 
+    /// The bytes every PNG file starts with.
+    private static ReadOnlySpan<byte> PngSignature => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
+
     private static Bitmap? ToPArgb(string path)
     {
-        if (new FileInfo(path).Length > MaxFileBytes)
+        using var stream = File.OpenRead(path);
+        if (stream.Length > MaxFileBytes)
         {
             Log.Write($"skipped {Path.GetFileName(path)}: file is over {MaxFileBytes / 1024 / 1024} MB");
             return null;
         }
-        using var stream = File.OpenRead(path);
+        // Windows would open other kinds of picture too, whatever the file is called. One of them, a metafile,
+        // can hold a far bigger picture than its own size says, which would get past the size check below.
+        Span<byte> start = stackalloc byte[PngSignature.Length];
+        if (stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) < start.Length || !start.SequenceEqual(PngSignature))
+        {
+            Log.Write($"skipped {Path.GetFileName(path)}: not a PNG picture");
+            return null;
+        }
+        stream.Position = 0;
         // Reads the header only; the pixels are decoded below, after the size check.
         using var header = System.Drawing.Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: false);
         if (header.Width > MaxSide || header.Height > MaxSide || (long)header.Width * header.Height > MaxPixels)

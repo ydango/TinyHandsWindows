@@ -62,6 +62,7 @@ const
   LinkKey = 'Software\Classes\tinyhands';
   GENERIC_WRITE = $40000000;
   OPEN_EXISTING = 3;
+  IDENTIFY_ONLY = $00110000; // whoever listens can see who is calling, but can't act as this user
   INVALID_HANDLE = -1;
 
 function GetCurrentProcessId: DWORD; external 'GetCurrentProcessId@kernel32.dll stdcall';
@@ -77,7 +78,7 @@ var
   Pipe: Integer;
 begin
   if not ProcessIdToSessionId(GetCurrentProcessId, Session) then Exit;
-  Pipe := CreateFile(Format('\\.\pipe\%s-%d-%s', [AppName, Session, GetUserNameString]), GENERIC_WRITE, 0, 0, OPEN_EXISTING, 0, 0);
+  Pipe := CreateFile(Format('\\.\pipe\%s-%d-%s', [AppName, Session, GetUserNameString]), GENERIC_WRITE, 0, 0, OPEN_EXISTING, IDENTIFY_ONLY, 0);
   if Pipe = INVALID_HANDLE then Exit;
   WriteFile(Pipe, 'quit'#13#10, 6, Written, 0);
   CloseHandle(Pipe);
