@@ -1,5 +1,7 @@
 # TinyHands for Windows
 
+[![Build and test](https://github.com/ydango/TinyHandsWindows/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ydango/TinyHandsWindows/actions/workflows/ci.yml?query=branch%3Amain)
+
 A tiny hand on a stick that points at things on your Windows 11 screen, made for screen shares, demos and
 recordings.
 
