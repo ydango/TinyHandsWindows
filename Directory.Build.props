@@ -2,7 +2,7 @@
   <!-- Settings shared by every project in the repository. -->
   <PropertyGroup>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
-    <!-- TargetFramework is in each project file instead: Stryker (see CONTRIBUTING.md) only looks there. -->
+    <!-- TargetFramework is in each project file instead: Stryker (see docs/CONTRIBUTING.md) only looks there. -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Nullable>enable</Nullable>

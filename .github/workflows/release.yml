@@ -23,7 +23,7 @@ jobs:
           global-json-file: global.json
 
       - name: Fetch hand pictures and sounds
-        run: ./fetch-assets.ps1
+        run: ./scripts/fetch-assets.ps1
 
       - name: Test
         run: dotnet test TinyHands.slnx -c Release
@@ -34,13 +34,13 @@ jobs:
           dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -p:Version=$version -o publish/TinyHands
 
       - name: Check that no packages ship
-        run: ./check-shipped.ps1 -Folder publish/TinyHands
+        run: ./scripts/check-shipped.ps1 -Folder publish/TinyHands
 
       - name: Zip
         run: Compress-Archive publish/TinyHands "TinyHands-$env:GITHUB_REF_NAME-win-x64.zip"
 
       - name: Build the setup program
-        run: ./build-setup.ps1 -Folder publish/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-setup.exe"
+        run: ./scripts/build-setup.ps1 -Folder publish/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-setup.exe"
 
       - name: Create the draft release
         env:

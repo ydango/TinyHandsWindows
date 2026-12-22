@@ -1,9 +1,9 @@
-; The setup program, built with Inno Setup (https://jrsoftware.org/isinfo.php). Run build-setup.ps1 to build it.
+; The setup program, built with Inno Setup (https://jrsoftware.org/isinfo.php). Run scripts/build-setup.ps1 to build it.
 ; It installs for the current user only, so it never asks for administrator rights.
 
 ; The published app. build-setup.ps1 passes the folder.
 #ifndef Source
-  #define Source "..\publish\TinyHands"
+  #define Source "..\..\publish\TinyHands"
 #endif
 #define Exe Source + "\TinyHands.exe"
 #ifnexist Exe
@@ -33,7 +33,7 @@ DefaultDirName={autopf}\TinyHands
 DisableProgramGroupPage=yes
 UninstallDisplayName=TinyHands
 UninstallDisplayIcon={app}\TinyHands.exe
-SetupIconFile=..\src\TinyHands\TinyHands.ico
+SetupIconFile=..\..\src\TinyHands\TinyHands.ico
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes

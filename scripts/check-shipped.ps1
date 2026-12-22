@@ -6,7 +6,7 @@
     build writes next to the app, so a package that slips in is noticed. Publish first:
     dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish
 #>
-param([string]$Folder = "$PSScriptRoot/publish")
+param([string]$Folder = "$PSScriptRoot/../publish")
 
 $ErrorActionPreference = 'Stop'
 $list = Join-Path $Folder 'TinyHands.deps.json'

@@ -22,13 +22,13 @@ jobs:
 
       - name: Fetch hand pictures and sounds
         shell: pwsh
-        run: ./fetch-assets.ps1
+        run: ./scripts/fetch-assets.ps1
 
       - name: Install Stryker
         run: dotnet tool restore
 
       - name: Run Stryker
-        run: dotnet stryker --output StrykerOutput
+        run: dotnet stryker --config-file tests/stryker-config.json --output StrykerOutput
 
       - name: Show the scores on this page
         if: always()

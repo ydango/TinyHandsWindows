@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for helping. This page covers building, testing and the conventions the code follows. For how the
-pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
+pieces fit together, read [ARCHITECTURE.md](ARCHITECTURE.md) first. Run the commands from the top folder of the repository.
 
 ## Code map
 
@@ -19,8 +19,9 @@ src/TinyHands/
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
 tests/TinyHands.Tests/   one test file per class with logic, and EndToEndTests, which uses the real mouse and keyboard
-setup/                   the setup program's script (Inno Setup)
-package/                 the manifest and logos for the Windows package (MSIX)
+packaging/setup/         the setup program's script (Inno Setup)
+packaging/msix/          the manifest and logos for the Windows package (MSIX)
+scripts/                 fetch the hands and sounds, measure coverage, build the setup program and the package
 ```
 
 ## Build
@@ -28,7 +29,7 @@ package/                 the manifest and logos for the Windows package (MSIX)
 You need Windows 10 or 11 and the .NET 10 SDK (`global.json` pins the major version).
 
 ```powershell
-.\fetch-assets.ps1                 # the hand pictures and sounds from the original project (~65 MB)
+.\scripts\fetch-assets.ps1         # the hand pictures and sounds from the original project (~65 MB)
 dotnet build                       # Debug: includes the developer checks below
 dotnet build -c Release            # what users get
 .\src\TinyHands\bin\Debug\net10.0-windows\TinyHands.exe
@@ -67,7 +68,7 @@ GitHub runs them on every push. If one fails there, a picture of its screen is w
 To see how much of the code the tests run:
 
 ```powershell
-.\coverage.ps1            # add -Details to list every file
+.\scripts\coverage.ps1    # add -Details to list every file
 ```
 
 CI runs the same script, shows the table on the build's page, and fails if the tests run less than 90% of the
@@ -81,13 +82,13 @@ the logic classes, one at a time, and reports the ones no test noticed:
 
 ```powershell
 dotnet tool restore        # once
-dotnet stryker             # about 5 minutes; opens nothing, writes an HTML report to StrykerOutput\
+dotnet stryker --config-file tests/stryker-config.json    # about 5 minutes; opens nothing, writes an HTML report to StrykerOutput\
 ```
 
 GitHub runs it every Monday (`.github/workflows/mutation.yml`), and you can start it by hand from the Actions page. It
 fails if the tests catch less than 70% of the planted bugs. Don't aim for 100%: many of the rest are harmless, such as
-a colour, a name, or `<` instead of `<=` on a pixel. The list of classes is in `stryker-config.json`; keep it in step
-with `$logic` in `coverage.ps1`. `Bamboo` is left out because it is nearly all shading.
+a colour, a name, or `<` instead of `<=` on a pixel. The list of classes is in `tests/stryker-config.json`; keep it in step
+with `$logic` in `scripts/coverage.ps1`. `Bamboo` is left out because it is nearly all shading.
 
 New behaviour should come with a test. The code is arranged so that most decisions (what a click does, where
 the hand goes, how ink fades) live in small classes that take plain values and return plain values, with the
@@ -129,17 +130,17 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 | `TinyHands.exe --settings-test out.png` | Renders the settings window |
 | `TinyHands.exe --multimon-test out.txt` | Checks that ink stays on its own monitor |
 | `TinyHands.exe --toolbar-monitors <folder>` | Places the toolbar on each monitor and screenshots it |
-| `TinyHands.exe --package-logos package/Images` | Redraws the logos for the Windows package from the tray icon |
+| `TinyHands.exe --package-logos packaging/msix/Images` | Redraws the logos for the Windows package from the tray icon |
 | `TinyHands.exe --app-icon src/TinyHands/TinyHands.ico` | Redraws the exe's icon from the tray icon |
 | `TinyHands.exe debug-hang-render` / `debug-hang-ui` | Freezes a thread so you can watch the watchdog release the mouse |
 
 ## Pull requests
 
 - Keep each PR to one change, and say in the description how you checked it.
-- No third-party packages ship with TinyHands, and CI fails if one would (`check-shipped.ps1`). Packages that are only
+- No third-party packages ship with TinyHands, and CI fails if one would (`scripts/check-shipped.ps1`). Packages that are only
   used to build or test are fine.
 - CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-win-x64` folder you can try.
-- The hand pictures and sounds belong to the original project and are not committed; `fetch-assets.ps1`
+- The hand pictures and sounds belong to the original project and are not committed; `scripts/fetch-assets.ps1`
   downloads them from a pinned commit.
 
 ## Building the setup program
@@ -148,11 +149,11 @@ You need [Inno Setup 6](https://jrsoftware.org/isinfo.php): `winget install JRSo
 
 ```powershell
 dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish/TinyHands
-.\build-setup.ps1
+.\scripts\build-setup.ps1
 ```
 
-This writes `publish/TinyHands-setup.exe`. The script is `setup/TinyHands.iss`, and
-[ARCHITECTURE.md](docs/ARCHITECTURE.md#the-setup-program) explains what it does besides copying files. CI builds it,
+This writes `publish/TinyHands-setup.exe`. The script is `packaging/setup/TinyHands.iss`, and
+[ARCHITECTURE.md](ARCHITECTURE.md#the-setup-program) explains what it does besides copying files. CI builds it,
 installs it and uninstalls it. If you change the script, also try upgrading and uninstalling while TinyHands is running.
 
 ## Building a Windows package (MSIX)
@@ -161,7 +162,7 @@ This is experimental: TinyHands isn't in the Microsoft Store, and releases don't
 package you need the Windows SDK or Visual Studio:
 
 ```powershell
-.\build-package.ps1
+.\scripts\build-package.ps1
 ```
 
 It writes `publish/TinyHands.msix`, which isn't signed, and the same files unpacked in `publish/package`. To try it, turn
@@ -184,7 +185,7 @@ $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit"
 The overall result should be a pass. The optional "Blocked executables" check fails, because .NET contains code that can
 start other programs, and TinyHands uses it to open the hands folder and Windows Settings.
 
-[ARCHITECTURE.md](docs/ARCHITECTURE.md#running-as-a-windows-package) explains what differs from the zip.
+[ARCHITECTURE.md](ARCHITECTURE.md#running-as-a-windows-package) explains what differs from the zip.
 
 ## Making a release
 

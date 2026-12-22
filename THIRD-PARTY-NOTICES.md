@@ -2,7 +2,7 @@
 
 TinyHands for Windows is a Windows port of **TinyHand** for macOS
 (https://github.com/nilbuild/tinyhand). The behaviour and the pointer geometry follow
-the original, and `fetch-assets.ps1` downloads its hand pictures and tap sounds into
+the original, and `scripts/fetch-assets.ps1` downloads its hand pictures and tap sounds into
 `assets/`. `docs/demo.gif` shows one of the hands. Those files are used under the license below.
 
 ```

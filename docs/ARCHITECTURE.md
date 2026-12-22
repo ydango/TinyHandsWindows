@@ -174,7 +174,7 @@ All of them are in `%APPDATA%\TinyHands` (a [Windows package](#running-as-a-wind
 
 ## The setup program
 
-`setup/TinyHands.iss` installs the same files as the zip in `%LOCALAPPDATA%\Programs\TinyHands`, for the current user, so
+`packaging/setup/TinyHands.iss` installs the same files as the zip in `%LOCALAPPDATA%\Programs\TinyHands`, for the current user, so
 it needs no admin rights. The app doesn't know or care that it was installed. Besides copying files and adding a Start
 menu entry, the script:
 
@@ -187,10 +187,10 @@ menu entry, the script:
 
 ## Running as a Windows package
 
-`build-package.ps1` can also build TinyHands as an MSIX, the format the Microsoft Store uses. The program is the
+`scripts/build-package.ps1` can also build TinyHands as an MSIX, the format the Microsoft Store uses. The program is the
 same; `AppPackage` notices that it was installed that way, and three things change:
 
-- **Links and starting with Windows** come from `package/AppxManifest.xml`, not the registry. The menu's
+- **Links and starting with Windows** come from `packaging/msix/AppxManifest.xml`, not the registry. The menu's
   **Start with Windows…** opens Windows Settings, where the user turns it on.
 - **Files** go in `%LOCALAPPDATA%\Packages\<package>\LocalState`. Windows redirects what a package writes to
   `%APPDATA%`, so File Explorer and scripts would look in the wrong place. Uninstalling deletes this folder.

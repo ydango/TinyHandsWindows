@@ -5,7 +5,7 @@ using System.Globalization;
 namespace TinyHands;
 
 /// Self-checks for developers, in Debug builds (or with -p:DevTools=true) only. They write files
-/// to paths given on the command line, which a shipped exe should never do. See CONTRIBUTING.md.
+/// to paths given on the command line, which a shipped exe should never do. See docs/CONTRIBUTING.md.
 internal static class DevTools
 {
     /// Runs a developer check if the arguments ask for one.
@@ -49,7 +49,7 @@ internal static class DevTools
                 Bench(args.Length > 1 ? args[1] : "bench.txt");
                 break;
             default:
-                Console.Error.WriteLine($"{mode}: missing arguments (see CONTRIBUTING.md)");
+                Console.Error.WriteLine($"{mode}: missing arguments (see docs/CONTRIBUTING.md)");
                 exitCode = 2;
                 break;
         }
@@ -130,7 +130,7 @@ internal static class DevTools
         File.WriteAllLines(Path.Combine(folder, "toolbar_monitors.txt"), lines);
     }
 
-    /// Draws the package's logos (package/Images) from the tray icon's purple badge. The endings are
+    /// Draws the package's logos (packaging/msix/Images) from the tray icon's purple badge. The endings are
     /// Windows' own names for the sizes: scale is the display scaling, targetsize an exact icon size.
     private static void PackageLogos(string folder)
     {

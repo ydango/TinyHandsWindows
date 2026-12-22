@@ -5,7 +5,7 @@ namespace TinyHands;
 
 /// Whether this copy of TinyHands was installed as a Windows package (an MSIX, as the Microsoft Store uses)
 /// instead of being unzipped. Windows itself sets up a package's tinyhands:// links and starting with
-/// Windows, from package/AppxManifest.xml, and gives it a data folder of its own.
+/// Windows, from packaging/msix/AppxManifest.xml, and gives it a data folder of its own.
 internal static class AppPackage
 {
     /// The package's identity, such as "TinyHands.Test_1a2b3c4d5e6f7", or null when not packaged.

@@ -3,8 +3,8 @@
   classes drop below the minimum. The classes that talk to Windows (toolbar, hooks, overlay) are
   shown but have no minimum: they are kept thin, and are checked by running the app.
 
-    .\coverage.ps1                   # build, test, report
-    .\coverage.ps1 -Details          # also list every file
+    .\scripts\coverage.ps1           # build, test, report
+    .\scripts\coverage.ps1 -Details  # also list every file
 #>
 param(
     [string]$Configuration = "Debug",
@@ -18,11 +18,12 @@ $ErrorActionPreference = "Stop"
 $logic = "Pointer/*", "Input/ClickRouter.cs", "Input/ShiftTapDetector.cs",
     "App/Command.cs", "App/SingleInstance.cs", "App/StateFile.cs"
 
-$results = Join-Path $PSScriptRoot "TestResults/coverage"
+$root = Split-Path $PSScriptRoot # the repository
+$results = Join-Path $root "TestResults/coverage"
 if (Test-Path $results) { Remove-Item $results -Recurse -Force } # last run's report
 
 $testArgs = @(
-    "test", (Join-Path $PSScriptRoot "TinyHands.slnx"), "-c", $Configuration
+    "test", (Join-Path $root "TinyHands.slnx"), "-c", $Configuration
     "--collect", "Code Coverage;Format=cobertura"
     "--logger", "trx;LogFileName=results.trx"
     "--results-directory", $results
@@ -73,7 +74,7 @@ Write-Host "`n$table`n"
 if ($env:GITHUB_STEP_SUMMARY) { "## Test coverage`n`n$table`n" | Add-Content $env:GITHUB_STEP_SUMMARY } # shown on the build's page
 
 if ($logicTotal.Percent -lt $Minimum) {
-    Write-Host ("The tests run {0:0.0}% of the logic classes; the minimum is {1}%. Run .\coverage.ps1 -Details to see which files." -f $logicTotal.Percent, $Minimum)
+    Write-Host ("The tests run {0:0.0}% of the logic classes; the minimum is {1}%. Run .\scripts\coverage.ps1 -Details to see which files." -f $logicTotal.Percent, $Minimum)
     exit 1
 }
 exit 0

@@ -12,7 +12,7 @@ namespace TinyHands;
 ///
 /// It doesn't matter how a copy was installed: the zip and the Windows package share the same mutex and
 /// pipe. Version 1.0.0 was called TinyHand and looks for that name, so both names are claimed and answered.
-/// The setup program (setup/TinyHands.iss) uses the same names to close a running copy.
+/// The setup program (packaging/setup/TinyHands.iss) uses the same names to close a running copy.
 internal sealed class SingleInstance : IDisposable
 {
     private const int MaxLine = Command.MaxLength;

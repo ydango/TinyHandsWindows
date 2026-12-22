@@ -9,8 +9,8 @@
     GitHub's build machines already have it.
 #>
 param(
-    [string]$Folder = "$PSScriptRoot/publish/TinyHands",
-    [string]$Output = "$PSScriptRoot/publish/TinyHands-setup.exe"
+    [string]$Folder = "$PSScriptRoot/../publish/TinyHands",
+    [string]$Output = "$PSScriptRoot/../publish/TinyHands-setup.exe"
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,5 +23,5 @@ if (-not $iscc) { throw 'Inno Setup 6 not found. Install it: winget install JRSo
 & "$PSScriptRoot/check-shipped.ps1" -Folder $Folder
 $Folder = (Resolve-Path $Folder).Path
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
-& $iscc /Q "/DSource=$Folder" "/O$(Split-Path $Output)" "/F$([IO.Path]::GetFileNameWithoutExtension($Output))" "$PSScriptRoot/setup/TinyHands.iss"
+& $iscc /Q "/DSource=$Folder" "/O$(Split-Path $Output)" "/F$([IO.Path]::GetFileNameWithoutExtension($Output))" "$PSScriptRoot/../packaging/setup/TinyHands.iss"
 Write-Host "Built $Output ($([math]::Round((Get-Item $Output).Length / 1MB)) MB, unsigned)"

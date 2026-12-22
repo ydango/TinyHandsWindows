@@ -24,14 +24,14 @@ jobs:
 
       - name: Fetch hand pictures and sounds
         shell: pwsh
-        run: ./fetch-assets.ps1
+        run: ./scripts/fetch-assets.ps1
 
       - name: Build
         run: dotnet build TinyHands.slnx -c Release
 
       - name: Test and measure coverage
         shell: pwsh
-        run: ./coverage.ps1 -Configuration Release -NoBuild -Details
+        run: ./scripts/coverage.ps1 -Configuration Release -NoBuild -Details
 
       - name: End-to-end tests with a real mouse and keyboard
         env:
@@ -50,12 +50,12 @@ jobs:
 
       - name: Check that no packages ship
         shell: pwsh
-        run: ./check-shipped.ps1
+        run: ./scripts/check-shipped.ps1
 
       - name: Build the setup program, install and uninstall
         shell: pwsh
         run: |
-          ./build-setup.ps1 -Folder publish -Output setup-test/TinyHands-setup.exe
+          ./scripts/build-setup.ps1 -Folder publish -Output setup-test/TinyHands-setup.exe
           $app = "$env:LOCALAPPDATA/Programs/TinyHands"
           Start-Process setup-test/TinyHands-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
           if (-not (Test-Path $app/TinyHands.exe)) { throw 'Setup did not install TinyHands.' }

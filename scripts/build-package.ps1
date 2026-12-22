@@ -27,18 +27,19 @@ $sdk = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe
     Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1 -ExpandProperty DirectoryName
 if (-not $sdk) { throw 'makeappx.exe not found. Install the Windows SDK: winget install Microsoft.WindowsSDK.10.0.26100' }
 
-$publish = Join-Path $PSScriptRoot 'publish'
+$root = Split-Path $PSScriptRoot # the repository
+$publish = Join-Path $root 'publish'
 $layout = Join-Path $publish 'package'
 $work = Join-Path $publish 'package-work'
 $msix = Join-Path $publish 'TinyHands.msix'
 # -Force, because Windows adds a hidden folder to a package that was installed from there.
 foreach ($folder in $layout, $work) { if (Test-Path $folder) { Remove-Item $folder -Recurse -Force } }
 
-dotnet publish "$PSScriptRoot/src/TinyHands" -c Release -r win-x64 --self-contained -p:Version=$Version -o $layout
+dotnet publish "$root/src/TinyHands" -c Release -r win-x64 --self-contained -p:Version=$Version -o $layout
 & "$PSScriptRoot/check-shipped.ps1" -Folder $layout
 
 # The manifest, with this package's identity filled in.
-$manifest = Get-Content "$PSScriptRoot/package/AppxManifest.xml" -Raw
+$manifest = Get-Content "$root/packaging/msix/AppxManifest.xml" -Raw
 $values = @{
     IdentityName = $IdentityName; Publisher = $Publisher; PublisherDisplayName = $PublisherDisplayName
     DisplayName = $DisplayName; Version = "$Version.0" # the Store keeps the fourth number for itself
@@ -49,9 +50,9 @@ foreach ($name in $values.Keys) {
 Set-Content "$layout/AppxManifest.xml" $manifest
 
 # The logos, and resources.pri: the list Windows uses to choose a logo of the right size.
-Copy-Item "$PSScriptRoot/package/Images" "$layout/Images" -Recurse
+Copy-Item "$root/packaging/msix/Images" "$layout/Images" -Recurse
 New-Item $work/files -ItemType Directory | Out-Null
-Copy-Item "$PSScriptRoot/package/Images" "$work/files/Images" -Recurse
+Copy-Item "$root/packaging/msix/Images" "$work/files/Images" -Recurse
 & $sdk/makepri.exe createconfig /cf $work/priconfig.xml /dq en-US /o | Out-Null
 $config = [xml](Get-Content $work/priconfig.xml)
 $packaging = $config.SelectSingleNode('/resources/packaging')

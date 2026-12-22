@@ -34,12 +34,12 @@ extracted. Your settings and custom hands stay in `%APPDATA%\TinyHands`; delete 
 Requires the .NET 10 SDK.
 
 ```powershell
-.\fetch-assets.ps1        # optional: the 36 hand designs and 15 tap sounds from the original (~65 MB, MIT)
+.\scripts\fetch-assets.ps1        # optional: the 36 hand designs and 15 tap sounds from the original (~65 MB, MIT)
 dotnet build -c Release
 .\src\TinyHands\bin\Release\net10.0-windows\TinyHands.exe
 ```
 
-If you skip `fetch-assets.ps1`, you still get a built-in drawn "Classic" hand, the laser dot and a synthesized tap sound.
+If you skip `scripts/fetch-assets.ps1`, you still get a built-in drawn "Classic" hand, the laser dot and a synthesized tap sound.
 
 To publish a single self-contained folder that runs without .NET installed:
 
@@ -60,7 +60,7 @@ The setup program is made with [Inno Setup](https://jrsoftware.org/isinfo.php). 
 Inno Setup's uninstaller.
 
 GitHub's dependency page lists more, because it includes the packages used to build and test TinyHands (such as CsWin32
-and NUnit). None of those ship. Every CI build checks this with `check-shipped.ps1`.
+and NUnit). None of those ship. Every CI build checks this with `scripts/check-shipped.ps1`.
 
 ## Use
 
@@ -159,12 +159,12 @@ ChatGPT is not included, but you can add your own picture (see [Custom hands](#c
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, how to run the tests, and the
+See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for how the code is organised, how to run the tests, and the
 developer-only checks.
 
 ## Safety
 
-To report a security problem, see [SECURITY.md](SECURITY.md).
+To report a security problem, see [SECURITY.md](docs/SECURITY.md).
 
 - **Watchdog.** If TinyHands stops responding while the pointer is on (its drawing thread for 2 seconds or its
   UI for 3), a separate thread removes the mouse hooks and restores your cursor, then turns the pointer off and
@@ -186,5 +186,5 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 ## License
 
 MIT; see [LICENSE](LICENSE). The arm geometry is ported from TinyHand for macOS, and the hand pictures and
-sounds fetched by `fetch-assets.ps1` come from it (MIT, © 2026 Kamran Ahmed). See
+sounds fetched by `scripts/fetch-assets.ps1` come from it (MIT, © 2026 Kamran Ahmed). See
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

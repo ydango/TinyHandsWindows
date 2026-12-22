@@ -19,6 +19,6 @@ TinyHands hooks the mouse and keyboard, so it's fair to ask what it does with th
 - It never uses the network, and it doesn't need administrator rights.
 - It takes commands only from your own Windows account, and only from a fixed list.
 
-The [Safety section of the README](README.md#safety) has the details. The code is in
-[`src/TinyHands/Input`](src/TinyHands/Input) and [`SingleInstance.cs`](src/TinyHands/App/SingleInstance.cs).
+The [Safety section of the README](../README.md#safety) has the details. The code is in
+[`src/TinyHands/Input`](../src/TinyHands/Input) and [`SingleInstance.cs`](../src/TinyHands/App/SingleInstance.cs).
 A way around any of these points is a security problem worth reporting.

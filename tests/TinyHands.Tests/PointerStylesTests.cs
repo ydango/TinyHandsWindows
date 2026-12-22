@@ -53,7 +53,7 @@ public class PointerStylesTests : AppFolderTests
     public void Every_fetched_hand_is_listed_with_its_own_ink_colour()
     {
         var fetched = Directory.Exists(PointerStyles.AssetsDirectory) ? Directory.GetFiles(PointerStyles.AssetsDirectory, "hand_*.png") : [];
-        if (fetched.Length == 0) Assert.Ignore("hand pictures not fetched; run fetch-assets.ps1");
+        if (fetched.Length == 0) Assert.Ignore("hand pictures not fetched; run scripts/fetch-assets.ps1");
         Assert.That(PointerStyles.All.Select(s => s.ImagePath).OfType<string>(), Is.EquivalentTo(fetched));
         Assert.That(PointerStyles.Find("plush")!.Ink, Is.EqualTo(Color.FromArgb(0x2F, 0x86, 0xF0)));
     }

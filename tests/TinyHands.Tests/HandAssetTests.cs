@@ -69,7 +69,7 @@ public class HandAssetTests : TempFolderTests
     public void Every_shipped_hand_picture_measures_as_a_hand()
     {
         var hands = PointerStyles.All.Where(s => s.Kind == StyleKind.Hand && s.ImagePath != null).ToList();
-        if (hands.Count == 0) Assert.Ignore("hand pictures not fetched; run fetch-assets.ps1");
+        if (hands.Count == 0) Assert.Ignore("hand pictures not fetched; run scripts/fetch-assets.ps1");
         Assert.Multiple(() =>
         {
             foreach (var style in hands)

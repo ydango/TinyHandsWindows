@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Describes TinyHands to Windows when it is installed as a package (MSIX). build-package.ps1 fills in
+<!-- Describes TinyHands to Windows when it is installed as a package (MSIX). scripts/build-package.ps1 fills in
      the {Placeholders} and packs it; the Store gives you the real identity when you reserve a name. -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"

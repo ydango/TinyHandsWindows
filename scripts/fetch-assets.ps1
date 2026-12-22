@@ -1,6 +1,6 @@
 <#
   Downloads the hand pictures and tap sounds from the original TinyHand for macOS
-  (https://github.com/nilbuild/tinyhand, MIT License, (c) 2026 Kamran Ahmed) into .\assets.
+  (https://github.com/nilbuild/tinyhand, MIT License, (c) 2026 Kamran Ahmed) into the assets folder at the top of the repository.
   TinyHands for Windows runs without them (built-in "Classic" hand, laser dot and a
   synthesized tap sound); with them you get all 36 hands and 15 sounds. About 65 MB.
 #>
@@ -9,7 +9,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $base = "https://raw.githubusercontent.com/nilbuild/tinyhand/$Commit/assets"
-$assets = Join-Path $PSScriptRoot "assets"
+$assets = Join-Path (Split-Path $PSScriptRoot) "assets"
 New-Item -ItemType Directory -Force (Join-Path $assets "sounds") | Out-Null
 
 $hands = "lavender glove coral plush robot pink blue mint lemon black chrome holo fuzzy wood marble terrazzo glass jelly pastel pixel lowpoly knit skeleton astro space monster water lava grass cactus choco cloud mech neon leaf cookie".Split(" ")
