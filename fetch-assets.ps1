@@ -21,7 +21,8 @@ foreach ($s in $sounds) { $jobs += @{ Url = "$base/sounds/tap_$s.wav"; Out = Joi
 
 $jobs | ForEach-Object -ThrottleLimit 8 -Parallel {
     if (-not (Test-Path $_.Out)) {
-        Invoke-WebRequest -Uri $_.Url -OutFile $_.Out -UseBasicParsing
+        # GitHub now and then refuses one of so many quick downloads; a moment later it works.
+        Invoke-WebRequest -Uri $_.Url -OutFile $_.Out -UseBasicParsing -MaximumRetryCount 5 -RetryIntervalSec 5
         Write-Host "fetched $(Split-Path $_.Out -Leaf)"
     }
 }
