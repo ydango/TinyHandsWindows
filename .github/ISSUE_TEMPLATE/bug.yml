@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in TinyHands doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the Windows version. For the macOS app, go to [nilbuild/tinyhand](https://github.com/nilbuild/tinyhand).
+
+        **Mouse or cursor stuck?** Press Esc, or Ctrl+Alt+H, to turn the pointer off.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead? A screenshot or recording helps.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Turn the pointer on
+        2. Click …
+        3. …
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: TinyHands version
+      description: The last line with "started" in the log shows it. So does Windows Settings, under Apps → Installed apps, if you used the setup program.
+      placeholder: 1.2.1
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R and run `winver`.
+      placeholder: Windows 11, version 25H2
+    validations:
+      required: true
+
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitors
+      description: How many, and the resolution and scaling of each. Windows Settings shows them under System → Display.
+      placeholder: 2 monitors; 3840 × 2160 at 150%, 1920 × 1080 at 100%
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Press Win+R, run `%APPDATA%\TinyHands`, open `tinyhands.log`, and paste the last 30 lines or so.
+        It never contains what you type or what's on your screen, but an error can include folder names. Have a look before you post it.
+      render: text

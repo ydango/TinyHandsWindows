@@ -203,4 +203,7 @@ git push origin v1.0.0
 
 GitHub tests and builds that version, then puts the zip and the setup program in a **draft** on the Releases
 page (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. The version comes from the tag, so there
-is nothing to change in the code.
+is nothing to change in the code. It also records where the files were built, so anyone can check a download.
+
+Test the files before you publish. After that, GitHub doesn't let anyone change the files or move the tag, so a fix needs
+a new version.

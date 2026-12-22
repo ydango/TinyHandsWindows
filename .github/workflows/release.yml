@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write # to create the release
+  id-token: write # these two are to record where the files were built
+  attestations: write
 
 jobs:
   release:
@@ -41,6 +43,14 @@ jobs:
 
       - name: Build the setup program
         run: ./scripts/build-setup.ps1 -Folder publish/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-setup.exe"
+
+      # Anyone can check this with: gh attestation verify <file> --repo ydango/TinyHandsWindows
+      - name: Record that these files were built here
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            TinyHands-*.zip
+            TinyHands-*-setup.exe
 
       - name: Create the draft release
         env:

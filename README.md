@@ -26,6 +26,13 @@ A hand icon appears next to the clock, or behind the **^** arrow there. Click it
 "Windows protected your PC". If you got the file from the link above and are happy to run it, choose **More info → Run
 anyway**. If you'd rather not, you can build it yourself.
 
+**To check where a download came from**, use the [GitHub CLI](https://cli.github.com). For releases after v1.2.1, this
+confirms that GitHub built the file from the code in this repository:
+
+```powershell
+gh attestation verify <downloaded file> --repo ydango/TinyHandsWindows
+```
+
 To remove TinyHands, uninstall it in Windows Settings under **Apps → Installed apps**, or delete the folder you
 extracted. Your settings and custom hands stay in `%APPDATA%\TinyHands`; delete that folder too if you don't want them.
 
