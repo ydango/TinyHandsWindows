@@ -1,7 +1,9 @@
 # Contributing
 
+<!-- Full links, because GitHub also shows this page in places where links relative to docs/ break. -->
+
 Thanks for helping. This page covers building, testing and the conventions the code follows. For how the
-pieces fit together, read [ARCHITECTURE.md](ARCHITECTURE.md) first. Run the commands from the top folder of the repository.
+pieces fit together, read [ARCHITECTURE.md](https://github.com/ydango/TinyHandsWindows/blob/main/docs/ARCHITECTURE.md) first. Run the commands from the top folder of the repository.
 
 ## Code map
 
@@ -153,7 +155,7 @@ dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish/T
 ```
 
 This writes `publish/TinyHands-setup.exe`. The script is `packaging/setup/TinyHands.iss`, and
-[ARCHITECTURE.md](ARCHITECTURE.md#the-setup-program) explains what it does besides copying files. CI builds it,
+[ARCHITECTURE.md](https://github.com/ydango/TinyHandsWindows/blob/main/docs/ARCHITECTURE.md#the-setup-program) explains what it does besides copying files. CI builds it,
 installs it and uninstalls it. If you change the script, also try upgrading and uninstalling while TinyHands is running.
 
 ## Building a Windows package (MSIX)
@@ -185,7 +187,7 @@ $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit"
 The overall result should be a pass. The optional "Blocked executables" check fails, because .NET contains code that can
 start other programs, and TinyHands uses it to open the hands folder and Windows Settings.
 
-[ARCHITECTURE.md](ARCHITECTURE.md#running-as-a-windows-package) explains what differs from the zip.
+[ARCHITECTURE.md](https://github.com/ydango/TinyHandsWindows/blob/main/docs/ARCHITECTURE.md#running-as-a-windows-package) explains what differs from the zip.
 
 ## Making a release
 
