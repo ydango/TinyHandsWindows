@@ -57,6 +57,9 @@ internal sealed class InputHook
     /// For tests: feed an event as if the hook had seen it.
     internal void Inject(InputEvent e) => _events.Enqueue(e);
 
+    /// For tests: whether clicks are being watched yet. The hook thread installs the hooks a moment after <see cref="SetActive"/>.
+    internal bool IsInstalled => !_mouseHook.IsNull;
+
     public bool ClickThrough { get => _clickThrough; set => _clickThrough = value; }
     public bool Suspended { get => _suspended; set => _suspended = value; }
     public bool AltClicks { set => _altClicks = value; }

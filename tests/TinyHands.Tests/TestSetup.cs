@@ -14,6 +14,7 @@ public class TestSetup
         _folder = Directory.CreateTempSubdirectory("tinyhands-tests-").FullName;
         Settings.Directory = _folder;
         Log.Enabled = false;
+        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.PerMonitorV2); // as the app does, before any window opens
         Settings.Current = new Settings();
     }
 

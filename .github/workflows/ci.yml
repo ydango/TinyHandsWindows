@@ -33,6 +33,11 @@ jobs:
         shell: pwsh
         run: ./coverage.ps1 -Configuration Release -NoBuild -Details
 
+      - name: End-to-end tests with a real mouse and keyboard
+        env:
+          TINYHANDS_E2E_TESTS: 1
+        run: dotnet test TinyHands.slnx -c Release --no-build --filter TestCategory=EndToEnd --logger "console;verbosity=normal" --logger "trx;LogFileName=end-to-end.trx" --results-directory TestResults/end-to-end
+
       - name: Upload test results and coverage
         if: always()
         uses: actions/upload-artifact@v4

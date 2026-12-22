@@ -94,6 +94,11 @@ internal sealed class TrayApp : ApplicationContext
     /// For BeginInvoke from other threads.
     public Control Invoker => _toolbar;
 
+    /// For the end-to-end tests, which use the real app.
+    internal Overlay Overlay => _overlay;
+    internal Toolbar Toolbar => _toolbar;
+    internal SettingsWindow? SettingsWindow => _settingsWindow;
+
     public bool IsOn => _overlay.IsActive;
     public PointerStyle Style => _overlay.Style;
     public bool SoundOn => Settings.Current.SoundFor(Style);

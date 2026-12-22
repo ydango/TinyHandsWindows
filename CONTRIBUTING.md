@@ -18,7 +18,7 @@ src/TinyHands/
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
-tests/TinyHands.Tests/   one test file per class with logic
+tests/TinyHands.Tests/   one test file per class with logic, and EndToEndTests, which uses the real mouse and keyboard
 setup/                   the setup program's script (Inno Setup)
 package/                 the manifest and logos for the Windows package (MSIX)
 ```
@@ -53,6 +53,16 @@ your monitors and briefly puts a hand on screen, so it only runs when you ask fo
 ```powershell
 $env:TINYHANDS_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
 ```
+
+The end-to-end tests run the whole app over a window that counts the clicks it gets, and use the real mouse and
+keyboard: a click must not get through, Alt+click must get through once, and if TinyHands freezes the mouse must
+come back. They take over the mouse for about ten seconds, so quit TinyHands first and leave the mouse alone:
+
+```powershell
+$env:TINYHANDS_E2E_TESTS = 1; dotnet test --filter TestCategory=EndToEnd
+```
+
+GitHub runs them on every push. If one fails there, a picture of its screen is with the test results.
 
 To see how much of the code the tests run:
 

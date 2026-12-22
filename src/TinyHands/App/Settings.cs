@@ -105,7 +105,8 @@ internal sealed class Settings
     }
 
     // ---- launch at login (HKCU Run key; a package uses Windows Settings instead) ----
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// Only the tests change it, to stay away from what really starts with Windows.
+    internal static string RunKey { get; set; } = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     public static bool LaunchAtLogin
     {

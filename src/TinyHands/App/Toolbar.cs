@@ -30,8 +30,8 @@ internal sealed class Toolbar : Form
     private Rectangle _monitorWork;
 
     private const string MoreId = "::more";
-    private const string PenId = "::pen";
-    private const string InkId = "::ink";
+    internal const string PenId = "::pen";
+    internal const string InkId = "::ink";
     private const string SoundId = "::sound";
     private const string ExitId = "::exit";
 
@@ -272,6 +272,10 @@ internal sealed class Toolbar : Form
         using var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(glyph, IconFont, brush, rect, fmt);
     }
+
+    /// For the end-to-end tests: where a button is on screen, and the menu a button opened.
+    internal Rectangle ButtonOnScreen(string id) => RectangleToScreen(_hits.First(h => h.id == id).rect);
+    internal ContextMenuStrip OpenMenu => _menu;
 
     private string? HitTest(Point p) => _hits.FirstOrDefault(h => h.rect.Contains(p)).id;
 
