@@ -41,7 +41,7 @@ extracted. Your settings and custom hands stay in `%APPDATA%\TinyHands`; delete 
 Requires the .NET 10 SDK.
 
 ```powershell
-.\scripts\fetch-assets.ps1        # optional: the 36 hand designs and 15 tap sounds from the original (~65 MB, MIT)
+.\scripts\fetch-assets.ps1        # optional: the 36 hand designs and 15 tap sounds from the original (MIT; a 62 MB download, 19 MB kept)
 dotnet build -c Release
 .\src\TinyHands\bin\Release\net10.0-windows\TinyHands.exe
 ```

@@ -33,7 +33,7 @@
 
   <ItemGroup>
     <!-- The hand pictures and sounds are downloaded by scripts/fetch-assets.ps1 into the repository's assets folder. -->
-    <None Include="$(RepoRoot)assets\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="assets" />
+    <None Include="$(RepoRoot)assets\**\*" Exclude="$(RepoRoot)assets\**\*.download" CopyToOutputDirectory="PreserveNewest" LinkBase="assets" />
     <None Include="$(RepoRoot)THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="THIRD-PARTY-NOTICES.md" />
     <None Include="$(RepoRoot)LICENSE" CopyToOutputDirectory="PreserveNewest" Link="LICENSE.txt" />
   </ItemGroup>

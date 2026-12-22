@@ -31,7 +31,7 @@ scripts/                 fetch the hands and sounds, measure coverage, build the
 You need Windows 10 or 11 and the .NET 10 SDK (`global.json` pins the major version).
 
 ```powershell
-.\scripts\fetch-assets.ps1         # the hand pictures and sounds from the original project (~65 MB)
+.\scripts\fetch-assets.ps1         # the hand pictures and sounds from the original project (62 MB to download)
 dotnet build                       # Debug: includes the developer checks below
 dotnet build -c Release            # what users get
 .\src\TinyHands\bin\Debug\net10.0-windows\TinyHands.exe
@@ -146,7 +146,8 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
   used to build or test are fine.
 - CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-win-x64` folder you can try.
 - The hand pictures and sounds belong to the original project and are not committed; `scripts/fetch-assets.ps1`
-  downloads them from a pinned commit.
+  downloads them from a pinned commit. It also clears the colours stored in the see-through parts of the pictures, which
+  makes the files 70% smaller without changing how a hand looks.
 
 ## Building the setup program
 
