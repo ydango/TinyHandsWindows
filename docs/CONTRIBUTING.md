@@ -70,12 +70,13 @@ GitHub runs them on every push. If one fails there, a picture of its screen is w
 To see how much of the code the tests run:
 
 ```powershell
-.\scripts\coverage.ps1    # add -Details to list every file
+.\scripts\coverage.ps1    # add -Details to list every file, -EndToEnd to run those tests too
 ```
 
-CI runs the same script, shows the table on the build's page, and fails if the tests run less than 90% of the
+CI runs the same script with both, shows the table on the build's page, and fails if the normal tests run less than 90% of the
 logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector`, `Command`, `SingleInstance` and
-`StateFile`). The rest has no minimum: it is mostly calls to Windows, which are better checked by running the app. If you add a class with
+`StateFile`). The end-to-end tests don't count towards that, because they run a lot of code without checking what it
+decides. The rest has no minimum: it is mostly calls to Windows, which are better checked by running the app. If you add a class with
 logic outside `Pointer/`, add it to `$logic` at the top of the script. Coverage shows that a line ran, not that
 a test would notice it going wrong, so don't write tests only to raise the number.
 

@@ -29,14 +29,9 @@ jobs:
       - name: Build
         run: dotnet build TinyHands.slnx -c Release
 
-      - name: Test and measure coverage
+      - name: Test and measure coverage, end-to-end tests included
         shell: pwsh
-        run: ./scripts/coverage.ps1 -Configuration Release -NoBuild -Details
-
-      - name: End-to-end tests with a real mouse and keyboard
-        env:
-          TINYHANDS_E2E_TESTS: 1
-        run: dotnet test TinyHands.slnx -c Release --no-build --filter TestCategory=EndToEnd --logger "console;verbosity=normal" --logger "trx;LogFileName=end-to-end.trx" --results-directory TestResults/end-to-end
+        run: ./scripts/coverage.ps1 -Configuration Release -NoBuild -Details -EndToEnd
 
       - name: Upload test results and coverage
         if: always()
