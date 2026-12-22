@@ -113,6 +113,24 @@ public class ShiftTapDetectorTests
         Assert.That(Tap(0), Is.False);
         _d.Reset();
         Assert.That(Tap(200), Is.False);
+        Assert.That(Tap(400), Is.True, "and both taps after it count");
+    }
+
+    [Test]
+    public void Reset_while_shift_is_down_forgets_that_press()
+    {
+        ShiftDown(1000);
+        _d.Reset();
+        Assert.That(ShiftUp(1080), Is.False);
+        Assert.That(Tap(1200), Is.False, "the first tap, not the second");
+    }
+
+    [Test]
+    public void Other_keys_never_toggle_by_themselves()
+    {
+        Assert.That(OtherDown(0) || OtherUp(50), Is.False);
+        Tap(100);
+        Assert.That(OtherDown(250) || OtherUp(300), Is.False);
     }
 
     [Test]

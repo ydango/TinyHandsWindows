@@ -1,0 +1,43 @@
+name: Mutation tests
+
+# Plants small bugs in the logic classes and checks that the tests notice. Too slow for every push.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Fetch hand pictures and sounds
+        shell: pwsh
+        run: ./fetch-assets.ps1
+
+      - name: Install Stryker
+        run: dotnet tool restore
+
+      - name: Run Stryker
+        run: dotnet stryker --output StrykerOutput
+
+      - name: Show the scores on this page
+        if: always()
+        shell: pwsh
+        run: Get-ChildItem StrykerOutput -Recurse -Filter *.md | Get-Content | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: StrykerOutput

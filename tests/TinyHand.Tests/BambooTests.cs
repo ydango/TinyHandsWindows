@@ -48,4 +48,20 @@ public class BambooTests
                 if (bamboo.GetPixel(x, y) != original.GetPixel(x, y)) differ++;
         Assert.That(differ, Is.GreaterThan(500));
     }
+
+    [Test]
+    public void It_is_golden_lit_from_the_left_and_shaded_under_the_cuff()
+    {
+        using var cane = Bamboo.Draw(40, 800);
+        double Brightness(int x0, int x1, int y0, int y1) => (
+            from x in Enumerable.Range(x0, x1 - x0) from y in Enumerable.Range(y0, y1 - y0) select (double)cane.GetPixel(x, y).GetBrightness()).Average();
+        int middle = cane.Width / 2;
+        var c = cane.GetPixel(middle, 400);
+        Assert.Multiple(() =>
+        {
+            Assert.That(c.R > c.G && c.G > c.B && c.A == 255, Is.True, $"golden and solid, was {c}");
+            Assert.That(Brightness(middle - 10, middle, 100, 700), Is.GreaterThan(Brightness(middle + 8, middle + 18, 100, 700) + 0.05), "lit from the left");
+            Assert.That(Brightness(middle - 5, middle + 5, 1, 5), Is.LessThan(Brightness(middle - 5, middle + 5, 30, 60) - 0.05), "darker where it enters the cuff");
+        });
+    }
 }

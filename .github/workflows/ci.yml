@@ -43,6 +43,10 @@ jobs:
       - name: Publish
         run: dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
 
+      - name: Check that no packages ship
+        shell: pwsh
+        run: ./check-shipped.ps1
+
       - name: Upload TinyHand
         uses: actions/upload-artifact@v4
         with:

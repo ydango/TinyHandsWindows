@@ -7,6 +7,19 @@ This is an **unofficial** Windows port of [TinyHand](https://github.com/nilbuild
 Kamran Ahmed. It is not affiliated with or endorsed by the original project; all credit for the idea, the
 artwork and the sounds goes there.
 
+![A purple hand on a bamboo cane taps a bar chart, draws an arrow and highlights a line of text](docs/demo.gif)
+
+## Download
+
+1. Get `TinyHand-…-win-x64.zip` from the [latest release](https://github.com/ydango/TinyHandsWindows/releases/latest)
+   and extract it. You don't need to install .NET.
+2. Run `TinyHand.exe`. A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the
+   pointer on, and press **Esc** to turn it off.
+
+**Windows may warn you the first time.** TinyHand isn't code-signed, so Windows doesn't recognise it and may show
+"Windows protected your PC". If you got the zip from the link above and are happy to run it, choose **More info → Run
+anyway**. If you'd rather not, you can build it yourself.
+
 ## Build and run
 
 Requires the .NET 10 SDK.
@@ -24,6 +37,18 @@ To publish a single self-contained folder that runs without .NET installed:
 ```powershell
 dotnet publish src/TinyHand -c Release -r win-x64 --self-contained -o publish
 ```
+
+### What's in the download
+
+The published folder contains:
+
+- TinyHand itself. **It uses no third-party packages.**
+- Its own copy of .NET 10. Windows Update doesn't update this copy, so .NET security fixes arrive with a new build of
+  TinyHand.
+- The hand pictures and tap sounds from the original TinyHand, if you fetched them, and the license files.
+
+GitHub's dependency page lists more, because it includes the packages used to build and test TinyHand (such as CsWin32
+and NUnit). None of those ship. Every CI build checks this with `check-shipped.ps1`.
 
 ## Use
 
@@ -117,6 +142,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised, how to run
 developer-only checks.
 
 ## Safety
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 - **Watchdog.** If TinyHand stops responding while the pointer is on (its drawing thread for 2 seconds or its
   UI for 3), a separate thread removes the mouse hooks and restores your cursor, then turns the pointer off and

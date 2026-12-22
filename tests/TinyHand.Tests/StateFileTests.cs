@@ -84,4 +84,23 @@ public class StateFileTests : AppFolderTests
         Assert.DoesNotThrow(() => StateFile.Write(true, Laser, true, false));
         Assert.DoesNotThrow(StateFile.Delete);
     }
+
+    [Test]
+    public void A_hand_of_the_users_own_is_listed_as_custom()
+    {
+        var hands = Directory.CreateDirectory(PointerStyles.CustomDirectory).FullName;
+        File.WriteAllText(Path.Combine(hands, "Mine.png"), "");
+        PointerStyles.Reload();
+        try
+        {
+            StateFile.Write(false, Classic, true, false);
+            var mine = Read().GetProperty("styles").EnumerateArray().Single(s => s.GetProperty("id").GetString() == "custom-mine");
+            Assert.That(mine.GetProperty("type").GetString(), Is.EqualTo("custom"));
+        }
+        finally
+        {
+            Directory.Delete(hands, recursive: true);
+            PointerStyles.Reload();
+        }
+    }
 }

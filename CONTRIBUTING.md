@@ -44,7 +44,7 @@ suppression really is right, put it next to the code with a comment saying why.
 dotnet test
 ```
 
-About 210 NUnit tests run in a few seconds without windows or hooks. They use temporary folders and their own
+About 300 NUnit tests run in a few seconds without windows or hooks. They use temporary folders and their own
 pipe names, so they never touch your settings or a TinyHand that is running. One more drives real overlay windows on
 your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
 
@@ -64,6 +64,19 @@ logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector`,
 logic outside `Pointer/`, add it to `$logic` at the top of the script. Coverage shows that a line ran, not that
 a test would notice it going wrong, so don't write tests only to raise the number.
 
+[Stryker.NET](https://stryker-mutator.io/docs/stryker-net/introduction/) checks that instead. It plants small bugs in
+the logic classes, one at a time, and reports the ones no test noticed:
+
+```powershell
+dotnet tool restore        # once
+dotnet stryker             # about 5 minutes; opens nothing, writes an HTML report to StrykerOutput\
+```
+
+GitHub runs it every Monday (`.github/workflows/mutation.yml`), and you can start it by hand from the Actions page. It
+fails if the tests catch less than 70% of the planted bugs. Don't aim for 100%: many of the rest are harmless, such as
+a colour, a name, or `<` instead of `<=` on a pixel. The list of classes is in `stryker-config.json`; keep it in step
+with `$logic` in `coverage.ps1`. `Bamboo` is left out because it is nearly all shading.
+
 New behaviour should come with a test. The code is arranged so that most decisions (what a click does, where
 the hand goes, how ink fades) live in small classes that take plain values and return plain values, with the
 Windows-facing code only feeding them. Put new logic there, not inside a hook callback or a window procedure.
@@ -76,15 +89,20 @@ add its name to `src/TinyHand/NativeMethods.txt` and call it as `PInvoke.TheFunc
 shows the generated code. The one exception is `GetWindowBand` in `SystemPopups.cs`, declared by hand because
 Microsoft doesn't document it.
 
-## Formatting
+## Style
 
-`.editorconfig` holds the rules. Before you push:
+Follow Microsoft's [C# coding conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/coding-conventions).
+`.editorconfig` holds the layout and naming rules. Before you push:
 
 ```powershell
 dotnet format
 ```
 
 CI fails if `dotnet format whitespace --verify-no-changes` finds anything.
+
+The build also runs .NET's code analysis (the successor to FxCop) at the Recommended level, and any finding stops the
+build. Fix it if you can. If the rule is wrong for that spot, add a `SuppressMessage` with the reason, as in
+`RenderThread.cs`. Two rules are turned off for the tests, in `.editorconfig`.
 
 ## Developer checks
 
@@ -103,6 +121,21 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 ## Pull requests
 
 - Keep each PR to one change, and say in the description how you checked it.
+- No third-party packages ship with TinyHand, and CI fails if one would (`check-shipped.ps1`). Packages that are only
+  used to build or test are fine.
 - CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHand-win-x64` folder you can try.
 - The hand pictures and sounds belong to the original project and are not committed; `fetch-assets.ps1`
   downloads them from a pinned commit.
+
+## Making a release
+
+Push a tag with the version number:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub tests and builds that version, then puts the zip in a **draft** on the Releases page
+(`.github/workflows/release.yml`). Check it, edit the notes, and publish it. The version comes from the tag, so there
+is nothing to change in the code.

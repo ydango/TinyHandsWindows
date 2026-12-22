@@ -107,22 +107,40 @@ public class HandAssetTests : TempFolderTests
         Assert.That(HandAsset.Load(Custom(Path.Combine(Dir, "gone.png"))), Is.Null);
     }
 
-    [TestCase(8300, 64, TestName = "Too wide")]
-    [TestCase(64, 8300, TestName = "Too tall")]
-    [TestCase(7000, 7000, TestName = "Each side fine, but 49 megapixels")]
-    public void Pictures_that_are_too_large_are_refused(int w, int h)
+    /// The puppet stretched to any size and saved. It is a proper hand, so only a limit can refuse it.
+    private string SavePuppet(int w, int h)
     {
-        var path = Path.Combine(Dir, "huge.png");
-        using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb)) bmp.Save(path, ImageFormat.Png);
-        Assert.That(HandAsset.Load(Custom(path)), Is.Null);
+        var path = Path.Combine(Dir, "puppet.png");
+        using var small = Puppet();
+        using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+            g.DrawImage(small, 0, 0, w, h);
+        }
+        bmp.Save(path, ImageFormat.Png);
+        return path;
     }
 
-    [Test]
-    public void Files_over_40_MB_are_refused_before_being_opened()
+    [TestCase(8193, 500, false, TestName = "Too wide")]
+    [TestCase(200, 8193, false, TestName = "Too tall")]
+    [TestCase(7000, 7000, false, TestName = "Each side fine, but 49 megapixels")]
+    [TestCase(8192, 500, true, TestName = "As wide as allowed")]
+    [TestCase(200, 8192, true, TestName = "As tall as allowed")]
+    public void Pictures_that_are_too_large_are_refused(int w, int h, bool loads)
     {
-        var path = Path.Combine(Dir, "big.png");
-        using (var f = File.Create(path)) f.SetLength(41L * 1024 * 1024);
-        Assert.That(HandAsset.Load(Custom(path)), Is.Null);
+        using var a = HandAsset.Load(Custom(SavePuppet(w, h)));
+        Assert.That(a != null, Is.EqualTo(loads));
+    }
+
+    [TestCase(39, true)]
+    [TestCase(41, false)]
+    public void Files_over_40_MB_are_refused(int megabytes, bool loads)
+    {
+        var path = SavePuppet(200, 1000);
+        using (var f = File.OpenWrite(path)) f.SetLength(megabytes * 1024L * 1024); // PNG readers ignore what follows the picture
+        using var a = HandAsset.Load(Custom(path));
+        Assert.That(a != null, Is.EqualTo(loads));
     }
 
     [Test]
@@ -156,5 +174,68 @@ public class HandAssetTests : TempFolderTests
         using var asset = HandAsset.Measure(picture)!;
         double handHeight = 290; // rows 10 to 300
         Assert.That(asset.StickInCuff * handHeight, Is.EqualTo(20).Within(3));
+    }
+
+    [Test]
+    public void A_shape_with_no_wrist_is_not_a_hand()
+    {
+        using var block = new Bitmap(200, 1000, PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(block)) g.Clear(Color.Black);
+        Assert.That(HandAsset.Measure(block), Is.Null);
+    }
+
+    [Test]
+    public void A_stick_the_same_colour_as_the_hand_has_no_visible_end_in_the_cuff()
+    {
+        using var a = HandAsset.Measure(Puppet())!;
+        Assert.That(a.StickInCuff, Is.Zero);
+    }
+
+    [Test]
+    public void The_scaled_picture_keeps_its_proportions_and_is_never_enlarged()
+    {
+        using var a = HandAsset.Measure(Puppet())!; // 200 x 1000
+        Assert.That(a.Display(500).image.Size, Is.EqualTo(new Size(102, 512)));
+        Assert.That(a.Display(1).image.Height, Is.EqualTo(64));
+        Assert.That(a.Display(5000).image.Size, Is.EqualTo(new Size(200, 1000)));
+    }
+
+    [Test]
+    public void The_shadow_is_a_soft_faint_black_copy_of_the_hand()
+    {
+        using var a = HandAsset.Measure(Puppet())!;
+        var (image, shadow, pad) = a.Display(1000);
+        Assert.That(shadow.Size, Is.EqualTo(new Size(image.Width + 2 * pad, image.Height + 2 * pad)));
+
+        int At(int x, int y) => shadow.GetPixel(x + pad, y + pad).A; // the fist is x 40-159, y 200-399
+        int full = (int)(255 * Tuning.ShadowOpacity);
+        Assert.Multiple(() =>
+        {
+            Assert.That(At(100, 300), Is.EqualTo(full).Within(2), "the middle of the fist");
+            Assert.That(shadow.GetPixel(100 + pad, 300 + pad).R, Is.Zero, "black");
+            Assert.That(At(40, 300), Is.EqualTo(full / 2).Within(6), "half as dark at the left edge");
+            Assert.That(At(159, 300), Is.EqualTo(full / 2).Within(6), "and at the right edge");
+            Assert.That(At(140, 200), Is.EqualTo(full / 2).Within(6), "and at the top edge");
+            Assert.That(At(40 - pad - 2, 300), Is.Zero, "nothing further out than the padding");
+            Assert.That(At(10, 100), Is.Zero);
+        });
+    }
+
+    [Test]
+    public void The_thumbnail_shows_the_whole_hand_in_the_middle()
+    {
+        using var a = HandAsset.Measure(Puppet())!; // the hand is 120 wide and 300 tall
+        using var thumb = a.Thumbnail(100);
+        bool Solid(int x, int y) => thumb.GetPixel(x, y).A > 128;
+        var rows = Enumerable.Range(0, 100).Where(y => Enumerable.Range(0, 100).Any(x => Solid(x, y))).ToArray();
+        var columns = Enumerable.Range(0, 100).Where(x => Enumerable.Range(0, 100).Any(y => Solid(x, y))).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(thumb.Size, Is.EqualTo(new Size(100, 100)));
+            Assert.That(rows.First(), Is.InRange(2, 6), "a little room above the fingertip");
+            Assert.That(columns.First(), Is.InRange(29, 34));
+            Assert.That(columns.Last(), Is.InRange(66, 71));
+            Assert.That(Solid(50, 90), Is.True, "the fist reaches almost to the bottom");
+        });
     }
 }

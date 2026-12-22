@@ -2,6 +2,7 @@ bin/
 obj/
 publish/
 TestResults/
+StrykerOutput/
 .vs/
 *.user
 # Downloaded by fetch-assets.ps1 (MIT-licensed, from the original TinyHand repository)

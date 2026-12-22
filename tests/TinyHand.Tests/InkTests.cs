@@ -206,4 +206,35 @@ public class InkTests
         var ink = Stroke(0, (10, 10), (50, 50));
         Assert.That(ink.SetPen(new InkPen(Tuning.HighlighterColor, 30, Arrow: false, Highlighter: true)).IsEmpty, Is.True);
     }
+
+    [Test]
+    public void Tiny_movements_are_ignored_until_they_add_up()
+    {
+        var ink = new Ink();
+        ink.Begin(new PointF(100, 100), 4);
+        float right = ink.Extend(new PointF(101, 100), false).Right;
+        Assert.That(ink.Extend(new PointF(101, 100), false).Right, Is.EqualTo(right));
+        Assert.That(ink.Extend(new PointF(101, 101), false).Right, Is.EqualTo(right + 1), "1 across and 1 down is far enough");
+        Assert.That(ink.Extend(new PointF(110, 101), false).Right, Is.EqualTo(right + 10));
+    }
+
+    [Test]
+    public void Older_strokes_go_on_fading_while_a_new_one_is_drawn()
+    {
+        TestSetup.Reset().FadeSeconds = 3;
+        var ink = Stroke(1000, (10, 10), (50, 50));
+        ink.Begin(new PointF(100, 100), 4);
+        Assert.That(ink.IsFading, Is.True);
+        Assert.That(ink.Tick(1000 + 3300).IsEmpty, Is.False);
+    }
+
+    [Test]
+    public void A_pen_that_differs_only_in_colour_or_width_still_repaints()
+    {
+        var ink = new Ink { Color = Color.Blue };
+        ink.Begin(new PointF(100, 100), 4);
+        Assert.That(ink.SetPen(new InkPen(Color.Blue, 4, Arrow: false)).IsEmpty, Is.True, "the same pen");
+        Assert.That(ink.SetPen(new InkPen(Color.Red, 4, Arrow: false)).IsEmpty, Is.False, "colour");
+        Assert.That(ink.SetPen(new InkPen(Color.Red, 8, Arrow: false)).IsEmpty, Is.False, "width");
+    }
 }

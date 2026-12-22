@@ -174,4 +174,26 @@ public class PointerControllerTests
         Assert.That(_p.Held, Is.False);
         Assert.That(_p.GripX, Is.Null);
     }
+
+    [Test]
+    public void The_hand_springs_back_over_several_frames_not_at_once()
+    {
+        Send(InputKind.Down, 100, 100);
+        Send(InputKind.Up, 100, 100);
+        _p.Settle(500, 1920, Frame);
+        Assert.That(_p.Press, Is.InRange(0.7, 0.95), "after one frame");
+        double before = _p.Press;
+        _p.Settle(500, 1920, Frame);
+        Assert.That(_p.Press, Is.InRange(0.5, before - 0.01), "after two");
+        Assert.That(SettleFully(), Is.InRange(15, 60), "and settles within half a second");
+    }
+
+    [Test]
+    public void The_hand_stays_pressed_for_as_long_as_a_real_click_is_held()
+    {
+        Send(InputKind.InteractDown, 100, 100);
+        for (int i = 0; i < 100; i++) _p.Settle(500, 1920, Frame);
+        Assert.That(_p.Held, Is.True);
+        Assert.That(_p.Press, Is.EqualTo(1));
+    }
 }

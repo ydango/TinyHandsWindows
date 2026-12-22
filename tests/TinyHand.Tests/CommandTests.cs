@@ -83,4 +83,11 @@ public class CommandTests
         Assert.That(Command.Parse("style/robot").ToString(), Is.EqualTo("Style/robot"));
         Assert.That(Command.Parse("on").ToString(), Is.EqualTo("On"));
     }
+
+    [Test]
+    public void Debug_commands_are_recognised()
+    {
+        Assert.That(Command.Parse("debug-hang-render").Verb, Is.EqualTo(CommandVerb.DebugHangRender));
+        Assert.That(Command.Parse("debug-hang-ui").Verb, Is.EqualTo(CommandVerb.DebugHangUi));
+    }
 }

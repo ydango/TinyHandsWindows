@@ -6,7 +6,7 @@ namespace TinyHand;
 
 /// Draws a frame into a surface: clears the changed area, then draws the ink and the pointer
 /// (a hand on a stick, or the laser dot) on top. Used only on the render thread.
-internal sealed class PointerPainter
+internal sealed class PointerPainter : IDisposable
 {
     // TileFlipXY stops GDI+ smearing the picture's edge pixels when it draws part of a scaled image.
     private readonly ImageAttributes _attrs = new();
@@ -16,6 +16,12 @@ internal sealed class PointerPainter
     private float _bambooWidth;
 
     public PointerPainter() => _attrs.SetWrapMode(WrapMode.TileFlipXY);
+
+    public void Dispose()
+    {
+        _attrs.Dispose();
+        _bamboo?.Dispose();
+    }
 
     /// Redraws the `dirty` part of a surface and shows it.
     public void Render(Surface surface, RectangleF dirty, Pose? pose, HandAsset? hand)

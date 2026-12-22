@@ -8,8 +8,6 @@ internal static class StateFile
 {
     public static string FilePath => Path.Combine(Settings.Directory, "state.json");
 
-    private static readonly JsonSerializerOptions s_options = new() { WriteIndented = true };
-
     public static void Write(bool on, PointerStyle style, bool sound, bool clickThrough)
     {
         try
@@ -30,7 +28,7 @@ internal static class StateFile
                 }),
             };
             Directory.CreateDirectory(Settings.Directory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(state, s_options));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(state, Settings.Json));
         }
         catch (Exception e)
         {

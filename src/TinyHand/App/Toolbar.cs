@@ -133,7 +133,7 @@ internal sealed class Toolbar : Form
     /// The text left of the buttons: a passing hint, or a reminder that click-through is on.
     private string? HintText => _hint ?? (_clickThrough ? "Click-through" : null);
 
-    private IReadOnlyList<PointerStyle> ShownStyles()
+    private List<PointerStyle> ShownStyles()
     {
         var list = PointerStyles.Pinned.ToList();
         if (_selected != null && !list.Any(s => s.Id == _selected.Id))

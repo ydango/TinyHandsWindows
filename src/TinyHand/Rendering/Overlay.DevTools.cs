@@ -11,7 +11,7 @@ internal sealed partial class Overlay
     /// and returns the picture (premultiplied ARGB, transparent where nothing is drawn).
     internal static Bitmap RenderFrame(PointerStyle style, int w, int h, PointF cursor, double press = 0, Action<Ink>? ink = null)
     {
-        var o = Offscreen(style);
+        using var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
         if (ink != null)
         {
@@ -19,15 +19,13 @@ internal sealed partial class Overlay
             surface.Ink.Draw(surface.G, new RectangleF(0, 0, w, h));
         }
         o.DrawAt(surface, cursor, press);
-        o._asset?.Dispose();
         return (Bitmap)surface.Bitmap.Clone();
     }
 
     /// The style actually in use after asking for one (a hand that fails to load falls back to the laser).
     internal static string EffectiveStyle(PointerStyle style)
     {
-        var o = Offscreen(style);
-        o._asset?.Dispose();
+        using var o = Offscreen(style);
         return o._style.Id;
     }
 
@@ -66,7 +64,7 @@ internal sealed partial class Overlay
             return log;
         }
         Settings.Current.FadeSeconds = 0; // keep strokes (not saved)
-        var o = new Overlay(new SynchronizationContext());
+        using var o = new Overlay(new SynchronizationContext());
         o._monitors.RegisterWindowClass();
         o.DoSetStyle(PointerStyles.Saved);
         o._active = true;
@@ -118,7 +116,6 @@ internal sealed partial class Overlay
         o.DropStaleSurfaces();
         log.Add($"display change with same monitors: {State()}");
         o._monitors.DropAll();
-        o._asset?.Dispose();
         return log;
     }
 
@@ -126,7 +123,7 @@ internal sealed partial class Overlay
     /// Draws poses for a few cursor positions, plus an arrow stroke, into a PNG.
     public static void RenderTest(string path, PointerStyle style, int w, int h)
     {
-        var o = Offscreen(style);
+        using var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
         var g = surface.G;
         var cursors = new[] { new PointF(w * 0.15f, h * 0.2f), new PointF(w * 0.5f, h * 0.45f), new PointF(w * 0.85f, h * 0.7f) };
@@ -155,13 +152,12 @@ internal sealed partial class Overlay
             og.DrawImage(surface.Bitmap, 0, 0);
         }
         output.Save(path, ImageFormat.Png);
-        o._asset?.Dispose();
     }
 
     /// Times the per-frame work (pose + draw) for a cursor sweeping across a w×h screen.
     public static string Bench(PointerStyle style, int w, int h, int frames)
     {
-        var o = Offscreen(style);
+        using var o = Offscreen(style);
         using var surface = Surface.Offscreen(w, h);
         o.UseAsMainMonitor(surface.Size);
         double grip = w / 2.0;
@@ -179,7 +175,6 @@ internal sealed partial class Overlay
             o._painter.Render(surface, dirty, pose, o._asset);
             times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
         }
-        o._asset?.Dispose();
         times.Sort();
         var steady = times.Take(times.Count - 1).ToList(); // drop the first-frame image scaling outlier
         return FormattableString.Invariant(

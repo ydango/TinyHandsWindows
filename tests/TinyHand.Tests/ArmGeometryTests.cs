@@ -172,4 +172,92 @@ public class ArmGeometryTests
         Assert.That(ArmGeometry.InkWidth(Base(3840, 2160)), Is.GreaterThan(ArmGeometry.InkWidth(Base(1920, 1080))));
         Assert.That(ArmGeometry.InkWidth(Base(1440, 2560)), Is.EqualTo(ArmGeometry.InkWidth(Base(2560, 1440))));
     }
+
+    // A stick thicker than the bamboo cane, and a fingertip well to the side of it.
+    private static readonly HandShape Lopsided = Shape with { TipX = 0.12, StickMinX = 0.2, StickMaxX = 0.8 };
+
+    private static IEnumerable<object[]> Poses() =>
+        from lopsided in new[] { false, true }
+        from shadow in new[] { true, false }
+        from cursor in new[] { new PointF(100, 100), new PointF(960, 540), new PointF(1880, 60), new PointF(1900, 1000), new PointF(20, 1060) }
+        from size in new[] { 0.09, 0.24 }
+        select new object[] { lopsided, cursor.X, cursor.Y, size, shadow };
+
+    /// Too small a box leaves trails on the screen; too big a one makes every frame slow.
+    [TestCaseSource(nameof(Poses))]
+    public void The_redraw_box_fits_the_hand_the_stick_and_the_shadow_closely(bool lopsided, float x, float y, double size, bool shadow)
+    {
+        var shape = lopsided ? Lopsided : Shape;
+        var cursor = new PointF(x, y);
+        float grip = (float)ArmGeometry.GripTargetX(cursor.X, 1920);
+        var p = ArmGeometry.Hand(shape, cursor, grip, 1080, Base(1920, 1080), size, 0, shadow);
+
+        // The corners of what is drawn, in the arm's own frame: grip at the origin, stick pointing up.
+        double Side(double column) => (column - shape.StickX) * p.PictureWidth;
+        double cane = Tuning.BambooWidth / 2 * p.HandHeight;
+        double left = Math.Min(Side(shape.StickMinX), -cane), right = Math.Max(Side(shape.StickMaxX), cane);
+        double wrist = -p.StickLength, top = wrist - p.HandHeight;
+        var corners = new[]
+        {
+            (Side(shape.HandMinX), top), (Side(shape.HandMaxX), top), (Side(shape.HandMinX), wrist), (Side(shape.HandMaxX), wrist),
+            (left, wrist), (right, wrist), (left, 0), (right, 0),
+        };
+        double turn = p.Degrees * Math.PI / 180;
+        var onScreen = corners.SelectMany(c =>
+        {
+            double atX = p.GripX + c.Item1 * Math.Cos(turn) - c.Item2 * Math.Sin(turn);
+            double atY = p.GripY + c.Item1 * Math.Sin(turn) + c.Item2 * Math.Cos(turn);
+            return new[] { (X: atX, Y: atY), (X: atX + p.ShadowX, Y: atY + p.ShadowY) };
+        }).ToArray();
+
+        double margin = Math.Max(8, p.HandHeight / 25); // for soft edges and the shadow's blur
+        var spare = Is.InRange(margin - 0.1, margin * 1.5);
+        Assert.Multiple(() =>
+        {
+            Assert.That(onScreen.Min(c => c.X) - p.Box.Left, spare, "left");
+            Assert.That(onScreen.Min(c => c.Y) - p.Box.Top, spare, "top");
+            Assert.That(p.Box.Right - onScreen.Max(c => c.X), spare, "right");
+            Assert.That(p.Box.Bottom - onScreen.Max(c => c.Y), spare, "bottom");
+        });
+    }
+
+    [Test]
+    public void A_fingertip_far_to_the_side_still_lands_on_the_cursor()
+    {
+        var cursor = new PointF(700, 900); // close to the grip, where being off to the side matters most
+        var tip = Fingertip(Lopsided, ArmGeometry.Hand(Lopsided, cursor, 1000, 1080, Base(1920, 1080), 0.24, 0, true));
+        Assert.That(tip.X, Is.EqualTo(cursor.X).Within(0.1f));
+        Assert.That(tip.Y, Is.EqualTo(cursor.Y).Within(0.1f));
+    }
+
+    [Test]
+    public void The_grip_and_the_shadow_scale_with_the_screen()
+    {
+        var pose = ArmGeometry.Hand(Shape, new PointF(700, 400), 1200, 1080, 1000, 0.13, 0, true);
+        Assert.Multiple(() =>
+        {
+            Assert.That(pose.GripY - 1080, Is.EqualTo(1000 * Tuning.GripBelowEdge).Within(0.01));
+            Assert.That(pose.ShadowY, Is.EqualTo(1000 * Tuning.ShadowLift).Within(0.01));
+            Assert.That(pose.ShadowX, Is.EqualTo(1000 * Tuning.ShadowLift * Tuning.ShadowSideways).Within(0.01));
+        });
+    }
+
+    [Test]
+    public void The_laser_dot_follows_the_pointer_size_and_its_glow_fits_the_redraw_box()
+    {
+        var c = new PointF(300, 200);
+        var normal = ArmGeometry.Laser(c, 2160, Tuning.DefaultPointerSize, 0);
+        var big = ArmGeometry.Laser(c, 2160, Tuning.DefaultPointerSize * 2, 0);
+        Assert.That(normal.Radius, Is.EqualTo(2160 * Tuning.LaserRadius).Within(0.01));
+        Assert.That(big.Radius, Is.EqualTo(normal.Radius * 2).Within(0.01));
+        Assert.That(normal.Box.Width / 2, Is.InRange(normal.Radius * Tuning.LaserGlow + 1, normal.Radius * Tuning.LaserGlow + 4));
+        Assert.That(ArmGeometry.Laser(new PointF(301, 200), 2160, Tuning.DefaultPointerSize, 0).Key, Is.Not.EqualTo(normal.Key), "a move is redrawn");
+    }
+
+    [Test]
+    public void The_highlighter_is_broad_on_every_screen()
+    {
+        Assert.That(ArmGeometry.HighlighterWidth(600), Is.EqualTo(Tuning.HighlighterMinWidth));
+        Assert.That(ArmGeometry.HighlighterWidth(2160), Is.EqualTo(2160 * Tuning.HighlighterWidth));
+    }
 }

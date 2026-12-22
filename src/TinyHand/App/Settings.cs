@@ -23,7 +23,7 @@ internal sealed class Settings
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
     public double FadeSeconds { get; set; } = DefaultFadeSeconds;
     public bool HandSound { get; set; } = true;
-    public bool LaserSound { get; set; } = false;
+    public bool LaserSound { get; set; }
 
     /// Hands and the laser dot each remember whether they make the tap sound.
     public bool SoundFor(PointerStyle style) => style.IsLaser ? LaserSound : HandSound;
@@ -81,12 +81,15 @@ internal sealed class Settings
         Changed?.Invoke();
     }
 
+    /// How TinyHand writes its JSON files: indented, so people can read them.
+    internal static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
     public static void Save()
     {
         try
         {
             System.IO.Directory.CreateDirectory(Directory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, Json));
         }
         catch (Exception e)
         {

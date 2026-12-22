@@ -126,4 +126,34 @@ public class ClickRouterTests
         Assert.That(_r.Move(5, 5), Is.Null, "no drag after reset");
         Assert.That(Up(Left), Is.False);
     }
+
+    [Test]
+    public void Reset_forgets_a_real_click_in_progress()
+    {
+        Down(Left, interact: true);
+        _r.Reset();
+        Up(Left);
+        Assert.That(_last, Is.Null);
+    }
+
+    [Test]
+    public void A_real_click_is_reported_once()
+    {
+        Down(Left, interact: true);
+        Up(Left);
+        Up(Left);
+        Assert.That(_last, Is.Null, "a second release belongs to no press");
+    }
+
+    [TestCase(Left, true)]
+    [TestCase(Right, false)]
+    public void Clicks_that_go_through_say_which_button_and_where(int button, bool left)
+    {
+        Down(button, interact: true);
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.InteractDown, 10, 20, left)));
+        Up(button);
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.InteractUp, 30, 40, left)));
+        Down(button, overUi: true);
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.PassThroughDown, 10, 20, left)));
+    }
 }

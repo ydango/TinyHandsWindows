@@ -1,4 +1,6 @@
 #if DEVTOOLS
+using System.Globalization;
+
 namespace TinyHand;
 
 /// Self-checks for developers, in Debug builds (or with -p:DevTools=true) only. They write files
@@ -21,7 +23,7 @@ internal static class DevTools
             case "--render-test" when args.Length >= 3:
                 // --render-test <style id> <out.png> [width height]
                 var style = PointerStyles.Find(args[1]) ?? PointerStyles.All[0];
-                int w = args.Length >= 5 ? int.Parse(args[3]) : 1920, h = args.Length >= 5 ? int.Parse(args[4]) : 1080;
+                int w = args.Length >= 5 ? int.Parse(args[3], CultureInfo.InvariantCulture) : 1920, h = args.Length >= 5 ? int.Parse(args[4], CultureInfo.InvariantCulture) : 1080;
                 Overlay.RenderTest(args[2], style, w, h);
                 break;
             case "--toolbar-test" when args.Length >= 2:

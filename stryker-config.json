@@ -1,0 +1,18 @@
+{
+  "stryker-config": {
+    "solution": "TinyHand.slnx",
+    "project": "TinyHand.csproj",
+    "mutate": [
+      "**/Pointer/*.cs",
+      "!**/Pointer/Bamboo.cs",
+      "**/Input/ClickRouter.cs",
+      "**/Input/ShiftTapDetector.cs",
+      "**/App/Command.cs",
+      "**/App/SingleInstance.cs",
+      "**/App/StateFile.cs"
+    ],
+    "ignore-methods": [ "Log.Write" ],
+    "reporters": [ "html", "json", "markdown", "cleartext" ],
+    "thresholds": { "high": 85, "low": 75, "break": 70 }
+  }
+}

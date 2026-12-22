@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -31,6 +32,8 @@ internal interface IFrameSource
 /// The loop draws one frame per display refresh while something moves (paced by DwmFlush),
 /// and sleeps until it is woken (by posted work, input, or the idle tick) when nothing does.
 /// Each time round it records a heartbeat, which the watchdog reads to spot a stuck thread.
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
+    Justification = "_wake is kept until the process ends: the input hook can still signal it while TinyHand shuts down.")]
 internal sealed class RenderThread
 {
     private readonly IFrameSource _source;
@@ -81,7 +84,7 @@ internal sealed class RenderThread
 
     private unsafe void Run(ManualResetEventSlim ready)
     {
-        PInvoke.timeBeginPeriod(1); // 1 ms timer resolution, so frame pacing sleeps are accurate
+        _ = PInvoke.timeBeginPeriod(1); // 1 ms timer resolution, so frame pacing sleeps are accurate
         _source.Started();
         ready.Set();
         var wakeHandle = (HANDLE)_wake.SafeWaitHandle.DangerousGetHandle();
@@ -120,7 +123,7 @@ internal sealed class RenderThread
             }
         }
         _source.Stopping();
-        PInvoke.timeEndPeriod(1);
+        _ = PInvoke.timeEndPeriod(1);
     }
 
     private static void PumpMessages()

@@ -38,3 +38,7 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_symbols.private_fields.required_modifiers =
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 dotnet_naming_style.underscore_camel.required_prefix = _
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none # test names are sentences, with underscores for spaces
+dotnet_diagnostic.CA1861.severity = none # arrays written inside a test are easier to read

@@ -14,7 +14,7 @@ namespace TinyHand;
 /// </list>
 /// Public methods are safe to call from any thread: they post work to the render thread.
 /// Everything marked "render thread" below must only be touched there.
-internal sealed partial class Overlay : IFrameSource
+internal sealed partial class Overlay : IFrameSource, IDisposable
 {
     private readonly SynchronizationContext _ui;
     private readonly RenderThread _thread;
@@ -162,7 +162,18 @@ internal sealed partial class Overlay : IFrameSource
 
     bool IFrameSource.Frame() => Frame();
 
-    void IFrameSource.Stopping() => DoDeactivate();
+    void IFrameSource.Stopping()
+    {
+        DoDeactivate();
+        Dispose();
+    }
+
+    /// Releases the pictures. The render thread does this as it ends; to stop the overlay, call <see cref="Shutdown"/>.
+    public void Dispose()
+    {
+        _painter.Dispose();
+        _asset?.Dispose();
+    }
 
     private void DoActivate()
     {
