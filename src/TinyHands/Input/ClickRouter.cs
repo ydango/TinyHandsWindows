@@ -6,7 +6,7 @@ namespace TinyHands;
 /// a release without its press (or the other way round).
 internal sealed class ClickRouter
 {
-    public const int Buttons = 5; // left, right, middle, X1, X2
+    private const int Buttons = 5; // left, right, middle, X1, X2
 
     private readonly bool[] _swallowed = new bool[Buttons];
     private readonly bool[] _interact = new bool[Buttons];

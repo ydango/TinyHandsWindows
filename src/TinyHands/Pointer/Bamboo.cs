@@ -16,7 +16,7 @@ internal static class Bamboo
     private static readonly Color Light = Color.FromArgb(250, 232, 176);
 
     /// The bitmap's width for a cane `width` pixels wide: room for the joints and soft edges.
-    public static int PictureWidth(float width) => (int)Math.Ceiling(width * (1 + JointBulge)) + 4;
+    private static int PictureWidth(float width) => (int)Math.Ceiling(width * (1 + JointBulge)) + 4;
 
     /// A cane hanging down from the top edge. The same width always gives the same cane, so a
     /// longer one only adds to the bottom.

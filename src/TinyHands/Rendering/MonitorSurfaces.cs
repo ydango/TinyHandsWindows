@@ -17,7 +17,7 @@ namespace TinyHands;
 internal sealed class Surface : IDisposable
 {
     public const string WindowClass = "TinyHandsOverlay";
-    private static bool s_presentFailed;
+    private static bool _presentFailed;
 
     public Rectangle Rect { get; private init; }
     public HWND Hwnd { get; private set; }
@@ -101,9 +101,9 @@ internal sealed class Surface : IDisposable
             dwFlags = UPDATE_LAYERED_WINDOW_FLAGS.ULW_ALPHA,
             prcDirty = &rc,
         };
-        if (!PInvoke.UpdateLayeredWindowIndirect(Hwnd, &info) && !s_presentFailed)
+        if (!PInvoke.UpdateLayeredWindowIndirect(Hwnd, &info) && !_presentFailed)
         {
-            s_presentFailed = true; // log once, not every frame
+            _presentFailed = true; // log once, not every frame
             Log.Write($"UpdateLayeredWindowIndirect failed: {Marshal.GetLastWin32Error()}");
         }
     }
@@ -162,7 +162,7 @@ internal sealed class MonitorSurfaces
 
     /// Makes the surface for `monitor` current, creating and showing its window if needed. The
     /// old current surface is dropped if it has no ink left.
-    public Surface SwitchTo(Rectangle monitor)
+    public void SwitchTo(Rectangle monitor)
     {
         if (Current is { } old && old.Ink.Count == 0)
         {
@@ -182,7 +182,6 @@ internal sealed class MonitorSurfaces
             next.Shown = true;
         }
         BringToTop(next);
-        return next;
     }
 
     /// Lets go of a surface that is not current (its ink has faded or been cleared).

@@ -106,7 +106,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     public void Toggle() => _overlay.Toggle();
     public void ClearDrawing() => _overlay.Clear();
 
-    public void ExitPointer()
+    private void ExitPointer()
     {
         _overlay.Clear();
         _overlay.Deactivate();
@@ -124,7 +124,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         Settings.Update(s => s.SetSoundFor(style, on));
     }
 
-    public static void TogglePen() => SetHighlighter(!Settings.Current.Highlighter);
+    private static void TogglePen() => SetHighlighter(!Settings.Current.Highlighter);
 
     public static void SetHighlighter(bool on) => Settings.Update(s => s.Highlighter = on);
 

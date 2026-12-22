@@ -89,7 +89,7 @@ internal static class Tuning
 
     /// A press has to move this far (|dx| + |dy|, in pixels) before it starts drawing, so a tap
     /// with a slightly shaky hand stays a tap.
-    public const float TapSlop = 5;
+    private const float TapSlop = 5;
 
     public static bool IsWithinTapSlop(PointF down, PointF now) =>
         Math.Abs(now.X - down.X) + Math.Abs(now.Y - down.Y) < TapSlop;

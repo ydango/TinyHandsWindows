@@ -16,7 +16,7 @@ internal static class Log
         {
             lock (Gate)
             {
-                System.IO.Directory.CreateDirectory(Settings.Directory);
+                Directory.CreateDirectory(Settings.Directory);
                 var info = new FileInfo(FilePath);
                 if (info.Exists && info.Length > 512 * 1024)
                 {

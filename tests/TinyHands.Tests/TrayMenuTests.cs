@@ -1,5 +1,3 @@
-using System.Windows.Forms;
-
 namespace TinyHands.Tests;
 
 /// Fills the menu without showing it, and clicks its items. A path such as "Pointer/Reload pointers" names an item in a submenu.

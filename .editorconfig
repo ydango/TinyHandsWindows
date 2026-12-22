@@ -19,6 +19,9 @@ trim_trailing_whitespace = false
 [*.cs]
 # Layout
 csharp_style_namespace_declarations = file_scoped:warning
+# One namespace for the whole app: the folders are only there to find things.
+dotnet_style_namespace_match_folder = false
+resharper_check_namespace_highlighting = none
 csharp_new_line_before_open_brace = all
 csharp_prefer_braces = when_multiline:suggestion
 dotnet_sort_system_directives_first = true
@@ -29,7 +32,20 @@ csharp_style_expression_bodied_properties = true:suggestion
 csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
 dotnet_style_prefer_collection_expression = false:none
 
-# Naming: _camelCase private fields, PascalCase for everything public
+# Naming: PascalCase for constants and static readonly fields, _camelCase for other private fields
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_rule.constants_pascal.severity = suggestion
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.applicable_accessibilities = private
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_rule.static_readonly_pascal.symbols = static_readonly
+dotnet_naming_rule.static_readonly_pascal.style = pascal
+dotnet_naming_rule.static_readonly_pascal.severity = suggestion
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.applicable_accessibilities = private
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+dotnet_naming_style.pascal.capitalization = pascal_case
 dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel
 dotnet_naming_rule.private_fields_underscore.severity = suggestion
@@ -38,6 +54,8 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_symbols.private_fields.required_modifiers =
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 dotnet_naming_style.underscore_camel.required_prefix = _
+# ReSharper would hold constants to the last rule above as well, so it leaves naming to these.
+resharper_inconsistent_naming_highlighting = none
 
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none # test names are sentences, with underscores for spaces

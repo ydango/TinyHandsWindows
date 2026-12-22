@@ -1,4 +1,3 @@
-using System.Windows.Forms;
 using static TinyHands.Tests.Desktop;
 
 namespace TinyHands.Tests;

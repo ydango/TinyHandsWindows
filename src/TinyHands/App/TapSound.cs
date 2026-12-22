@@ -12,7 +12,7 @@ internal static class TapSound
     /// The one that always works: synthesized when the sound files weren't fetched.
     public const string DefaultId = "thock";
 
-    public static readonly (string id, string title)[] Choices =
+    private static readonly (string id, string title)[] Choices =
     {
         ("thock", "Thock"), ("click", "Click"), ("tock", "Tock"), ("clack", "Clack"),
         ("typewriter", "Typewriter"), ("snap", "Snap"), ("wood", "Wood block"), ("pop", "Pop"),

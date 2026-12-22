@@ -85,9 +85,9 @@ internal static class PointerStyles
         }
         try
         {
-            if (System.IO.Directory.Exists(CustomDirectory))
+            if (Directory.Exists(CustomDirectory))
             {
-                foreach (var file in System.IO.Directory.GetFiles(CustomDirectory, "*.png").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                foreach (var file in Directory.GetFiles(CustomDirectory, "*.png").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
                 {
                     var name = Path.GetFileNameWithoutExtension(file);
                     list.Add(new PointerStyle("custom-" + name.ToLowerInvariant(), name, Purple, StyleKind.Custom, file));

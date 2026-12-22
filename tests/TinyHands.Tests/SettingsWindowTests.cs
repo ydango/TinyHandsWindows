@@ -1,5 +1,3 @@
-using System.Windows.Forms;
-
 namespace TinyHands.Tests;
 
 /// Builds the window without showing it, and uses its controls.

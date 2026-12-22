@@ -159,7 +159,7 @@ public class HandAssetTests : TempFolderTests
     [Test]
     public void The_stick_is_followed_into_the_cuff_even_where_it_darkens()
     {
-        var picture = new Bitmap(200, 1000, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        var picture = new Bitmap(200, 1000, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(picture))
         {
             g.FillRectangle(Brushes.DodgerBlue, 80, 10, 40, 100);  // finger

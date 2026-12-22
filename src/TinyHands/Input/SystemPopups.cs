@@ -18,13 +18,13 @@ internal static unsafe class SystemPopups
     private const uint UiAccessBand = 2; // accessibility tools, which may cover the screen with a see-through window
     private const int MaxWindows = 5000; // the window list can change while we walk it; never loop forever
 
-    private static bool s_bandsUnavailable;
+    private static bool _bandsUnavailable;
 
     /// The screen rectangles of the pop-ups open right now. Usually none.
     public static List<Rectangle> Find()
     {
         var found = new List<Rectangle>();
-        if (s_bandsUnavailable)
+        if (_bandsUnavailable)
         {
             return found;
         }
@@ -51,7 +51,7 @@ internal static unsafe class SystemPopups
         }
         catch (EntryPointNotFoundException)
         {
-            s_bandsUnavailable = true;
+            _bandsUnavailable = true;
             Log.Write("this Windows version doesn't report window bands; clicks won't reach Search or Start while the pointer is on");
         }
         return found;

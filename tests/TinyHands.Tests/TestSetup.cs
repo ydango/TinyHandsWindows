@@ -15,7 +15,7 @@ public class TestSetup
         Settings.Directory = _folder;
         Log.Enabled = false;
         TapSound.Muted = true;
-        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.PerMonitorV2); // as the app does, before any window opens
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); // as the app does, before any window opens
         Settings.Current = new Settings();
     }
 
@@ -44,7 +44,7 @@ public class TestSetup
     {
         if (Environment.GetEnvironmentVariable("TINYHANDS_DESKTOP_TESTS") != "1")
             Assert.Ignore("shows windows on screen; set TINYHANDS_DESKTOP_TESTS=1 to run");
-        if (System.Windows.Forms.Screen.AllScreens.Length < 2)
+        if (Screen.AllScreens.Length < 2)
             Assert.Ignore("needs two or more monitors");
     }
 }
