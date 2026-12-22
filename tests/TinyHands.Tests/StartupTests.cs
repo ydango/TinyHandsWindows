@@ -8,6 +8,7 @@ namespace TinyHands.Tests;
 
 /// Starts and quits the whole app, with the pointer off, so nothing is hooked and only the tray icon shows.
 /// It gets names, a folder and a registry key of its own, so a copy of TinyHands that is running never notices.
+/// Never send a command that turns the pointer on, as "on" and "style" do: that hides the real cursor.
 public class StartupTests : AppFolderTests
 {
     private string _name = null!;
@@ -15,6 +16,7 @@ public class StartupTests : AppFolderTests
     private OwnRegistryKey _registry = null!;
     private Action _realReload = null!;
     private int _cursorRepairs;
+    private bool _arrowWasVisible;
     private Thread? _app;
     private Exception? _failure;
 
@@ -26,6 +28,7 @@ public class StartupTests : AppFolderTests
         _realReload = CursorHider.Reload;
         CursorHider.Reload = () => Interlocked.Increment(ref _cursorRepairs);
         _cursorRepairs = 0;
+        _arrowWasVisible = ArrowIsVisible();
         _app = null;
         _failure = null;
         Settings.Update(s => s.HintShown = true); // no welcome message
@@ -43,6 +46,11 @@ public class StartupTests : AppFolderTests
         {
             CursorHider.Reload = _realReload;
             _registry.Dispose();
+        }
+        if (_arrowWasVisible && !ArrowIsVisible())
+        {
+            CursorHider.Restore();
+            Assert.Fail("The test turned the pointer on, which hid the real cursor.");
         }
     }
 
@@ -126,10 +134,10 @@ public class StartupTests : AppFolderTests
     public void Carries_out_commands_from_later_launches()
     {
         Start();
-        Assert.That(Send("tinyhands://style/laser"), Is.True);
-        Eventually(() => State<string>("style") == PointerStyles.LaserId, "the first command was carried out");
-        Assert.That(Send("pen/highlighter"), Is.True);
-        Eventually(() => State<string>("pen") == "highlighter", "and the next");
+        Assert.That(Send("tinyhands://pen/highlighter"), Is.True);
+        Eventually(() => State<string>("pen") == "highlighter", "the first command was carried out");
+        Assert.That(Send("pen/line"), Is.True);
+        Eventually(() => State<string>("pen") == "line", "and the next");
     }
 
     [Test]

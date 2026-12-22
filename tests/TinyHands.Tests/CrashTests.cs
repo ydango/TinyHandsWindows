@@ -33,6 +33,8 @@ namespace TinyHands.Tests
             using var registry = new OwnRegistryKey();
             var signalName = $"TinyHandsTest-{Guid.NewGuid():N}";
             using var signal = new EventWaitHandle(false, EventResetMode.ManualReset, signalName);
+            CursorHider.Restore();
+            Assert.That(ArrowIsVisible(), Is.True, "the cursor is there to begin with");
             var mouseBefore = Cursor.Position;
             var screen = Screen.PrimaryScreen!.Bounds;
             Cursor.Position = new Point(screen.X + screen.Width / 2, screen.Y + screen.Height / 2); // away from the taskbar and toolbar
