@@ -10,7 +10,7 @@
     that Partner Center shows under Product identity.
 #>
 param(
-    [string]$Version = '1.2.1',
+    [string]$Version = '1.2.2',
     [string]$IdentityName = 'TinyHands.Test',
     [string]$Publisher = 'CN=TinyHands Test',
     [string]$PublisherDisplayName = 'TinyHands Test',
