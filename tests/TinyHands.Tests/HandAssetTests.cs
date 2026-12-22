@@ -65,6 +65,22 @@ public class HandAssetTests : TempFolderTests
         Assert.That(a.Shape.StickMaxX, Is.InRange(a.Shape.StickX, 1));
     }
 
+    /// They are holes in the original picture, and looked black over a dark window. The script that fetches it fills them.
+    [Test]
+    public void The_plush_hand_has_no_holes_for_stitches()
+    {
+        if (PointerStyles.Find("plush") is not { ImagePath: not null } plush)
+        {
+            Assert.Ignore("hand pictures not fetched; run scripts/fetch-assets.ps1");
+            return;
+        }
+        using var a = HandAsset.Load(plush);
+        foreach (var stitch in new Point[] { new(312, 532), new(395, 640), new(366, 616), new(716, 617) })
+        {
+            Assert.That(a!.Image.GetPixel(stitch.X, stitch.Y).A, Is.EqualTo(255), $"{stitch}");
+        }
+    }
+
     [Test]
     public void Every_shipped_hand_picture_measures_as_a_hand()
     {
