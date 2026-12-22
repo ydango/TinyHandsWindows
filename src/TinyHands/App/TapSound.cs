@@ -29,8 +29,19 @@ internal static class TapSound
 
     private static string PathFor(string id) => Path.Combine(PointerStyles.AssetsDirectory, "sounds", $"tap_{id}.wav");
 
+    /// Only the tests change it, so that they run silently.
+    internal static bool Muted { get; set; }
+
+    /// Switches to a sound, and plays it so the user hears what they chose.
+    public static void Choose(string id)
+    {
+        Settings.Update(s => s.TapSound = id);
+        Play();
+    }
+
     public static void Play()
     {
+        if (Muted) return;
         lock (Gate)
         {
             var choice = Settings.Current.TapSound;

@@ -9,7 +9,7 @@ namespace TinyHands;
 /// The app itself, on the UI thread. Connects the parts: the tray icon and menu, global hotkeys,
 /// the toolbar, the overlay that draws the pointer, and commands from tinyhands:// links or the
 /// command line. It holds no logic of its own beyond that wiring.
-internal sealed class TrayApp : ApplicationContext
+internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
 {
     private const string Instructions = "Click the tray icon or press Ctrl+Alt+H to turn the pointer on.";
     private const int HotToggle = 1, HotClear = 2, HotEsc = 3;

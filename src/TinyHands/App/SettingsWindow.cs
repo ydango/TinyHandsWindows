@@ -43,11 +43,7 @@ internal sealed class SettingsWindow : Form
         AddChoice("Drawings fade after", FadeTimes, () => Settings.Current.FadeSeconds, v => Settings.Update(s => s.FadeSeconds = v));
 
         AddHeading("Sound");
-        AddChoice("Tap sound", () => TapSound.Available.Select(s => (s.title, s.id)), () => Settings.Current.TapSound, id =>
-        {
-            Settings.Update(s => s.TapSound = id);
-            TapSound.Play(); // let them hear it
-        });
+        AddChoice("Tap sound", () => TapSound.Available.Select(s => (s.title, s.id)), () => Settings.Current.TapSound, TapSound.Choose);
         AddCheck("Play for hands", () => Settings.Current.HandSound, v => Settings.Update(s => s.HandSound = v));
         AddCheck("Play for the laser dot", () => Settings.Current.LaserSound, v => Settings.Update(s => s.LaserSound = v));
 

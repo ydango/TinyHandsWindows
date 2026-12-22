@@ -71,12 +71,7 @@ public class SettingsWindowTests : AppFolderTests
     [TestCase("Double-tap Shift to click through", nameof(Settings.DoubleShiftClickThrough))]
     public void Each_checkbox_changes_its_own_setting(string text, string setting)
     {
-        var switches = typeof(Settings).GetProperties().Where(p => p.PropertyType == typeof(bool) && p.GetMethod!.IsStatic == false).ToList();
-        var before = switches.ToDictionary(p => p.Name, p => (bool)p.GetValue(Settings.Current)!);
-
-        Check(text).Checked = !Check(text).Checked;
-
-        var changed = switches.Where(p => (bool)p.GetValue(Settings.Current)! != before[p.Name]).Select(p => p.Name);
+        var changed = TestSetup.SwitchesChangedBy(() => Check(text).Checked = !Check(text).Checked);
         Assert.That(changed, Is.EqualTo(new[] { setting }));
     }
 

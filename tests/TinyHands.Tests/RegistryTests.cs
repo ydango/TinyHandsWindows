@@ -6,26 +6,18 @@ namespace TinyHands.Tests;
 public class RegistryTests
 {
     private const string Exe = @"C:\Some folder\TinyHands.exe";
-    private const string Root = @"Software\TinyHands.Tests";
+    private OwnRunKey _own = null!;
     private string _key = null!;
-    private string _realRunKey = null!;
 
     [SetUp]
     public void UseOwnKey()
     {
-        _key = $@"{Root}\{Guid.NewGuid():N}";
-        _realRunKey = Settings.RunKey;
-        Settings.RunKey = _key;
+        _own = new OwnRunKey();
+        _key = _own.Path;
     }
 
     [TearDown]
-    public void RemoveOwnKey()
-    {
-        Settings.RunKey = _realRunKey;
-        Registry.CurrentUser.DeleteSubKeyTree(_key, throwOnMissingSubKey: false);
-        using var root = Registry.CurrentUser.OpenSubKey(Root);
-        if (root is { SubKeyCount: 0 }) Registry.CurrentUser.DeleteSubKey(Root);
-    }
+    public void RemoveOwnKey() => _own.Dispose();
 
     private object? Read(string subKey, string? name)
     {
@@ -36,7 +28,7 @@ public class RegistryTests
     [Test]
     public void The_real_key_is_the_one_windows_reads()
     {
-        Assert.That(_realRunKey, Is.EqualTo(@"Software\Microsoft\Windows\CurrentVersion\Run"));
+        Assert.That(_own.RealRunKey, Is.EqualTo(@"Software\Microsoft\Windows\CurrentVersion\Run"));
     }
 
     [Test]

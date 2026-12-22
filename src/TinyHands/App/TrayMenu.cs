@@ -2,12 +2,27 @@ using System.Diagnostics;
 
 namespace TinyHands;
 
+/// What the menu needs from the app. An interface, so that the tests can use the menu without starting the whole app.
+internal interface ITrayMenuHost
+{
+    bool IsOn { get; }
+    PointerStyle Style { get; }
+    bool SoundOn { get; }
+    void Toggle();
+    void ClearDrawing();
+    void Pick(PointerStyle style);
+    void SetSound(bool on);
+    void ReloadPointers();
+    void OpenSettings();
+    void Quit();
+}
+
 /// The tray icon's right-click menu. Rebuilt each time it opens, so it always shows current settings.
 internal static class TrayMenu
 {
     private static readonly (string Title, double Size)[] Sizes = { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) };
 
-    public static void Fill(ContextMenuStrip menu, TrayApp app)
+    public static void Fill(ContextMenuStrip menu, ITrayMenuHost app)
     {
         var settings = Settings.Current;
         var style = app.Style;
@@ -38,12 +53,7 @@ internal static class TrayMenu
         sound.DropDownItems.Add(new ToolStripSeparator());
         foreach (var (id, title) in TapSound.Available)
         {
-            sound.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) =>
-            {
-                Settings.Update(s => s.TapSound = id);
-                TapSound.Play(); // let them hear it
-            })
-            { Checked = settings.TapSound == id });
+            sound.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => TapSound.Choose(id)) { Checked = settings.TapSound == id });
         }
         menu.Items.Add(sound);
 

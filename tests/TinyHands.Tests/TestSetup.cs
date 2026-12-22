@@ -14,6 +14,7 @@ public class TestSetup
         _folder = Directory.CreateTempSubdirectory("tinyhands-tests-").FullName;
         Settings.Directory = _folder;
         Log.Enabled = false;
+        TapSound.Muted = true;
         System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.PerMonitorV2); // as the app does, before any window opens
         Settings.Current = new Settings();
     }
@@ -26,6 +27,15 @@ public class TestSetup
     {
         Settings.Current = new Settings();
         return Settings.Current;
+    }
+
+    /// The names of the on/off settings that something changes.
+    internal static string[] SwitchesChangedBy(Action change)
+    {
+        var switches = typeof(Settings).GetProperties().Where(p => p.PropertyType == typeof(bool) && !p.GetMethod!.IsStatic).ToList();
+        var before = switches.Select(p => (bool)p.GetValue(Settings.Current)!).ToList();
+        change();
+        return [.. switches.Where((p, i) => (bool)p.GetValue(Settings.Current)! != before[i]).Select(p => p.Name)];
     }
 
     /// For tests that show real windows on this PC's monitors. Opt-in, because they put a hand
