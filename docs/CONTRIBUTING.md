@@ -10,8 +10,8 @@ pieces fit together, read [ARCHITECTURE.md](https://github.com/ydango/TinyHandsW
 ```
 src/TinyHands/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Hotkeys,
-               Settings, SettingsWindow, Command, SingleInstance, UrlScheme, AppPackage, StateFile, TapSound, Watchdog,
-               Log, DevTools
+               Settings, SettingsWindow, About (version and GitHub links), Command, SingleInstance, UrlScheme,
+               AppPackage, StateFile, TapSound, Watchdog, Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
                SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
@@ -205,6 +205,9 @@ git push origin v1.0.0
 GitHub tests and builds that version, then puts the zip and the setup program in a **draft** on the Releases
 page (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. The version comes from the tag, so there
 is nothing to change in the code. It also records where the files were built, so anyone can check a download.
+
+Only the second of its two jobs may publish anything, and that one runs no code from this repository. All workflows name
+each GitHub action by its exact commit, which nobody can change later; Dependabot keeps them up to date.
 
 Test the files before you publish. After that, GitHub doesn't let anyone change the files or move the tag, so a fix needs
 a new version.

@@ -7,20 +7,21 @@ on:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
-  contents: write # to create the release
-  id-token: write # these two are to record where the files were built
-  attestations: write
+  contents: read
 
+# Two jobs, so that the tests, packages and scripts never run with permission to publish anything.
 jobs:
-  release:
+  build:
     runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # later steps never need the token
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
@@ -44,9 +45,35 @@ jobs:
       - name: Build the setup program
         run: ./scripts/build-setup.ps1 -Folder publish/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-setup.exe"
 
+      - name: Hand the files to the next job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            TinyHands-*.zip
+            TinyHands-*-setup.exe
+          if-no-files-found: error
+
+  # Runs nothing from this repository.
+  release:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write # to create the release
+      id-token: write # these two are to record where the files were built
+      attestations: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Get the files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+
       # Anyone can check this with: gh attestation verify <file> --repo ydango/TinyHandsWindows
       - name: Record that these files were built here
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
             TinyHands-*.zip
@@ -55,4 +82,4 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-Item TinyHands-*.zip, TinyHands-*-setup.exe) --draft --verify-tag --generate-notes --title "TinyHands $env:GITHUB_REF_NAME"
+        run: gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY (Get-Item TinyHands-*.zip, TinyHands-*-setup.exe) --draft --verify-tag --generate-notes --title "TinyHands $env:GITHUB_REF_NAME"
