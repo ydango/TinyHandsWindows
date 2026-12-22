@@ -20,6 +20,8 @@ internal sealed class Settings
     public bool BambooHandle { get; set; } = true;
     /// Dragging draws with a broad yellow highlighter instead of a solid line.
     public bool Highlighter { get; set; }
+    /// The colour of solid lines, from <see cref="InkColors"/>.
+    public string InkColor { get; set; } = InkColors.DefaultId;
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
     public double FadeSeconds { get; set; } = DefaultFadeSeconds;
     public bool HandSound { get; set; } = true;
@@ -44,6 +46,10 @@ internal sealed class Settings
     /// The pointer size slider's range, as in <see cref="PointerSize"/>.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
     private const double DefaultFadeSeconds = 4.5, MaxFadeSeconds = 600;
+
+    /// The fade times to choose from, for <see cref="FadeSeconds"/>.
+    public static readonly (string Title, double Seconds)[] FadeTimes =
+        [("1 second", 1), ("3 seconds", 3), ("4.5 seconds", 4.5), ("6 seconds", 6), ("10 seconds", 10), ("Never", 0)];
 
     [JsonIgnore] public static Settings Current { get; internal set; } = new();
 
@@ -70,6 +76,7 @@ internal sealed class Settings
         result.Pinned ??= new List<string>();
         if (result.Pinned.Count > 64) result.Pinned = result.Pinned.Take(64).ToList();
         result.Style ??= PointerStyles.DefaultId;
+        result.InkColor ??= InkColors.DefaultId;
         result.TapSound ??= TinyHands.TapSound.DefaultId;
         return result;
     }

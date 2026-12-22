@@ -62,9 +62,10 @@ public class SettingsTests : TempFolderTests
     [Test]
     public void Nulls_are_replaced_with_defaults()
     {
-        var s = Settings.LoadFrom(File("""{"Style":null,"TapSound":null,"Pinned":null}"""));
+        var s = Settings.LoadFrom(File("""{"Style":null,"TapSound":null,"InkColor":null,"Pinned":null}"""));
         Assert.That(s.Style, Is.EqualTo("lavender"));
         Assert.That(s.TapSound, Is.EqualTo("thock"));
+        Assert.That(s.InkColor, Is.EqualTo("pointer"));
         Assert.That(s.Pinned, Is.Not.Null);
     }
 

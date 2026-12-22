@@ -65,11 +65,12 @@ and NUnit). None of those ship. Every CI build checks this with `check-shipped.p
 | | |
 |---|---|
 | Click the tray icon, or **Ctrl+Alt+H** | Turn the pointer on or off |
-| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, fade time, options |
+| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, line color, fade time, options, settings |
 | Click | Tap (nothing underneath gets clicked) |
 | Hold and drag | Draw on the screen |
 | Hold **Ctrl** while drawing a line | Add an arrowhead to the end of the line |
 | Pen button on the toolbar | Switch between a solid line and a broad yellow highlighter |
+| Color button on the toolbar | Choose the color of solid lines |
 | Hold **Shift** while drawing | Use the other pen for this line only |
 | Hold **Alt** while clicking | Click for real |
 | Double-tap **Shift** | Let every click through until you double-tap again |
@@ -77,7 +78,7 @@ and NUnit). None of those ship. Every CI build checks this with `check-shipped.p
 | **Esc** | Clear everything and turn the pointer off |
 
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
-to the highlighter, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
+to the highlighter, choose the line color, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
 (Search, Start, notifications, quick settings) always go through.
 
 Drawings fade 4.5 seconds after you finish them. To change that, or to keep them until you clear them, right-click
@@ -87,6 +88,14 @@ the tray icon and choose **Drawings fade after**.
 change, release the mouse button first. The highlighter never gets an arrowhead.
 
 The pointer turns off when you lock the PC or it goes to sleep.
+
+### Settings
+
+Right-click the tray icon and choose **Settings…** to see everything in one window. Changes apply right away. You can
+keep the window open while the pointer is on: clicks on it work normally.
+
+Solid lines match the pointer's own color unless you pick another: red, orange, yellow, green, blue, purple, white or
+black. The highlighter is always yellow. Picking a color from the toolbar or the menu also switches back to a solid line.
 
 Every hand sits on a bamboo cane. To see each hand's own stick instead, right-click the tray icon and turn off
 **Options → Bamboo handle**.

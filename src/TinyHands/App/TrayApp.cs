@@ -20,6 +20,8 @@ internal sealed class TrayApp : ApplicationContext
     private readonly TrayIcon _icon;
     private readonly Hotkeys _hotkeys;
     private readonly Watchdog _watchdog;
+    private readonly HashSet<object> _openMenus = [];
+    private SettingsWindow? _settingsWindow;
     private bool _clickThrough;
 
     public TrayApp()
@@ -33,7 +35,7 @@ internal sealed class TrayApp : ApplicationContext
         _overlay.MonitorChanged += (_, workArea) =>
         {
             _toolbar.PlaceOn(workArea);
-            PublishToolbarRect();
+            PublishOwnWindows();
         };
         _overlay.ClickThroughChanged += on =>
         {
@@ -52,15 +54,14 @@ internal sealed class TrayApp : ApplicationContext
         _toolbar.TogglePen += TogglePen;
         _toolbar.ToggleSound += () => SetSound(!SoundOn);
         _toolbar.ExitPointer += ExitPointer;
-        _toolbar.MenuOpenChanged += open => _overlay.Input.Suspended = open; // let clicks reach our own menu
-        _toolbar.Move += (_, _) => PublishToolbarRect();
-        _toolbar.Resize += (_, _) => PublishToolbarRect();
-        _toolbar.VisibleChanged += (_, _) => PublishToolbarRect();
+        _toolbar.PickInk += PickInk;
+        _toolbar.MenuOpenChanged += open => SetMenuOpen(_toolbar, open);
+        LetClicksReach(_toolbar);
         _toolbar.SetSelected(_overlay.Style);
         _toolbar.SetSoundOn(SoundOn);
 
-        _menu.Opening += (_, _) => { TrayMenu.Fill(_menu, this); _overlay.Input.Suspended = true; };
-        _menu.Closed += (_, _) => _overlay.Input.Suspended = false;
+        _menu.Opening += (_, _) => { TrayMenu.Fill(_menu, this); SetMenuOpen(_menu, true); };
+        _menu.Closed += (_, _) => SetMenuOpen(_menu, false);
         _icon = new TrayIcon(_menu, Toggle);
         _overlay.FailsafeTripped += () => _icon.Notify("TinyHands turned the pointer off",
             "It stopped responding for a moment, so your mouse and cursor were given back. Turn it on again when you like.",
@@ -116,16 +117,36 @@ internal sealed class TrayApp : ApplicationContext
     {
         var style = Style;
         Settings.Update(s => s.SetSoundFor(style, on));
-        _toolbar.SetSoundOn(on);
-        WriteState();
     }
 
-    public void TogglePen() => SetHighlighter(!Settings.Current.Highlighter);
+    public static void TogglePen() => SetHighlighter(!Settings.Current.Highlighter);
 
-    public void SetHighlighter(bool on)
+    public static void SetHighlighter(bool on) => Settings.Update(s => s.Highlighter = on);
+
+    /// Choosing a colour means drawing lines with it, so it puts the highlighter away.
+    public static void PickInk(InkColor color) => Settings.Update(s =>
     {
-        Settings.Update(s => s.Highlighter = on);
-        WriteState();
+        s.InkColor = color.Id;
+        s.Highlighter = false;
+    });
+
+    public void OpenSettings()
+    {
+        if (_settingsWindow == null)
+        {
+            var window = _settingsWindow = new SettingsWindow(Pick) { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), TopMost = IsOn };
+            window.ListOpenChanged += open => SetMenuOpen(window, open);
+            window.FormClosed += (_, _) =>
+            {
+                _settingsWindow = null;
+                SetMenuOpen(window, false);
+                PublishOwnWindows();
+            };
+            LetClicksReach(window);
+            window.Show();
+        }
+        if (_settingsWindow.WindowState == FormWindowState.Minimized) _settingsWindow.WindowState = FormWindowState.Normal;
+        _settingsWindow.Activate();
     }
 
     public void ReloadPointers()
@@ -176,6 +197,7 @@ internal sealed class TrayApp : ApplicationContext
         _overlay.Shutdown();
         _hotkeys.Dispose();
         _icon.Dispose();
+        _settingsWindow?.Close();
         _toolbar.Close();
         Settings.Changed -= OnSettingsChanged;
         SystemEvents.SessionSwitch -= OnSessionSwitch;
@@ -190,6 +212,7 @@ internal sealed class TrayApp : ApplicationContext
     private void OnActiveChanged(bool on)
     {
         _icon.Show(on);
+        if (_settingsWindow != null) _settingsWindow.TopMost = on; // clicks there go through, so nothing else may cover it
         if (on)
         {
             _hotkeys.Register(HotEsc, 0, VIRTUAL_KEY.VK_ESCAPE); // Esc is only ours while the pointer is on
@@ -225,6 +248,7 @@ internal sealed class TrayApp : ApplicationContext
         _toolbar.SetSoundOn(SoundOn);
         _toolbar.Relayout();
         if (_overlay.IsActive) ShowToolbar(Settings.Current.ShowToolbar);
+        WriteState();
     }
 
     private void ShowToolbar(bool show)
@@ -241,12 +265,33 @@ internal sealed class TrayApp : ApplicationContext
         {
             _toolbar.Hide();
         }
-        PublishToolbarRect();
+        PublishOwnWindows();
     }
 
-    /// Tells the overlay where the toolbar is, so clicks there reach it.
-    private void PublishToolbarRect() =>
-        _overlay.SetToolbarRect(_toolbar.Visible ? _toolbar.Bounds : Rectangle.Empty);
+    /// Keeps clicks on one of our own windows working while the pointer is on, wherever it moves.
+    private void LetClicksReach(Form window)
+    {
+        window.Move += (_, _) => PublishOwnWindows();
+        window.Resize += (_, _) => PublishOwnWindows();
+        window.VisibleChanged += (_, _) => PublishOwnWindows();
+    }
+
+    /// Tells the overlay where our own windows are, so clicks there reach them.
+    private void PublishOwnWindows()
+    {
+        var windows = new List<Rectangle>();
+        if (_toolbar.Visible) windows.Add(_toolbar.Bounds);
+        if (_settingsWindow is { Visible: true, WindowState: FormWindowState.Normal } settings) windows.Add(settings.Bounds);
+        _overlay.SetOwnWindows([.. windows]);
+    }
+
+    /// While one of our menus or lists is open, every click goes through, so it can be used. Counted per
+    /// owner, because opening one closes another, in no particular order.
+    private void SetMenuOpen(object owner, bool open)
+    {
+        if (open) _openMenus.Add(owner); else _openMenus.Remove(owner);
+        _overlay.Input.Suspended = _openMenus.Count > 0;
+    }
 
     private void WriteState() => StateFile.Write(_overlay.IsActive, Style, SoundOn, _clickThrough);
 

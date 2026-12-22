@@ -8,13 +8,13 @@ pieces fit together, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 ```
 src/TinyHands/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Hotkeys,
-               Settings, Command, SingleInstance, UrlScheme, AppPackage, StateFile, TapSound, Watchdog,
+               Settings, SettingsWindow, Command, SingleInstance, UrlScheme, AppPackage, StateFile, TapSound, Watchdog,
                Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
                SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
                ArmGeometry, HandAsset, Bamboo (draws the cane), PointerStyles,
-               Ink (lines, arrows and the highlighter)
+               Ink (lines, arrows and the highlighter), InkColors
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
@@ -116,6 +116,7 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 | `TinyHands.exe --render-test <style> out.png [w h]` | Draws the pointer at a few positions, plus an arrow, to a PNG |
 | `TinyHands.exe --bench out.txt` | Times frames at 1080p and 4K for every style |
 | `TinyHands.exe --toolbar-test out.png` | Renders the toolbar |
+| `TinyHands.exe --settings-test out.png` | Renders the settings window |
 | `TinyHands.exe --multimon-test out.txt` | Checks that ink stays on its own monitor |
 | `TinyHands.exe --toolbar-monitors <folder>` | Places the toolbar on each monitor and screenshots it |
 | `TinyHands.exe --package-logos package/Images` | Redraws the logos for the Windows package from the tray icon |

@@ -8,17 +8,18 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace TinyHands;
 
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
-/// a "more" menu with every pointer, line or highlighter, sound on/off, and exit. It never takes focus.
+/// a "more" menu with every pointer, line or highlighter, the line's colour, sound on/off, and exit. It never takes focus.
 internal sealed class Toolbar : Form
 {
     public event Action<PointerStyle>? Pick;
     public event Action? TogglePen;
+    public event Action<InkColor>? PickInk;
     public event Action? ToggleSound;
     public event Action? ExitPointer;
     public event Action<bool>? MenuOpenChanged;
 
     private readonly Dictionary<string, Bitmap> _thumbs = new();
-    private readonly ContextMenuStrip _more = new();
+    private readonly ContextMenuStrip _menu = new(); // every pointer, or the line colours
     private readonly List<(Rectangle rect, string id)> _hits = new();
     private PointerStyle? _selected;
     private bool _soundOn = true;
@@ -30,6 +31,7 @@ internal sealed class Toolbar : Form
 
     private const string MoreId = "::more";
     private const string PenId = "::pen";
+    private const string InkId = "::ink";
     private const string SoundId = "::sound";
     private const string ExitId = "::exit";
 
@@ -42,9 +44,9 @@ internal sealed class Toolbar : Form
         BackColor = Color.FromArgb(32, 32, 36);
         DoubleBuffered = true;
         Text = "TinyHands toolbar";
-        _more.Opened += (_, _) => MenuOpenChanged?.Invoke(true);
-        _more.Closed += (_, _) => MenuOpenChanged?.Invoke(false);
-        _more.RenderMode = ToolStripRenderMode.System;
+        _menu.Opened += (_, _) => MenuOpenChanged?.Invoke(true);
+        _menu.Closed += (_, _) => MenuOpenChanged?.Invoke(false);
+        _menu.RenderMode = ToolStripRenderMode.System;
         _hintTimer.Tick += (_, _) => { _hintTimer.Stop(); _hint = null; Relayout(); };
         Thumbnails.Ready += (id, bmp) =>
         {
@@ -154,7 +156,7 @@ internal sealed class Toolbar : Form
             using var g = CreateGraphics();
             hintW = (int)Math.Ceiling(g.MeasureString(hint, HintFont).Width) + (int)(16 * s);
         }
-        int count = styles.Count + 4; // more, pen, sound, exit
+        int count = styles.Count + 5; // more, pen, colour, sound, exit
         int width = padX * 2 + count * button + (count - 1) * gap + (int)(10 * s) + hintW;
         int height = padY * 2 + button;
 
@@ -172,6 +174,8 @@ internal sealed class Toolbar : Form
         _hits.Add((new Rectangle(x, padY, button, button), MoreId));
         x += button + gap + (int)(10 * s);
         _hits.Add((new Rectangle(x, padY, button, button), PenId));
+        x += button + gap;
+        _hits.Add((new Rectangle(x, padY, button, button), InkId));
         x += button + gap;
         _hits.Add((new Rectangle(x, padY, button, button), SoundId));
         x += button + gap;
@@ -235,6 +239,7 @@ internal sealed class Toolbar : Form
             {
                 case MoreId: Glyph(g, "\uE712", rect); break; // More
                 case PenId: Glyph(g, "\uE7E6", rect, Settings.Current.Highlighter ? Tuning.HighlighterColor : null); break; // Highlight
+                case InkId: Shapes.DrawSwatch(g, RectangleF.Inflate(inner, -inner.Width * 0.18f, -inner.Height * 0.18f), LineColor); break;
                 case SoundId: Glyph(g, _soundOn ? "\uE767" : "\uE74F", rect); break; // Volume / Mute
                 case ExitId: Glyph(g, "\uE711", rect); break; // Cancel
                 case PointerStyles.LaserId:
@@ -282,6 +287,7 @@ internal sealed class Toolbar : Form
                 null => null,
                 MoreId => "All pointers",
                 PenId => Settings.Current.Highlighter ? "Highlighter on: click for a solid line" : "Draw with a yellow highlighter",
+                InkId => $"Line color: {InkColors.Selected.Title.ToLowerInvariant()}",
                 SoundId => _soundOn ? "Mute tap sound" : "Unmute tap sound",
                 ExitId => "Turn the pointer off (Esc)",
                 _ => PointerStyles.Find(id)?.Title,
@@ -319,6 +325,7 @@ internal sealed class Toolbar : Form
             case null: return;
             case MoreId: ShowMore(); return;
             case PenId: TogglePen?.Invoke(); return;
+            case InkId: ShowInkColors(); return;
             case SoundId: ToggleSound?.Invoke(); return;
             case ExitId: ExitPointer?.Invoke(); return;
         }
@@ -330,18 +337,41 @@ internal sealed class Toolbar : Form
 
     private void ShowMore()
     {
-        _more.Items.Clear();
+        _menu.Items.Clear();
         foreach (var st in PointerStyles.All)
         {
             var item = new ToolStripMenuItem(st.Title) { Checked = _selected?.Id == st.Id, Tag = st };
             if (_thumbs.TryGetValue(st.Id, out var t)) item.Image = t;
             else Thumbnails.Request(st.Id);
             item.Click += (_, _) => Pick?.Invoke(st);
-            _more.Items.Add(item);
+            _menu.Items.Add(item);
         }
-        var anchor = _hits.First(h => h.id == MoreId).rect;
-        _more.Show(this, new Point(anchor.Left, anchor.Top), ToolStripDropDownDirection.AboveRight);
+        ShowMenuAbove(MoreId);
     }
+
+    private void ShowInkColors()
+    {
+        _menu.Items.Clear();
+        foreach (var color in InkColors.All)
+        {
+            var item = new ToolStripMenuItem(color.Title, Shapes.Swatch(color.For(_selected ?? PointerStyles.Saved)), (_, _) => PickInk?.Invoke(color));
+            if (color == InkColors.Selected)
+            {
+                item.Checked = true;
+                item.Font = new Font(_menu.Font, FontStyle.Bold); // this menu's look shows no tick next to a picture
+            }
+            _menu.Items.Add(item);
+        }
+        ShowMenuAbove(InkId);
+    }
+
+    private void ShowMenuAbove(string button)
+    {
+        var anchor = _hits.First(h => h.id == button).rect;
+        _menu.Show(this, new Point(anchor.Left, anchor.Top), ToolStripDropDownDirection.AboveRight);
+    }
+
+    private Color LineColor => InkColors.Selected.For(_selected ?? PointerStyles.Saved);
 }
 
 /// Builds pointer thumbnails off the UI thread (decoding the big hand pictures takes a moment).

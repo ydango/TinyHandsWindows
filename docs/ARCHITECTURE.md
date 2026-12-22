@@ -12,9 +12,9 @@ Most of the design follows from those two promises.
 
 | Folder | What lives there |
 |---|---|
-| `App/` | Startup, the tray icon and menu, the toolbar, hotkeys, settings, commands, the watchdog |
+| `App/` | Startup, the tray icon and menu, the toolbar, hotkeys, settings and their window, commands, the watchdog |
 | `Input/` | The low-level mouse and keyboard hooks, the decision about which clicks to swallow, finding Windows' open pop-ups, hiding the cursor |
-| `Pointer/` | What the pointer *is*: the hand pictures, the bamboo cane, the arm's geometry, how it moves (`PointerController`), ink (line and highlighter), and every look-and-feel number (`Tuning.cs`) |
+| `Pointer/` | What the pointer *is*: the hand pictures, the bamboo cane, the arm's geometry, how it moves (`PointerController`), ink (line and highlighter) and its colours, and every look-and-feel number (`Tuning.cs`) |
 | `Rendering/` | Drawing it: the render thread, one see-through window per monitor, the painter, and `Overlay`, which ties them together |
 | `Interop/` | `Win32.cs`: small helpers. The Windows API declarations themselves are generated at build time by [CsWin32](https://github.com/microsoft/CsWin32) from the names in `src/TinyHands/NativeMethods.txt` |
 
@@ -53,7 +53,7 @@ flowchart LR
     wd -- "Failsafe()" --> HOOK
 ```
 
-**UI thread.** An ordinary WinForms thread running `TrayApp`. It owns the tray icon, the toolbar and the
+**UI thread.** An ordinary WinForms thread running `TrayApp`. It owns the tray icon, the toolbar, the settings window and the
 hotkeys, and it handles commands. It never draws the pointer.
 
 **Hook thread.** Created by `InputHook`, and it does nothing but run the low-level hooks. Windows calls a
@@ -86,16 +86,16 @@ So `ClickRouter` decides at **press** time and remembers: the release of that bu
 treatment as its press. Some cases let the click through:
 
 - **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses.
-- **Over the toolbar, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
+- **Over the toolbar, the settings window, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
   The click goes through untouched, and the normal cursor shows there. Windows keeps its pop-ups in a layer
   above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer.
-- **One of TinyHands' own menus is open.** Everything goes through, so the menu works.
+- **One of TinyHands' own menus or drop-down lists is open.** Everything goes through, so it works.
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
 it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
 becomes a stroke of ink starting at the press point.
 
-The stroke is drawn with an `InkPen`: a solid line, or the highlighter if that setting is on. Holding Ctrl adds
+The stroke is drawn with an `InkPen`: a solid line in the chosen colour (`InkColors`), or the highlighter if that setting is on. Holding Ctrl adds
 an arrowhead to a line, and holding Shift swaps to the other pen. `Overlay` reads both keys every frame and
 passes the pen to `Ink.SetPen`, which restyles the whole stroke, so they can change partway through. Shift presses
 while drawing never count towards the double tap (`ShiftTapDetector`). `Ink` draws a highlighter stroke as one
@@ -111,7 +111,7 @@ blank one. That changes the cursor for the whole session, so it must be undone i
 | When | Done by |
 |---|---|
 | Pointer turned off | `Overlay` calls `CursorHider.Show()` |
-| Pointer over the toolbar, taskbar or a Windows pop-up | Shown temporarily, hidden again when it leaves |
+| Pointer over TinyHands' own windows, the taskbar or a Windows pop-up | Shown temporarily, hidden again when it leaves |
 | Quit | `TrayApp.Quit` |
 | Unhandled exception, process exit | Handlers installed in `Program.Main` |
 | A hang | The watchdog (below) |
@@ -203,5 +203,7 @@ same; `AppPackage` notices that it was installed that way, and three things chan
   tests that describe the current behaviour.
 - **Add a command:** `App/Command.cs` (parsing, with tests), then `TrayApp.Handle`.
 - **Add a menu item:** `App/TrayMenu.cs`.
+- **Add a setting:** a property in `App/Settings.cs`, then a row in the constructor of `App/SettingsWindow.cs`.
+- **Add a line colour:** `Pointer/InkColors.cs`. The toolbar, the menu and the settings window pick it up.
 - **Add a built-in hand:** `Pointer/PointerStyles.cs`. `HandAsset.Measure` finds the fingertip and the
   stick by itself.

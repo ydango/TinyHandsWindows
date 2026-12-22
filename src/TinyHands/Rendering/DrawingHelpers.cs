@@ -21,6 +21,30 @@ internal static class Shapes
     /// A pen with round ends and joins, for strokes that should look hand-drawn.
     public static Pen RoundPen(Color color, float width) =>
         new(color, width) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+
+    /// A round sample of a colour. The grey rim keeps white and black visible on any background.
+    public static void DrawSwatch(Graphics g, RectangleF area, Color color)
+    {
+        using var fill = new SolidBrush(color);
+        g.FillEllipse(fill, area);
+        using var rim = new Pen(Color.FromArgb(150, 150, 155), Math.Max(1, area.Width / 14));
+        g.DrawEllipse(rim, area);
+    }
+
+    private static readonly Dictionary<Color, Bitmap> Swatches = new();
+
+    /// The same sample as a picture for a menu, which scales it to fit. UI thread only.
+    public static Bitmap Swatch(Color color)
+    {
+        if (!Swatches.TryGetValue(color, out var picture))
+        {
+            picture = Swatches[color] = new Bitmap(32, 32);
+            using var g = Graphics.FromImage(picture);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            DrawSwatch(g, new RectangleF(3, 3, 26, 26), color);
+        }
+        return picture;
+    }
 }
 
 internal static class Fonts

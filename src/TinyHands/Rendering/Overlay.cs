@@ -45,11 +45,10 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private long _lastPopupCheck;
 
     // Where clicks always go through: the taskbars and the system's open pop-ups (found by the
-    // render thread), and our toolbar (set by the UI).
+    // render thread), and our own windows (set by the UI).
     private Rectangle[] _taskbars = Array.Empty<Rectangle>();
     private Rectangle[] _popups = Array.Empty<Rectangle>();
-    private readonly object _toolbarGate = new();
-    private Rectangle _toolbarRect;
+    private volatile Rectangle[] _ownWindows = Array.Empty<Rectangle>();
 
     public Overlay(SynchronizationContext ui)
     {
@@ -109,9 +108,10 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         }
     });
 
-    public void SetToolbarRect(Rectangle rect)
+    /// Where TinyHands' own windows (the toolbar, the settings window) are, so clicks there reach them.
+    public void SetOwnWindows(Rectangle[] windows)
     {
-        lock (_toolbarGate) _toolbarRect = rect;
+        _ownWindows = windows;
         Post(UpdatePassThrough);
     }
 
@@ -357,11 +357,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private RectangleF HandleInput(Surface surface, long now)
     {
         var dirty = RectangleF.Empty;
-        bool arrow = Win32.KeyDown(VIRTUAL_KEY.VK_CONTROL);
-        bool highlighter = Settings.Current.Highlighter != Win32.KeyDown(VIRTUAL_KEY.VK_SHIFT); // Shift borrows the other pen
-        var pen = highlighter
-            ? new InkPen(Tuning.HighlighterColor, ArmGeometry.HighlighterWidth(_sizeBase), Arrow: false, Highlighter: true)
-            : new InkPen(_style.Ink, ArmGeometry.InkWidth(_sizeBase), arrow);
+        var pen = PenFor(_style, _sizeBase, ctrl: Win32.KeyDown(VIRTUAL_KEY.VK_CONTROL), shift: Win32.KeyDown(VIRTUAL_KEY.VK_SHIFT));
         while (Input.TryDequeue(out var e))
         {
             if (e.Kind == InputKind.ToggleClickThrough)
@@ -387,6 +383,12 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         return dirty;
     }
 
+    /// What dragging draws with these settings: Ctrl adds an arrowhead to a line, Shift borrows the other pen.
+    internal static InkPen PenFor(PointerStyle style, float sizeBase, bool ctrl, bool shift) =>
+        Settings.Current.Highlighter != shift
+            ? new InkPen(Tuning.HighlighterColor, ArmGeometry.HighlighterWidth(sizeBase), Arrow: false, Highlighter: true)
+            : new InkPen(InkColors.Selected.For(style), ArmGeometry.InkWidth(sizeBase), ctrl);
+
     /// Ink left on other monitors keeps fading there; a monitor with nothing left lets its window go.
     /// Returns true while any of it is still fading.
     private bool FadeInkOnOtherMonitors(long now)
@@ -403,7 +405,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         return fading;
     }
 
-    /// Over our toolbar, the taskbar, a system pop-up or an open menu, show the normal cursor instead
+    /// Over our own windows, the taskbar, a system pop-up or an open menu, show the normal cursor instead
     /// of the hand, since clicks there go through. Not mid-press, so a drag doesn't flicker between the two.
     private void UpdateSystemCursor(Point cursor)
     {
@@ -478,11 +480,6 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         }
     }
 
-    private void UpdatePassThrough()
-    {
-        Rectangle toolbar;
-        lock (_toolbarGate) toolbar = _toolbarRect;
-        Input.PassThrough = toolbar.IsEmpty ? [.. _taskbars, .. _popups] : [.. _taskbars, .. _popups, toolbar];
-    }
+    private void UpdatePassThrough() => Input.PassThrough = [.. _taskbars, .. _popups, .. _ownWindows];
 
 }

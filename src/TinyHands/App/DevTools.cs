@@ -13,7 +13,7 @@ internal static class DevTools
     {
         exitCode = 0;
         var mode = args.FirstOrDefault();
-        if (mode is not ("--render-test" or "--toolbar-test" or "--multimon-test" or "--toolbar-monitors" or "--bench" or "--package-logos" or "--app-icon"))
+        if (mode is not ("--render-test" or "--toolbar-test" or "--settings-test" or "--multimon-test" or "--toolbar-monitors" or "--bench" or "--package-logos" or "--app-icon"))
         {
             return false;
         }
@@ -29,6 +29,9 @@ internal static class DevTools
                 break;
             case "--toolbar-test" when args.Length >= 2:
                 ToolbarTest(args[1]);
+                break;
+            case "--settings-test" when args.Length >= 2:
+                SettingsTest(args[1]);
                 break;
             case "--multimon-test" when args.Length >= 2:
                 File.WriteAllLines(args[1], Overlay.MultiMonitorTest());
@@ -96,6 +99,14 @@ internal static class DevTools
         bar.ShowHint("Click to tap · Drag to draw · Esc to exit", 10000);
         PumpFor(2000);
         Save(bar, path);
+    }
+
+    private static void SettingsTest(string path)
+    {
+        using var window = new SettingsWindow(_ => { });
+        window.Show();
+        PumpFor(500);
+        Save(window, path);
     }
 
     /// Shows the toolbar briefly on each monitor and records its size and DPI there.

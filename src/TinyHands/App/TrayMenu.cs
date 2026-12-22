@@ -6,8 +6,6 @@ namespace TinyHands;
 internal static class TrayMenu
 {
     private static readonly (string Title, double Size)[] Sizes = { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) };
-    private static readonly (string Title, double Seconds)[] FadeTimes =
-        { ("1 second", 1), ("3 seconds", 3), ("4.5 seconds", 4.5), ("6 seconds", 6), ("10 seconds", 10), ("Never", 0) };
 
     public static void Fill(ContextMenuStrip menu, TrayApp app)
     {
@@ -58,12 +56,19 @@ internal static class TrayMenu
         menu.Items.Add(size);
 
         var pen = new ToolStripMenuItem("Draw with");
-        pen.DropDownItems.Add(new ToolStripMenuItem("Solid line", null, (_, _) => app.SetHighlighter(false)) { Checked = !settings.Highlighter });
-        pen.DropDownItems.Add(new ToolStripMenuItem("Yellow highlighter", null, (_, _) => app.SetHighlighter(true)) { Checked = settings.Highlighter });
+        pen.DropDownItems.Add(new ToolStripMenuItem("Solid line", null, (_, _) => TrayApp.SetHighlighter(false)) { Checked = !settings.Highlighter });
+        pen.DropDownItems.Add(new ToolStripMenuItem("Yellow highlighter", null, (_, _) => TrayApp.SetHighlighter(true)) { Checked = settings.Highlighter });
         menu.Items.Add(pen);
 
+        var color = new ToolStripMenuItem("Line color");
+        foreach (var c in InkColors.All)
+        {
+            color.DropDownItems.Add(new ToolStripMenuItem(c.Title, Shapes.Swatch(c.For(style)), (_, _) => TrayApp.PickInk(c)) { Checked = c == InkColors.Selected });
+        }
+        menu.Items.Add(color);
+
         var fade = new ToolStripMenuItem("Drawings fade after");
-        foreach (var (title, value) in FadeTimes)
+        foreach (var (title, value) in Settings.FadeTimes)
         {
             fade.DropDownItems.Add(new ToolStripMenuItem(title, null, (_, _) => Settings.Update(s => s.FadeSeconds = value))
             { Checked = Math.Abs(settings.FadeSeconds - value) < 0.01 });
@@ -83,6 +88,7 @@ internal static class TrayMenu
         menu.Items.Add(options);
 
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => app.OpenSettings()));
         menu.Items.Add(new ToolStripMenuItem("How to use", null, (_, _) => ShowHelp()));
         menu.Items.Add(new ToolStripMenuItem("Quit TinyHands", null, (_, _) => app.Quit()));
     }
@@ -110,6 +116,7 @@ internal static class TrayMenu
             "Hold Ctrl while drawing a line — add an arrowhead\n" +
             "Hold Shift while drawing — switch that line to the highlighter (or back to a line)\n" +
             "Pen button on the toolbar — switch between a line and a yellow highlighter\n" +
+            "Color button on the toolbar — choose the line's color\n" +
             "Hold Alt while clicking — click for real\n" +
             "Double-tap Shift — let every click through, until you double-tap again\n" +
             "Ctrl+Alt+X — clear the drawing\n" +
