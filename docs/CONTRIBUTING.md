@@ -59,8 +59,9 @@ $env:TINYHANDS_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
 ```
 
 The end-to-end tests run the whole app over a window that counts the clicks it gets, and use the real mouse and
-keyboard: a click must not get through, Alt+click must get through once, and if TinyHands freezes the mouse must
-come back. They take over the mouse for about ten seconds, so quit TinyHands first and leave the mouse alone:
+keyboard: a click must not get through, Alt+click must get through once, and if TinyHands freezes or crashes the
+mouse and cursor must come back. They take over the mouse for about fifteen seconds, so quit TinyHands first and
+leave the mouse alone:
 
 ```powershell
 $env:TINYHANDS_E2E_TESTS = 1; dotnet test --filter TestCategory=EndToEnd
