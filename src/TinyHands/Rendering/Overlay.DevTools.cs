@@ -22,6 +22,25 @@ internal sealed partial class Overlay
         return (Bitmap)surface.Bitmap.Clone();
     }
 
+    /// Moves the pointer from place to place, one frame for each, and returns the last frame. It draws a line on the first half
+    /// of the way. Each frame redraws only what changed, as the live overlay does, or everything if `whole`.
+    internal static Bitmap RenderMoves(PointerStyle style, int w, int h, IReadOnlyList<PointF> places, bool whole)
+    {
+        using var o = Offscreen(style);
+        using var surface = Surface.Offscreen(w, h);
+        o.UseAsMainMonitor(surface.Size);
+        surface.Ink.Begin(places[0], ArmGeometry.InkWidth(o._sizeBase));
+        for (int i = 0; i < places.Count; i++)
+        {
+            var place = places[i];
+            var dirty = i < places.Count / 2 ? surface.Ink.Extend(place, arrow: true) : RectangleF.Empty;
+            var pose = o.ComputePose(place, (float)ArmGeometry.GripTargetX(place.X, w), surface.Size, press: 0);
+            dirty.Include(o.PoseChange(pose));
+            o._painter.Render(surface, whole ? new RectangleF(0, 0, w, h) : dirty, pose, o._asset, Look);
+        }
+        return (Bitmap)surface.Bitmap.Clone();
+    }
+
     /// The style actually in use after asking for one (a hand that fails to load falls back to the laser).
     internal static string EffectiveStyle(PointerStyle style)
     {

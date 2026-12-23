@@ -25,7 +25,7 @@ tests/TinyHands.Tests/   one test file per class with logic; RandomInputTests, w
                          uses the real mouse and keyboard
 packaging/setup/         the setup program's script (Inno Setup)
 packaging/msix/          the manifest and logos for the Windows package (MSIX)
-scripts/                 fetch the hands and sounds, measure coverage, build the setup program and the package
+scripts/                 fetch the hands and sounds, run the tests unseen, measure coverage, build the setup program and the package
 ```
 
 ## Build
@@ -58,6 +58,13 @@ your monitors and briefly puts a hand on screen, so it only runs when you ask fo
 
 ```powershell
 $env:TINYHANDS_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
+```
+
+To keep all test windows off your screen while you work, run the tests on a hidden desktop. That works for the
+multi-monitor test too, but not for the end-to-end tests. It takes the same options as `dotnet test`:
+
+```powershell
+.\scripts\test-hidden.ps1
 ```
 
 `RandomInputTests` does simple fuzz testing. [FsCheck](https://fscheck.github.io/FsCheck/) makes up thousands of commands,

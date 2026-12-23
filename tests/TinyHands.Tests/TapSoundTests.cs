@@ -28,4 +28,39 @@ public class TapSoundTests
         Assert.That(samples.Max(Math.Abs), Is.InRange(2000, 32767));
         Assert.That(samples.Count(s => Math.Abs(s) >= 32767), Is.LessThan(5));
     }
+
+    [Test]
+    public void Every_shipped_sound_can_be_played_and_heard()
+    {
+        var folder = Path.Combine(PointerStyles.AssetsDirectory, "sounds");
+        if (!Directory.Exists(folder)) Assert.Ignore("sounds not fetched; run scripts/fetch-assets.ps1");
+        Assert.That(TapSound.Available.Count(), Is.EqualTo(15));
+        Assert.Multiple(() =>
+        {
+            foreach (var (id, _) in TapSound.Available)
+            {
+                var wav = File.ReadAllBytes(Path.Combine(folder, $"tap_{id}.wav"));
+                var format = Part(wav, "fmt ");
+                var sound = Part(wav, "data");
+                Assert.That(BinaryPrimitives.ReadInt16LittleEndian(format), Is.EqualTo(1), $"{id}: PCM");
+                Assert.That(BinaryPrimitives.ReadInt16LittleEndian(format[14..]), Is.EqualTo(16), $"{id}: bits per sample");
+                Assert.That(sound.Length / (double)BinaryPrimitives.ReadInt32LittleEndian(format[8..]), Is.InRange(0.01, 1), $"{id}: seconds");
+                int loudest = 0;
+                for (int i = 0; i + 1 < sound.Length; i += 2) loudest = Math.Max(loudest, Math.Abs((int)BinaryPrimitives.ReadInt16LittleEndian(sound[i..])));
+                Assert.That(loudest, Is.GreaterThan(2000), $"{id}: loud enough to hear");
+            }
+        });
+    }
+
+    /// One part of a .wav file, by its four-letter name. Empty if there is none.
+    private static ReadOnlySpan<byte> Part(ReadOnlySpan<byte> wav, string name)
+    {
+        for (int at = 12; at + 8 <= wav.Length;)
+        {
+            int length = BinaryPrimitives.ReadInt32LittleEndian(wav[(at + 4)..]);
+            if (Encoding.ASCII.GetString(wav.Slice(at, 4)) == name) return wav.Slice(at + 8, length);
+            at += 8 + length + length % 2;
+        }
+        return [];
+    }
 }

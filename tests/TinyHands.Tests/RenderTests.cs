@@ -47,6 +47,53 @@ public class RenderTests
     }
 
     [Test]
+    public void Every_hand_touches_the_cursor_and_its_stick_reaches_the_edge_of_the_screen()
+    {
+        TestSetup.Reset().ShowShadow = false;
+        const int w = 960, h = 540;
+        Assert.Multiple(() =>
+        {
+            foreach (var style in PointerStyles.All.Where(s => s.Kind == StyleKind.Hand))
+            {
+                foreach (var cursor in new PointF[] { new(144, 108), new(480, 243), new(816, 378) })
+                {
+                    using var frame = Overlay.RenderFrame(style, w, h, cursor);
+                    Assert.That(NearestOpaque(frame, cursor), Is.LessThanOrEqualTo(1), $"{style.Id} at {cursor}: the fingertip");
+                    var grip = new PointF((float)ArmGeometry.GripTargetX(cursor.X, w), h * 1.12f);
+                    Assert.That(OpaqueBeyondTip(frame, cursor, grip), Is.Zero, $"{style.Id} at {cursor}: past the fingertip");
+                    bool atEdge = Enumerable.Range(0, w).Any(x => frame.GetPixel(x, h - 1).A > 128)
+                        || Enumerable.Range(0, h).Any(y => frame.GetPixel(w - 1, y).A > 128);
+                    Assert.That(atEdge, Is.True, $"{style.Id} at {cursor}: the stick");
+                }
+            }
+        });
+    }
+
+    [TestCase(PointerStyles.ClassicId, true, false)]
+    [TestCase(PointerStyles.ClassicId, false, true, TestName = "On a bamboo cane")]
+    [TestCase(PointerStyles.LaserId, false, false)]
+    public void Redrawing_only_what_changed_gives_the_same_picture_as_redrawing_everything(string id, bool shadow, bool bamboo)
+    {
+        var settings = TestSetup.Reset();
+        (settings.ShowShadow, settings.BambooHandle) = (shadow, bamboo);
+        var places = Enumerable.Range(0, 12).Select(i => new PointF(100 + i * 170 % 430, 90 + i * 110 % 290)).ToList(); // all over the place
+        using var changed = Overlay.RenderMoves(Style(id), 640, 480, places, whole: false);
+        using var everything = Overlay.RenderMoves(Style(id), 640, 480, places, whole: true);
+        int different = 0, most = 0;
+        for (int y = 0; y < 480; y++)
+        {
+            for (int x = 0; x < 640; x++)
+            {
+                var (a, b) = (changed.GetPixel(x, y), everything.GetPixel(x, y));
+                if (a == b) continue;
+                different++;
+                most = Math.Max(most, Math.Max(Math.Abs(a.A - b.A), Math.Max(Math.Abs(a.R - b.R), Math.Max(Math.Abs(a.G - b.G), Math.Abs(a.B - b.B)))));
+            }
+        }
+        Assert.That(different, Is.Zero, $"pixels that differ, by up to {most}");
+    }
+
+    [Test]
     public void Everything_drawn_is_inside_the_pose_box_so_redraws_leave_no_trails()
     {
         TestSetup.Reset().ShowShadow = true;
