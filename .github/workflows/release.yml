@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RestoreLockedMode: true # only the packages in packages.lock.json, with the same fingerprints
+
 # Two jobs, so that the tests, packages and scripts never run with permission to publish anything.
 jobs:
   build:

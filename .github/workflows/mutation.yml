@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RestoreLockedMode: true # only the packages in packages.lock.json, with the same fingerprints
+
 jobs:
   stryker:
     runs-on: windows-latest

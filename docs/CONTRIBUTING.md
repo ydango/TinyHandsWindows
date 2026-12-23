@@ -147,7 +147,9 @@ For anything bigger than a small fix, open an issue first, so you don't spend ti
 
 - Keep each PR to one change, and say in the description how you checked it.
 - No third-party packages ship with TinyHands, and CI fails if one would (`scripts/check-shipped.ps1`). Packages that are only
-  used to build or test are fine.
+  used to build or test are fine. Each project's `packages.lock.json` records them, with the packages they need and their
+  fingerprints, and GitHub's builds fail if anything differs. Building updates those files when you add or change a
+  package: commit them too. Dependabot updates them in its own pull requests.
 - CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-win-x64` folder you can try.
 - The hand pictures and sounds belong to the original project and are not committed; `scripts/fetch-assets.ps1`
   downloads them from a pinned commit. It also clears the colours stored in the see-through parts of the pictures, which
