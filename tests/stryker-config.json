@@ -12,6 +12,7 @@
       "**/App/StateFile.cs",
       "**/App/BusyFile.cs"
     ],
+    "test-case-filter": "FullyQualifiedName!~RandomInputTests",
     "ignore-methods": [ "Log.Write" ],
     "reporters": [ "html", "json", "markdown", "cleartext" ],
     "thresholds": { "high": 85, "low": 75, "break": 70 }

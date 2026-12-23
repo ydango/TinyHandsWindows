@@ -21,7 +21,8 @@ src/TinyHands/
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
-tests/TinyHands.Tests/   one test file per class with logic, and EndToEndTests, which uses the real mouse and keyboard
+tests/TinyHands.Tests/   one test file per class with logic; RandomInputTests, which makes up input; and EndToEndTests, which
+                         uses the real mouse and keyboard
 packaging/setup/         the setup program's script (Inno Setup)
 packaging/msix/          the manifest and logos for the Windows package (MSIX)
 scripts/                 fetch the hands and sounds, measure coverage, build the setup program and the package
@@ -50,7 +51,7 @@ suppression really is right, put it next to the code with a comment saying why.
 dotnet test
 ```
 
-Almost 400 NUnit tests run in a few seconds without hooking the mouse. A few start the whole app, so its tray icon
+More than 400 NUnit tests run in about fifteen seconds without hooking the mouse. A few start the whole app, so its tray icon
 shows for a moment. They use folders, registry keys and pipe names of their own, so they never touch your settings
 or a running TinyHands. One more drives real overlay windows on
 your monitors and briefly puts a hand on screen, so it only runs when you ask for it:
@@ -58,6 +59,12 @@ your monitors and briefly puts a hand on screen, so it only runs when you ask fo
 ```powershell
 $env:TINYHANDS_DESKTOP_TESTS = 1; dotnet test --filter TestCategory=Desktop
 ```
+
+`RandomInputTests` does simple fuzz testing. [FsCheck](https://fscheck.github.io/FsCheck/) makes up thousands of commands,
+settings files and pictures, different each time, and checks that each is either used safely or refused. So it can fail on
+code that passed before: that is a real bug, or a rule in the test that is wrong. The message shows the smallest input that
+still fails, and a seed to try it again. Fix the cause, and add that input as an ordinary test. If you add something else
+that reads files or messages from outside, add a rule for it there.
 
 The end-to-end tests run the whole app over a window that counts the clicks it gets, and use the real mouse and
 keyboard: a click must not get through, Alt+click must get through once, and if TinyHands freezes or crashes the
@@ -93,7 +100,7 @@ dotnet stryker --config-file tests/stryker-config.json    # about 5 minutes; ope
 
 GitHub runs it every Monday (`.github/workflows/mutation.yml`), and you can start it by hand from the Actions page. It
 fails if the tests catch less than 70% of the planted bugs. Don't aim for 100%: many of the rest are harmless, such as
-a colour, a name, or `<` instead of `<=` on a pixel. The list of classes is in `tests/stryker-config.json`; keep it in step
+a colour, a name, or `<` instead of `<=` on a pixel. It leaves out `RandomInputTests`, whose results differ each time. The list of classes is in `tests/stryker-config.json`; keep it in step
 with `$logic` in `scripts/coverage.ps1`. `Bamboo` is left out because it is nearly all shading.
 
 New behaviour should come with a test. The code is arranged so that most decisions (what a click does, where
