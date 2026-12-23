@@ -62,6 +62,16 @@ public class SettingsWindowTests : AppFolderTests
         Assert.That(Settings.Current.InkColor, Is.EqualTo("blue"), "saved");
     }
 
+    [Test]
+    public void Lists_the_checkboxes_in_order()
+    {
+        Assert.That(_window.Controls[0].Controls.OfType<CheckBox>().Select(c => c.Text), Is.EqualTo(new[]
+        {
+            "Show shadow", "Bamboo handle", "Play for hands", "Play for the laser dot",
+            "Show the toolbar while the pointer is on", "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
+        }));
+    }
+
     [TestCase("Show shadow", nameof(Settings.ShowShadow))]
     [TestCase("Bamboo handle", nameof(Settings.BambooHandle))]
     [TestCase("Play for hands", nameof(Settings.HandSound))]

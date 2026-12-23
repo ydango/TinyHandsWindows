@@ -132,7 +132,7 @@ public class TrayMenuTests : AppFolderTests
         Reopen();
         Assert.That(Item($"Tap sound/{item}").Checked, Is.EqualTo(on));
         Click($"Tap sound/{item}");
-        Assert.That(_app.Calls, Is.EqualTo(new[] { $"SetSound {!on}" }));
+        Assert.That(Settings.Current.SoundFor(_app.Style), Is.EqualTo(!on));
     }
 
     [Test]
@@ -203,6 +203,15 @@ public class TrayMenuTests : AppFolderTests
         }
     }
 
+    [Test]
+    public void Lists_the_options_in_order()
+    {
+        Assert.That(Texts("Options"), Is.EqualTo(new[]
+        {
+            "Show shadow", "Bamboo handle", "Show toolbar", "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
+        }));
+    }
+
     [TestCase("Show shadow", nameof(Settings.ShowShadow))]
     [TestCase("Bamboo handle", nameof(Settings.BambooHandle))]
     [TestCase("Show toolbar", nameof(Settings.ShowToolbar))]
@@ -238,7 +247,6 @@ public class TrayMenuTests : AppFolderTests
         public List<string> Calls { get; } = [];
         public bool IsOn { get; set; }
         public PointerStyle Style { get; set; } = null!;
-        public bool SoundOn => Settings.Current.SoundFor(Style);
 
         public void Reset()
         {
@@ -250,7 +258,6 @@ public class TrayMenuTests : AppFolderTests
         public void Toggle() => Calls.Add(nameof(Toggle));
         public void ClearDrawing() => Calls.Add(nameof(ClearDrawing));
         public void Pick(PointerStyle style) => Calls.Add($"{nameof(Pick)} {style.Id}");
-        public void SetSound(bool on) => Calls.Add($"{nameof(SetSound)} {on}");
         public void ReloadPointers() => Calls.Add(nameof(ReloadPointers));
         public void OpenSettings() => Calls.Add(nameof(OpenSettings));
         public void Quit() => Calls.Add(nameof(Quit));

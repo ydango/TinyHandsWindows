@@ -32,8 +32,7 @@ internal sealed class SettingsWindow : Form
         AddChoice("Pointer", () => PointerStyles.All.Select(s => (s.Title, s.Id)), () => Settings.Current.ChosenPointer().Id,
             id => { if (PointerStyles.Find(id) is { } style) pick(style); });
         AddSize();
-        AddCheck("Show shadow", () => Settings.Current.ShowShadow, v => Settings.Update(s => s.ShowShadow = v));
-        AddCheck("Bamboo handle", () => Settings.Current.BambooHandle, v => Settings.Update(s => s.BambooHandle = v));
+        AddChecks(Options.ForPointer);
 
         AddHeading("Drawing");
         AddChoice("Draw with", () => [("Solid line", false), ("Yellow highlighter", true)], () => Settings.Current.Highlighter,
@@ -44,20 +43,17 @@ internal sealed class SettingsWindow : Form
 
         AddHeading("Sound");
         AddChoice("Tap sound", () => TapSound.Available.Select(s => (s.title, s.id)), () => Settings.Current.TapSound, TapSound.Choose);
-        AddCheck("Play for hands", () => Settings.Current.HandSound, v => Settings.Update(s => s.HandSound = v));
-        AddCheck("Play for the laser dot", () => Settings.Current.LaserSound, v => Settings.Update(s => s.LaserSound = v));
+        AddChecks(Options.ForSound);
 
         AddHeading("Using it");
-        AddCheck("Show the toolbar while the pointer is on", () => Settings.Current.ShowToolbar, v => Settings.Update(s => s.ShowToolbar = v));
-        AddCheck("Hold Alt to click for real", () => Settings.Current.AltClicksThrough, v => Settings.Update(s => s.AltClicksThrough = v));
-        AddCheck("Double-tap Shift to click through", () => Settings.Current.DoubleShiftClickThrough, v => Settings.Update(s => s.DoubleShiftClickThrough = v));
+        AddChecks(Options.ForUse);
         if (AppPackage.IsPackaged)
         {
             AddButton("Start with Windows…", AppPackage.OpenStartupSettings, AnchorStyles.Left);
         }
         else
         {
-            AddCheck("Start with Windows", () => StartWithWindows.IsOn, v => StartWithWindows.IsOn = v);
+            AddChecks(Options.StartWithWindows);
         }
 
         AddHeading("About");
@@ -163,12 +159,15 @@ internal sealed class SettingsWindow : Form
         return box;
     }
 
-    private void AddCheck(string text, Func<bool> get, Action<bool> set)
+    private void AddChecks(params Option[] options)
     {
-        var box = new CheckBox { Text = text, AutoSize = true };
-        _controlUpdates.Add(() => box.Checked = get());
-        box.CheckedChanged += (_, _) => Apply(() => set(box.Checked));
-        AddUnlabelled(box);
+        foreach (var option in options)
+        {
+            var box = new CheckBox { Text = option.Title, AutoSize = true };
+            _controlUpdates.Add(() => box.Checked = option.IsOn());
+            box.CheckedChanged += (_, _) => Apply(() => option.Set(box.Checked));
+            AddUnlabelled(box);
+        }
     }
 
     private void AddSize()

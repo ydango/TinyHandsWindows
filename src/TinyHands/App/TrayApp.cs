@@ -114,7 +114,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
 
     public bool IsOn => _overlay.IsActive;
     public PointerStyle Style => _overlay.Style;
-    public bool SoundOn => Settings.Current.SoundFor(Style);
+    private bool SoundOn => Settings.Current.SoundFor(Style);
 
     public void Toggle() => _overlay.Toggle();
     public void ClearDrawing() => _overlay.Clear();
@@ -131,7 +131,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _overlay.SetStyle(style);
     }
 
-    public void SetSound(bool on)
+    private void SetSound(bool on)
     {
         var style = Style;
         Settings.Update(s => s.SetSoundFor(style, on));

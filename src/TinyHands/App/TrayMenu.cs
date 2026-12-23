@@ -7,11 +7,9 @@ internal interface ITrayMenuHost
 {
     bool IsOn { get; }
     PointerStyle Style { get; }
-    bool SoundOn { get; }
     void Toggle();
     void ClearDrawing();
     void Pick(PointerStyle style);
-    void SetSound(bool on);
     void ReloadPointers();
     void OpenSettings();
     void Quit();
@@ -47,9 +45,7 @@ internal static class TrayMenu
         menu.Items.Add(pointer);
 
         var sound = new ToolStripMenuItem("Tap sound");
-        sound.DropDownItems.Add(new ToolStripMenuItem(style.IsLaser ? "Play for the laser dot" : "Play for hands", null,
-            (_, _) => app.SetSound(!app.SoundOn))
-        { Checked = app.SoundOn });
+        sound.DropDownItems.Add(Check(Options.SoundFor(style)));
         sound.DropDownItems.Add(new ToolStripSeparator());
         foreach (var (id, title) in TapSound.Available)
         {
@@ -86,15 +82,14 @@ internal static class TrayMenu
         menu.Items.Add(fade);
 
         var options = new ToolStripMenuItem("Options");
-        options.DropDownItems.Add(Check("Show shadow", settings.ShowShadow, v => Settings.Update(s => s.ShowShadow = v)));
-        options.DropDownItems.Add(Check("Bamboo handle", settings.BambooHandle, v => Settings.Update(s => s.BambooHandle = v)));
-        options.DropDownItems.Add(Check("Show toolbar", settings.ShowToolbar, v => Settings.Update(s => s.ShowToolbar = v)));
-        options.DropDownItems.Add(Check("Hold Alt to click for real", settings.AltClicksThrough, v => Settings.Update(s => s.AltClicksThrough = v)));
-        options.DropDownItems.Add(Check("Double-tap Shift to click through", settings.DoubleShiftClickThrough, v => Settings.Update(s => s.DoubleShiftClickThrough = v)));
+        foreach (var option in Options.ForPointer.Concat(Options.ForUse))
+        {
+            options.DropDownItems.Add(Check(option));
+        }
         options.DropDownItems.Add(new ToolStripSeparator());
         options.DropDownItems.Add(AppPackage.IsPackaged
             ? new ToolStripMenuItem("Start with Windows…", null, (_, _) => AppPackage.OpenStartupSettings())
-            : Check("Start with Windows", StartWithWindows.IsOn, v => StartWithWindows.IsOn = v));
+            : Check(Options.StartWithWindows));
         menu.Items.Add(options);
 
         menu.Items.Add(new ToolStripSeparator());
@@ -103,8 +98,11 @@ internal static class TrayMenu
         menu.Items.Add(new ToolStripMenuItem("Quit TinyHands", null, (_, _) => app.Quit()));
     }
 
-    private static ToolStripMenuItem Check(string text, bool value, Action<bool> set) =>
-        new(text, null, (_, _) => set(!value)) { Checked = value };
+    private static ToolStripMenuItem Check(Option option)
+    {
+        bool on = option.IsOn();
+        return new(option.MenuTitle, null, (_, _) => option.Set(!on)) { Checked = on };
+    }
 
     private static void TogglePin(PointerStyle style) =>
         Settings.Update(s =>
