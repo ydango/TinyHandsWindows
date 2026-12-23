@@ -4,6 +4,8 @@ name: Mutation tests
 on:
   schedule:
     - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  pull_request:
+    paths: [.config/dotnet-tools.json] # a new version of Stryker: does it still work here?
   workflow_dispatch:
 
 permissions:

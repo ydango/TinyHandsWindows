@@ -98,7 +98,8 @@ dotnet tool restore        # once
 dotnet stryker --config-file tests/stryker-config.json    # about 5 minutes; opens nothing, writes an HTML report to StrykerOutput\
 ```
 
-GitHub runs it every Monday (`.github/workflows/mutation.yml`), and you can start it by hand from the Actions page. It
+GitHub runs it every Monday (`.github/workflows/mutation.yml`) and on pull requests that change the version of Stryker, such
+as Dependabot's. You can also start it by hand from the Actions page. It
 fails if the tests catch less than 70% of the planted bugs. Don't aim for 100%: many of the rest are harmless, such as
 a colour, a name, or `<` instead of `<=` on a pixel. It leaves out `RandomInputTests`, whose results differ each time. The list of classes is in `tests/stryker-config.json`; keep it in step
 with `$logic` in `scripts/coverage.ps1`. `Bamboo` is left out because it is nearly all shading.
