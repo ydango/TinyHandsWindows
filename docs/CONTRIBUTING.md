@@ -141,13 +141,17 @@ are left out of Release builds on purpose, so a shipped exe has no command that 
 
 ## Pull requests
 
+Everyone taking part is expected to follow the [code of conduct](https://github.com/ydango/TinyHandsWindows/blob/main/docs/CODE_OF_CONDUCT.md).
+For anything bigger than a small fix, open an issue first, so you don't spend time on something that won't be merged.
+
 - Keep each PR to one change, and say in the description how you checked it.
 - No third-party packages ship with TinyHands, and CI fails if one would (`scripts/check-shipped.ps1`). Packages that are only
   used to build or test are fine.
 - CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-win-x64` folder you can try.
 - The hand pictures and sounds belong to the original project and are not committed; `scripts/fetch-assets.ps1`
   downloads them from a pinned commit. It also clears the colours stored in the see-through parts of the pictures, which
-  makes the files 70% smaller without changing how a hand looks.
+  makes the files 70% smaller without changing how a hand looks, and fills in the plush hand's white stitches, most of which
+  are holes in the original.
 
 ## Building the setup program
 
@@ -195,16 +199,20 @@ start other programs, and TinyHands uses it to open the hands folder and Windows
 
 ## Making a release
 
-Push a tag with the version number:
+Set the new version in `src/TinyHands/TinyHands.csproj` and at the top of `scripts/build-package.ps1`, push that to `main`,
+and wait for the build to pass. The files in a release get their version from the tag, whatever those two say, but your own
+builds and test packages use them.
+
+Then push a tag with the version number:
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.2.3
+git push origin v1.2.3
 ```
 
 GitHub tests and builds that version, then puts the zip and the setup program in a **draft** on the Releases
-page (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. The version comes from the tag, so there
-is nothing to change in the code. It also records where the files were built, so anyone can check a download.
+page (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. It also records where the files were built,
+so anyone can check a download.
 
 Only the second of its two jobs may publish anything, and that one runs no code from this repository. All workflows name
 each GitHub action by its exact commit, which nobody can change later; Dependabot keeps them up to date.

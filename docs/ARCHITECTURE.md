@@ -68,13 +68,17 @@ for the cursor's monitor, and presents. It paces itself with `DwmFlush`, which r
 refresh. When the pointer is still, it checks only ten times a second
 (`Tuning.IdleTickMs`) until something wakes it. When the pointer is off, it does no work at all.
 
-The threads never share mutable objects. They talk in three ways:
+The threads talk in three ways, so that none of them touches another's windows or drawing state:
 
 - **UI → render:** `Overlay.Post(action)` queues work that runs on the render thread. The public `Overlay`
   methods that change the pointer (`Activate`, `SetStyle`, `Clear`…) are each a `Post`.
 - **Render → UI:** `Overlay`'s events (`ActiveChanged`, `MonitorChanged`, `StyleChanged`…) are raised
   through the UI thread's `SynchronizationContext`, so handlers in `TrayApp` run on the UI thread.
 - **Hook → render:** a `ConcurrentQueue<InputEvent>` and an `AutoResetEvent` to wake the render thread.
+
+They do share the settings. Only the UI thread changes `Settings.Current`; the render thread reads single values from it
+whenever it needs them. So don't add a setting there that is only right together with another one, and never change a
+list in the settings that the render thread reads: replace it.
 
 `Overlay` has a `[Conditional("DEBUG")]` assert that its state is only touched on the render thread.
 

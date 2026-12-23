@@ -4,7 +4,7 @@
   TinyHands for Windows runs without them (built-in "Classic" hand, laser dot and a
   synthesized tap sound); with them you get all 36 hands and 15 sounds.
 
-  Downloads about 62 MB and keeps about 18 MB. Most of each picture is see-through, but still has colours stored
+  Downloads about 62 MB and keeps about 19 MB. Most of each picture is see-through, but still has colours stored
   there that nobody can see. Clearing those lets the file compress far better, and what you do see stays exactly the same.
 
   One picture is repaired: most of the plush hand's white stitches are holes in the original, so they looked black over

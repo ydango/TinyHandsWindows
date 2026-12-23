@@ -13,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 20 # it normally takes 3
     defaults:
       run:
         shell: pwsh
@@ -58,6 +59,7 @@ jobs:
   release:
     needs: build
     runs-on: windows-latest
+    timeout-minutes: 10
     permissions:
       contents: write # to create the release
       id-token: write # these two are to record where the files were built

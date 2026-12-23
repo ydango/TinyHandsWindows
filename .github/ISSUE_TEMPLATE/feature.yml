@@ -1,0 +1,29 @@
+name: Feature request
+description: Something TinyHands could do, or do better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the Windows version. Ideas for new hands or sounds, or for the macOS app, belong in [nilbuild/tinyhand](https://github.com/nilbuild/tinyhand).
+
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: The situation, rather than the solution. For example, "in a video call, people lose sight of the hand when…"
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like TinyHands to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do now instead?
+      description: Another app or a workaround, if there is one.

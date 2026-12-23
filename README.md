@@ -170,8 +170,9 @@ ChatGPT is not included, but you can add your own picture (see [Custom hands](#c
 
 ## Contributing
 
-See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for how the code is organised, how to run the tests, and the
-developer-only checks.
+[Report a bug or suggest a feature](https://github.com/ydango/TinyHandsWindows/issues/new/choose). To change the code, see
+[CONTRIBUTING.md](docs/CONTRIBUTING.md) for how it is organised, how to run the tests, and the developer-only checks.
+Please follow the [code of conduct](docs/CODE_OF_CONDUCT.md).
 
 ## Safety
 

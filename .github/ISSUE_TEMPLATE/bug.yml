@@ -32,8 +32,8 @@ body:
     id: version
     attributes:
       label: TinyHands version
-      description: The last line with "started" in the log shows it. So does Windows Settings, under Apps → Installed apps, if you used the setup program.
-      placeholder: 1.2.1
+      description: It is at the bottom of the settings window, which opens from the tray icon's right-click menu. Before 1.2.3, look for the last line with "started" in the log.
+      placeholder: 1.2.4
     validations:
       required: true
 
