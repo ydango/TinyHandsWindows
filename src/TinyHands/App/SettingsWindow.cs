@@ -57,7 +57,7 @@ internal sealed class SettingsWindow : Form
         }
         else
         {
-            AddCheck("Start with Windows", () => Settings.LaunchAtLogin, v => Settings.LaunchAtLogin = v);
+            AddCheck("Start with Windows", () => StartWithWindows.IsOn, v => StartWithWindows.IsOn = v);
         }
 
         AddHeading("About");

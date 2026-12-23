@@ -226,10 +226,10 @@ public class TrayMenuTests : AppFolderTests
         Assert.That(Item(item).Checked, Is.False);
         Click(item);
         Reopen();
-        Assert.That(Settings.LaunchAtLogin, Is.True);
+        Assert.That(StartWithWindows.IsOn, Is.True);
         Assert.That(Item(item).Checked, Is.True);
         Click(item);
-        Assert.That(Settings.LaunchAtLogin, Is.False);
+        Assert.That(StartWithWindows.IsOn, Is.False);
     }
 
     /// Stands in for the app, and notes what the menu asks of it.

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Win32;
 
 namespace TinyHands;
 
@@ -123,31 +122,6 @@ internal sealed class Settings
         catch (Exception e)
         {
             Log.Write($"could not save settings: {e.Message}");
-        }
-    }
-
-    // ---- launch at login (HKCU Run key; a package uses Windows Settings instead) ----
-    /// Only the tests change it, to stay away from what really starts with Windows.
-    internal static string RunKey { get; set; } = @"Software\Microsoft\Windows\CurrentVersion\Run";
-
-    public static bool LaunchAtLogin
-    {
-        get
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue("TinyHands") is string;
-        }
-        set
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value)
-            {
-                key.SetValue("TinyHands", $"\"{Environment.ProcessPath}\"");
-            }
-            else
-            {
-                key.DeleteValue("TinyHands", false);
-            }
         }
     }
 }

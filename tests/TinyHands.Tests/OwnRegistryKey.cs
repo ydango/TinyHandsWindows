@@ -6,18 +6,18 @@ namespace TinyHands.Tests;
 internal sealed class OwnRegistryKey : IDisposable
 {
     public string Path { get; } = $@"Software\TinyHands.Tests.{Guid.NewGuid():N}";
-    public string RealRunKey { get; } = Settings.RunKey;
+    public string RealRunKey { get; } = StartWithWindows.RunKey;
     public string RealLinkKey { get; } = UrlScheme.Key;
 
     public OwnRegistryKey()
     {
-        Settings.RunKey = Path;
+        StartWithWindows.RunKey = Path;
         UrlScheme.Key = $@"{Path}\tinyhands";
     }
 
     public void Dispose()
     {
-        Settings.RunKey = RealRunKey;
+        StartWithWindows.RunKey = RealRunKey;
         UrlScheme.Key = RealLinkKey;
         Registry.CurrentUser.DeleteSubKeyTree(Path, throwOnMissingSubKey: false);
     }

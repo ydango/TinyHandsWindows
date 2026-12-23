@@ -94,7 +94,7 @@ internal static class TrayMenu
         options.DropDownItems.Add(new ToolStripSeparator());
         options.DropDownItems.Add(AppPackage.IsPackaged
             ? new ToolStripMenuItem("Start with Windows…", null, (_, _) => AppPackage.OpenStartupSettings())
-            : Check("Start with Windows", Settings.LaunchAtLogin, v => Settings.LaunchAtLogin = v));
+            : Check("Start with Windows", StartWithWindows.IsOn, v => StartWithWindows.IsOn = v));
         menu.Items.Add(options);
 
         menu.Items.Add(new ToolStripSeparator());

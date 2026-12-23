@@ -35,14 +35,14 @@ public class RegistryTests
     [Test]
     public void Start_with_windows_is_off_until_it_is_turned_on()
     {
-        Assert.That(Settings.LaunchAtLogin, Is.False);
+        Assert.That(StartWithWindows.IsOn, Is.False);
     }
 
     [Test]
     public void Start_with_windows_runs_this_exe()
     {
-        Settings.LaunchAtLogin = true;
-        Assert.That(Settings.LaunchAtLogin, Is.True);
+        StartWithWindows.IsOn = true;
+        Assert.That(StartWithWindows.IsOn, Is.True);
         // Quoted: without quotes, Windows would stop at the first space in the path.
         Assert.That(Read("", "TinyHands"), Is.EqualTo($"\"{Environment.ProcessPath}\""));
     }
@@ -51,12 +51,12 @@ public class RegistryTests
     public void Turning_start_with_windows_off_leaves_other_programs_alone()
     {
         using (var key = Registry.CurrentUser.CreateSubKey(_key)) key.SetValue("Another app", "other.exe");
-        Settings.LaunchAtLogin = true;
-        Settings.LaunchAtLogin = false;
-        Assert.That(Settings.LaunchAtLogin, Is.False);
+        StartWithWindows.IsOn = true;
+        StartWithWindows.IsOn = false;
+        Assert.That(StartWithWindows.IsOn, Is.False);
         Assert.That(Read("", "TinyHands"), Is.Null);
         Assert.That(Read("", "Another app"), Is.EqualTo("other.exe"));
-        Assert.DoesNotThrow(() => Settings.LaunchAtLogin = false, "already off");
+        Assert.DoesNotThrow(() => StartWithWindows.IsOn = false, "already off");
     }
 
     [Test]
