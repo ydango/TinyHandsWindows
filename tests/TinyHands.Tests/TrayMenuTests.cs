@@ -223,7 +223,7 @@ public class TrayMenuTests : AppFolderTests
         Assert.That(Texts("Options"), Is.EqualTo(new[]
         {
             "Show shadow", "Bamboo handle", "Show toolbar", "Hide toolbar from viewers",
-            "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
+            "Hold Alt to click for real", "Double-tap Shift to click through", "Use the hand as the mouse", "Start with Windows",
         }));
     }
 
@@ -233,6 +233,7 @@ public class TrayMenuTests : AppFolderTests
     [TestCase("Hide toolbar from viewers", nameof(Settings.HideToolbarFromViewers))]
     [TestCase("Hold Alt to click for real", nameof(Settings.AltClicksThrough))]
     [TestCase("Double-tap Shift to click through", nameof(Settings.DoubleShiftClickThrough))]
+    [TestCase("Use the hand as the mouse", nameof(Settings.HandAsMouse))]
     public void Each_option_switches_its_own_setting_off_and_on(string text, string setting)
     {
         for (int i = 0; i < 2; i++)

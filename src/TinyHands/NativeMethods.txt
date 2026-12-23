@@ -82,6 +82,7 @@ MA_NOACTIVATE
 GetAsyncKeyState
 RegisterHotKey
 UnregisterHotKey
+SendInput
 VIRTUAL_KEY
 
 // Cursor

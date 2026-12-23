@@ -93,7 +93,9 @@ Windows apps get confused if they see a button release without its press, or a p
 So `ClickRouter` decides at **press** time and remembers: the release of that button always gets the same
 treatment as its press. Some cases let the click through:
 
-- **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses.
+- **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses. With click-through on,
+  Alt does the opposite: the press is swallowed and draws. `ClickRouter.GoesThrough` decides. The "Use the hand as the mouse" option
+  is click-through that is on from the start.
 - **Over the toolbar, the settings and help windows, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
   The click goes through untouched, and the normal cursor shows there. Windows keeps its pop-ups in a layer
   above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer.

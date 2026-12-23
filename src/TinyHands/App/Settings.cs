@@ -41,6 +41,12 @@ internal sealed class Settings
     /// Hold Alt while clicking to send a real click.
     public bool AltClicksThrough { get; set; } = true;
     public bool DoubleShiftClickThrough { get; set; } = true;
+    /// The hand works as the normal mouse: clicks go through from the start, and holding Alt draws.
+    public bool HandAsMouse { get; set; }
+
+    /// Whether holding Alt draws while clicks go through.
+    public bool AltDraws() => AltClicksThrough || HandAsMouse;
+
     public bool ShowToolbar { get; set; } = true;
     /// Keep the toolbar out of screen shares and recordings.
     public bool HideToolbarFromViewers { get; set; }

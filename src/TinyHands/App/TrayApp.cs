@@ -58,8 +58,9 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         };
         _overlay.ClickThroughChanged += on =>
         {
-            _clickThrough = on;
-            _toolbar.SetClickThrough(on);
+            SetClickThrough(on);
+            var hint = Messages.ClickThrough(on);
+            _toolbar.ShowHint(hint.Text, hint.Ms);
             WriteState();
         };
         _overlay.StyleChanged += style =>
@@ -294,6 +295,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     {
         _icon.Show(on);
         foreach (var window in _windows) window.TopMost = on; // clicks there go through, so nothing else may cover it
+        SetClickThrough(on && Settings.Current.HandAsMouse);
         if (on)
         {
             bool escWorks = _hotkeys.Register(HotEsc, 0, VIRTUAL_KEY.VK_ESCAPE); // Esc is only ours while the pointer is on
@@ -309,9 +311,14 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
             _hotkeys.Unregister(HotEsc);
             _hotkeys.Unregister(HotClear);
             ShowToolbar(false);
-            _clickThrough = false;
         }
         WriteState();
+    }
+
+    private void SetClickThrough(bool on)
+    {
+        _clickThrough = on;
+        _toolbar.SetClickThrough(on);
     }
 
     private void OnHotkey(int id)

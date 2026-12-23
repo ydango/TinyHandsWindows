@@ -16,6 +16,7 @@ public class SettingsTests : TempFolderTests
         Assert.That(s.PointerSize, Is.EqualTo(0.13));
         Assert.That(s.Style, Is.EqualTo("lavender"));
         Assert.That(s.AltClicksThrough, Is.True);
+        Assert.That(s.HandAsMouse, Is.False);
         Assert.That(s.Pinned, Is.Not.Empty);
     }
 

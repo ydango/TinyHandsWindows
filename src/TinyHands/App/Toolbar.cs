@@ -193,10 +193,11 @@ internal sealed class Toolbar : Form
         Invalidate();
     }
 
+    /// Whether to remind the user that clicks go through.
     public void SetClickThrough(bool on)
     {
         _clickThrough = on;
-        ShowHint(on ? "Clicks go through · double-tap Shift to tap again" : "Taps · double-tap Shift to click through", 1800);
+        Relayout();
     }
 
     public void ShowHint(string text, int ms)
@@ -223,7 +224,7 @@ internal sealed class Toolbar : Form
     }
 
     /// The text left of the buttons: a passing hint, or a reminder that click-through is on.
-    private string? HintText => _hint ?? (_clickThrough ? "Click-through" : null);
+    internal string? HintText => _hint ?? (_clickThrough ? Messages.ClicksGoThrough : null);
 
     private List<PointerStyle> ShownStyles()
     {

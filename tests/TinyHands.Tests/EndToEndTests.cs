@@ -119,6 +119,53 @@ public class EndToEndTests : AppFolderTests
     }
 
     [Test]
+    public void The_hand_can_be_the_mouse_and_draw_only_while_alt_is_held()
+    {
+        Settings.Current.HandAsMouse = true;
+        TurnOn();
+        Assert.That(Toolbar(t => t.HintText), Is.EqualTo("Hold Alt to draw"));
+        Click(_under.Middle);
+        Eventually(() => (_under.Presses, _under.Releases) == (1, 1), "a click goes through");
+
+        KeyDown(Keys.Menu);
+        var middleOfLine = DrawLine();
+        KeyUp(Keys.Menu);
+        Eventually(() => IsClose(PixelAt(middleOfLine), InkColors.Find("green")!.Fixed!.Value), "the line is on screen");
+        _under.CatchUp();
+        Assert.That((_under.Presses, _under.Releases), Is.EqualTo((1, 1)), "drawing doesn't go through");
+        Assert.That(_under.MenusOpened, Is.Zero, "letting go of Alt doesn't open the app's menu");
+
+        DoubleTapShift();
+        Eventually(() => !_app.Overlay.Input.ClickThrough, "a double tap turns clicks into taps");
+        Tap(Keys.Escape);
+        WaitUntilOff();
+        TurnOn();
+        Assert.That(_app.Overlay.Input.ClickThrough, "it is the mouse again the next time");
+    }
+
+    [Test]
+    public void Switching_the_hand_to_the_mouse_and_back_works_at_once()
+    {
+        TurnOn();
+        OnAppThread(() => Settings.Update(s => s.HandAsMouse = true));
+        Eventually(() => _app.Overlay.Input.ClickThrough, "clicks go through");
+        OnAppThread(() => Settings.Update(s => s.HandAsMouse = false));
+        Eventually(() => !_app.Overlay.Input.ClickThrough, "clicks are taps");
+    }
+
+    [Test]
+    public void The_reminder_that_clicks_go_through_is_gone_the_next_time()
+    {
+        TurnOn();
+        DoubleTapShift();
+        Eventually(() => Toolbar(t => t.HintText) == "Click-through", "the reminder shows once the hint is over");
+        Tap(Keys.Escape);
+        WaitUntilOff();
+        TurnOn();
+        Assert.That(Toolbar(t => t.HintText), Is.Null);
+    }
+
+    [Test]
     public void Scrolling_reaches_the_app_underneath()
     {
         TurnOn();
@@ -137,15 +184,7 @@ public class EndToEndTests : AppFolderTests
     public void Dragging_draws_a_line_that_the_app_underneath_never_notices()
     {
         TurnOn();
-        var start = _under.At(0.2, 0.2);
-        var end = _under.At(0.8, 0.2);
-        var middleOfLine = _under.At(0.5, 0.2);
-        MoveTo(start);
-        Press();
-        for (int x = start.X; x < end.X; x += 15) MoveTo(new Point(x, start.Y));
-        MoveTo(end);
-        Release();
-        MoveTo(_under.At(0.5, 0.8)); // the hand hangs below the cursor, so this uncovers the line
+        var middleOfLine = DrawLine();
 
         var green = InkColors.Find("green")!.Fixed!.Value;
         Eventually(() => IsClose(PixelAt(middleOfLine), green), "the line is on screen, in the chosen color");
@@ -153,6 +192,20 @@ public class EndToEndTests : AppFolderTests
 
         Tap(Keys.ControlKey, Keys.Menu, Keys.X);
         Eventually(() => IsClose(PixelAt(middleOfLine), _under.Color), "Ctrl+Alt+X clears it");
+    }
+
+    /// Drags across the window underneath. Returns the middle of the line that should be there now.
+    private Point DrawLine()
+    {
+        var start = _under.At(0.2, 0.2);
+        var end = _under.At(0.8, 0.2);
+        MoveTo(start);
+        Press();
+        for (int x = start.X; x < end.X; x += 15) MoveTo(new Point(x, start.Y));
+        MoveTo(end);
+        Release();
+        MoveTo(_under.At(0.5, 0.8)); // the hand hangs below the cursor, so this uncovers the line
+        return _under.At(0.5, 0.2);
     }
 
     // ---- on, off and the cursor ----
@@ -385,7 +438,7 @@ public class EndToEndTests : AppFolderTests
     private sealed class AppUnderneath : Form
     {
         private readonly Thread _thread;
-        private volatile int _presses, _releases, _scrolled;
+        private volatile int _presses, _releases, _scrolled, _menusOpened;
         private volatile object _lastMove = Point.Empty;
         private Rectangle _area;
 
@@ -411,6 +464,7 @@ public class EndToEndTests : AppFolderTests
         public int Presses => _presses;
         public int Releases => _releases;
         public int Scrolled => _scrolled;
+        public int MenusOpened => _menusOpened;
 
         public Point Middle => At(0.5, 0.5);
         public Point At(double x, double y) => new(_area.X + (int)(_area.Width * x), _area.Y + (int)(_area.Height * y));
@@ -421,7 +475,7 @@ public class EndToEndTests : AppFolderTests
         public void Forget()
         {
             CatchUp();
-            _presses = _releases = _scrolled = 0;
+            _presses = _releases = _scrolled = _menusOpened = 0;
         }
 
         /// Waits until everything sent so far has arrived: input keeps its order, so once a mouse move gets
@@ -438,7 +492,7 @@ public class EndToEndTests : AppFolderTests
             const int mouseMove = 0x200, leftDown = 0x201, leftUp = 0x202, leftAgain = 0x203, rightDown = 0x204, rightUp = 0x205, rightAgain = 0x206, wheel = 0x20A, sysCommand = 0x112, keyMenu = 0xF100;
             switch (m.Msg)
             {
-                case sysCommand when ((int)m.WParam & 0xFFF0) == keyMenu: return; // Alt must not open the window menu
+                case sysCommand when ((int)m.WParam & 0xFFF0) == keyMenu: Interlocked.Increment(ref _menusOpened); return; // but don't open it: it would get in the way
                 case mouseMove: _lastMove = PointToScreen(new Point((short)(m.LParam & 0xFFFF), (short)((m.LParam >> 16) & 0xFFFF))); break;
                 // The "again" ones replace the press when it is the second of a double-click.
                 case leftDown or rightDown or leftAgain or rightAgain: Interlocked.Increment(ref _presses); break;

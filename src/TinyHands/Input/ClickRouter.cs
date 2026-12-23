@@ -17,8 +17,13 @@ internal sealed class ClickRouter
         Array.Clear(_interact);
     }
 
+    /// Alt does the opposite of what clicks do now. While they are taps, it clicks for real, if `altClicks`.
+    /// While they go through, it taps and draws, if `altDraws`.
+    public static bool GoesThrough(bool clickThrough, bool alt, bool altClicks, bool altDraws) =>
+        clickThrough ? !(alt && altDraws) : alt && altClicks;
+
     /// <param name="suspended">One of our menus is open: everything goes through, unreported.</param>
-    /// <param name="interact">Alt is held or click-through is on: the click goes through, and the hand presses.</param>
+    /// <param name="interact">A click for real, as <see cref="GoesThrough"/> decides: it goes through, and the hand presses.</param>
     /// <param name="overPassThrough">The press is on our toolbar or the taskbar.</param>
     /// <returns>True to swallow the event.</returns>
     public bool Down(int button, int x, int y, bool suspended, bool interact, bool overPassThrough, out InputEvent? report)

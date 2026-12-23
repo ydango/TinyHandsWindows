@@ -38,6 +38,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private string _lastPoseKey = "";
     private RectangleF _lastPoseBox;
     private RectangleF _pendingDirty;
+    private bool _handAsMouse; // as in the settings when they were last applied
     private bool _systemCursorShown; // over the toolbar or taskbar the normal cursor replaces the hand
 
     private long _lastFrame;
@@ -105,12 +106,14 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
 
     public void SettingsChanged() => Post(() =>
     {
+        bool wasMouse = _handAsMouse;
         ApplyInputSettings();
         _lastPoseKey = "";
-        if (!Settings.Current.DoubleShiftClickThrough && Input.ClickThrough)
+        // Without the double tap there is no way back, so clicks then do what the settings say.
+        if (_active && (_handAsMouse != wasMouse || !Settings.Current.DoubleShiftClickThrough) && Input.ClickThrough != _handAsMouse)
         {
-            Input.ClickThrough = false;
-            Raise(() => ClickThroughChanged?.Invoke(false));
+            Input.ClickThrough = _handAsMouse;
+            ClickThroughWasSwitched(_handAsMouse);
         }
     });
 
@@ -195,7 +198,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
             DoSetStyle(_style);
         }
         ApplyInputSettings();
-        Input.SetActive(true);
+        Input.SetActive(true, clickThrough: _handAsMouse);
         _systemCursorShown = false;
         CursorHider.Hide();
         try
@@ -213,7 +216,9 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
 
     private void ApplyInputSettings()
     {
+        _handAsMouse = Settings.Current.HandAsMouse;
         Input.AltClicks = Settings.Current.AltClicksThrough;
+        Input.AltDraws = Settings.Current.AltDraws();
         Input.DoubleShift = Settings.Current.DoubleShiftClickThrough;
     }
 
@@ -375,13 +380,12 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         {
             if (e.Kind == InputKind.ToggleClickThrough)
             {
-                bool on = Input.ClickThrough;
-                if (on)
-                {
-                    _pointer.CancelPress(surface.Ink, now);
-                }
-                Raise(() => ClickThroughChanged?.Invoke(on));
+                ClickThroughWasSwitched(Input.ClickThrough);
                 continue;
+            }
+            if (e.Kind == InputKind.Down && Win32.KeyDown(VIRTUAL_KEY.VK_MENU))
+            {
+                Win32.KeepAltFromOpeningMenu();
             }
             dirty.Include(_pointer.Handle(surface.ToLocal(e), surface.Ink, pen, now, out bool tapped));
             if (tapped)
@@ -394,6 +398,15 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
             dirty.Include(surface.Ink.SetPen(pen)); // Ctrl or Shift pressed or released mid-stroke
         }
         return dirty;
+    }
+
+    private void ClickThroughWasSwitched(bool on)
+    {
+        if (on && _monitors.Current is { } surface)
+        {
+            _pointer.CancelPress(surface.Ink, Environment.TickCount64);
+        }
+        Raise(() => ClickThroughChanged?.Invoke(on));
     }
 
     /// What dragging draws with these settings: Ctrl adds an arrowhead to a line, Shift borrows the other pen.

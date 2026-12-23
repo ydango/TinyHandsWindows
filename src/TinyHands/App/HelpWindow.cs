@@ -12,7 +12,8 @@ internal sealed class HelpWindow : Form
         "Pen button on the toolbar — switch between a line and a yellow highlighter\n" +
         "Color button on the toolbar — choose the line's color\n" +
         "Hold Alt while clicking — click for real\n" +
-        "Double-tap Shift — let every click through, until you double-tap again\n" +
+        "Double-tap Shift — let every click through, until you double-tap again. Meanwhile, hold Alt to draw\n" +
+        "To use the hand as your normal mouse — turn on Use the hand as the mouse, under Options in the tray menu\n" +
         "Ctrl+Alt+X — clear the drawing\n" +
         "Esc — clear everything and turn the pointer off\n\n" +
         "In a video call, share your whole screen. To share a single window, right-click the tray icon, choose the window under " +

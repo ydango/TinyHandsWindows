@@ -37,6 +37,24 @@ public class MessagesTests : AppFolderTests
         Assert.That(Messages.PointerOn(escWorks: true), Is.EqualTo(((ToolbarHint?)null, (Notice?)null)));
     }
 
+    [Test]
+    public void Explains_the_hand_as_the_mouse_when_it_is_used_that_way()
+    {
+        Settings.Current.HandAsMouse = true;
+        Assert.That(Messages.PointerOn(escWorks: true).Hint!.Text, Does.StartWith("Click as usual · Alt+drag to draw").And.EndWith("Esc to exit"));
+        Assert.That(Messages.ClicksGoThrough, Is.EqualTo("Hold Alt to draw"));
+    }
+
+    [TestCase(true, true, "Clicks go through · hold Alt to draw · double-tap Shift to tap again")]
+    [TestCase(true, false, "Clicks go through")]
+    [TestCase(false, true, "Taps · double-tap Shift to click through")]
+    [TestCase(false, false, "Taps")]
+    public void Mentions_only_the_keys_that_do_something(bool on, bool keysWork, string text)
+    {
+        Settings.Current.AltClicksThrough = Settings.Current.DoubleShiftClickThrough = keysWork;
+        Assert.That(Messages.ClickThrough(on).Text, Is.EqualTo(text));
+    }
+
     [TestCase(false, "Click to tap")]
     [TestCase(true, "Another app is using Esc")]
     public void Says_how_to_turn_it_off_every_time_esc_is_taken(bool usedBefore, string start)

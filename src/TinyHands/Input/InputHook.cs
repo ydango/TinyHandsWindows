@@ -38,6 +38,7 @@ internal sealed class InputHook
     private volatile bool _suspended;
     private volatile bool _clickThrough;
     private volatile bool _altClicks = true;
+    private volatile bool _altDraws = true;
     private volatile bool _doubleShift = true;
     private Rectangle[] _passThrough = Array.Empty<Rectangle>();
 
@@ -63,6 +64,7 @@ internal sealed class InputHook
     public bool ClickThrough { get => _clickThrough; set => _clickThrough = value; }
     public bool Suspended { get => _suspended; set => _suspended = value; }
     public bool AltClicks { set => _altClicks = value; }
+    public bool AltDraws { set => _altDraws = value; }
     public bool DoubleShift { set => _doubleShift = value; }
 
     /// Screen rectangles (physical pixels) where clicks go to the app underneath: our toolbar, the taskbar.
@@ -103,10 +105,10 @@ internal sealed class InputHook
         ready.Wait();
     }
 
-    public void SetActive(bool active)
+    public void SetActive(bool active, bool clickThrough = false)
     {
         _active = active;
-        _clickThrough = false;
+        _clickThrough = clickThrough;
         PInvoke.PostThreadMessage(_threadId, active ? MsgInstall : MsgUninstall, default, default);
     }
 
@@ -181,7 +183,7 @@ internal sealed class InputHook
         if (down)
         {
             _shiftTaps.OtherInput();
-            bool interact = _clickThrough || (_altClicks && Win32.KeyDown(VIRTUAL_KEY.VK_MENU));
+            bool interact = ClickRouter.GoesThrough(_clickThrough, Win32.KeyDown(VIRTUAL_KEY.VK_MENU), _altClicks, _altDraws);
             swallow = _router.Down(b, x, y, _suspended, interact, IsOverPassThrough(x, y), out report);
         }
         else

@@ -112,6 +112,18 @@ public class ToolbarTests
     }
 
     [Test]
+    public void Reminds_the_user_for_as_long_as_clicks_go_through()
+    {
+        Assert.That(_bar.HintText, Is.Null);
+        _bar.SetClickThrough(true);
+        Assert.That(_bar.HintText, Is.EqualTo("Click-through"));
+        _bar.ShowHint("A hint", 10000);
+        Assert.That(_bar.HintText, Is.EqualTo("A hint"), "a passing hint comes first");
+        _bar.SetClickThrough(false);
+        Assert.That(_bar.HintText, Is.EqualTo("A hint"));
+    }
+
+    [Test]
     public void Closing_it_while_a_hint_shows_is_fine()
     {
         Exception? error = null;

@@ -13,6 +13,18 @@ internal static class Win32
     /// True while the key is held down, whichever app has the focus.
     public static bool KeyDown(VIRTUAL_KEY key) => (PInvoke.GetAsyncKeyState((int)key) & 0x8000) != 0;
 
+    /// Alt pressed and released with nothing in between opens the menu of the app in front. So when TinyHands has kept a click with
+    /// Alt from the app, this presses a key that does nothing in its place.
+    public static unsafe void KeepAltFromOpeningMenu()
+    {
+        const VIRTUAL_KEY unassigned = (VIRTUAL_KEY)0xE8;
+        var input = stackalloc INPUT[2];
+        input[0].type = input[1].type = INPUT_TYPE.INPUT_KEYBOARD;
+        input[0].Anonymous.ki.wVk = input[1].Anonymous.ki.wVk = unassigned;
+        input[1].Anonymous.ki.dwFlags = KEYBD_EVENT_FLAGS.KEYEVENTF_KEYUP;
+        _ = PInvoke.SendInput(2, input, sizeof(INPUT));
+    }
+
     /// Every standard system cursor: the arrow, the I-beam, the hourglass and so on.
     public static readonly SYSTEM_CURSOR_ID[] SystemCursors =
     [

@@ -60,6 +60,21 @@ public class ClickRouterTests
         Assert.That(_last!.Value.Kind, Is.EqualTo(InputKind.InteractUp));
     }
 
+    [TestCase(false, false, false)]
+    [TestCase(false, true, true, Description = "Alt clicks for real")]
+    [TestCase(true, false, true)]
+    [TestCase(true, true, false, Description = "Alt draws")]
+    public void Alt_does_the_opposite_of_what_clicks_do_now(bool clickThrough, bool alt, bool goesThrough)
+    {
+        Assert.That(ClickRouter.GoesThrough(clickThrough, alt, altClicks: true, altDraws: true), Is.EqualTo(goesThrough));
+    }
+
+    [Test]
+    public void Alt_changes_nothing_when_it_is_switched_off([Values] bool clickThrough, [Values] bool alt)
+    {
+        Assert.That(ClickRouter.GoesThrough(clickThrough, alt, altClicks: false, altDraws: false), Is.EqualTo(clickThrough));
+    }
+
     [Test]
     public void Clicks_on_the_toolbar_or_taskbar_go_through()
     {

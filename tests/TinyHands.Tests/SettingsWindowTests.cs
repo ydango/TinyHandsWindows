@@ -72,7 +72,8 @@ public class SettingsWindowTests : AppFolderTests
         {
             "Show shadow", "Bamboo handle", "Play for hands", "Play for the laser dot",
             "Show the toolbar while the pointer is on", "Hide the toolbar from screen shares and recordings",
-            "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
+            "Hold Alt to click for real", "Double-tap Shift to click through",
+            "Use the hand as the normal mouse, and hold Alt to draw", "Start with Windows",
         }));
     }
 
@@ -84,6 +85,7 @@ public class SettingsWindowTests : AppFolderTests
     [TestCase("Hide the toolbar from screen shares and recordings", nameof(Settings.HideToolbarFromViewers))]
     [TestCase("Hold Alt to click for real", nameof(Settings.AltClicksThrough))]
     [TestCase("Double-tap Shift to click through", nameof(Settings.DoubleShiftClickThrough))]
+    [TestCase("Use the hand as the normal mouse, and hold Alt to draw", nameof(Settings.HandAsMouse))]
     public void Each_checkbox_changes_its_own_setting(string text, string setting)
     {
         var changed = TestSetup.SwitchesChangedBy(() => Check(text).Checked = !Check(text).Checked);

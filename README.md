@@ -85,7 +85,7 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | Color button on the toolbar | Choose the color of solid lines |
 | Hold **Shift** while drawing | Use the other pen for this line only |
 | Hold **Alt** while clicking | Click for real |
-| Double-tap **Shift** | Let every click through until you double-tap again |
+| Double-tap **Shift** | Let every click through until you double-tap again. Meanwhile, hold **Alt** to draw |
 | **Ctrl+Alt+X** | Clear the drawing |
 | **Esc** | Clear everything and turn the pointer off |
 
@@ -94,6 +94,9 @@ If another app already uses one of these shortcuts, TinyHands tells you and says
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
 to the highlighter, choose the line color, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
 (Search, Start, notifications, quick settings, the icons behind the **^** arrow) always go through.
+
+To use the hand as your normal mouse, right-click the tray icon and turn on **Options → Use the hand as the mouse**.
+Clicks then go through from the start, and the hand draws only while you hold **Alt**.
 
 To keep the toolbar out of screen shares and recordings while you still see it, right-click the tray icon and turn on
 **Options → Hide toolbar from viewers**.
@@ -209,7 +212,8 @@ To report a security problem, see [SECURITY.md](docs/SECURITY.md).
   from your own Windows account only, and only the fixed commands listed above.
 - **No keystrokes recorded.** The keyboard hook exists only while the pointer is on. It looks only at whether
   Shift went down or up and whether some other key was pressed. While the pointer is on, TinyHands also checks
-  whether Ctrl, Shift or Alt is held.
+  whether Ctrl, Shift or Alt is held. The only key it ever presses is one that does nothing: when you draw with Alt held, that
+  stops the app underneath from opening its menu.
 - **No network.** Nothing is downloaded at run time and there is no auto-update. The links in the settings window open in
   your browser, and only when you click them. Release builds contain no
   commands that write to a path they are given.

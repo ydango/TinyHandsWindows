@@ -39,6 +39,18 @@ internal static class Messages
         return notices;
     }
 
+    /// The reminder that stays on the toolbar while clicks go through.
+    public static string ClicksGoThrough => Settings.Current.HandAsMouse ? "Hold Alt to draw" : "Click-through";
+
+    /// What to say when clicks have started or stopped going through, and how to change that.
+    public static ToolbarHint ClickThrough(bool on)
+    {
+        var parts = new List<string> { on ? "Clicks go through" : "Taps" };
+        if (on && Settings.Current.AltDraws()) parts.Add("hold Alt to draw");
+        if (Settings.Current.DoubleShiftClickThrough) parts.Add("double-tap Shift to " + (on ? "tap again" : "click through"));
+        return new ToolbarHint(string.Join(" · ", parts), on ? 3000 : 1800);
+    }
+
     /// What to say when the pointer has been turned on: how to use it the first time, and how to turn it off
     /// if Esc doesn't work. The notice is for when there is no toolbar to say that on.
     public static (ToolbarHint? Hint, Notice? Notice) PointerOn(bool escWorks)
@@ -47,8 +59,10 @@ internal static class Messages
         if (!Settings.Current.HintShown)
         {
             Settings.Update(s => s.HintShown = true);
-            hint = new ToolbarHint("Click to tap · Drag to draw · Ctrl for an arrow · Shift for the highlighter · Alt+click to click for real · "
-                + (escWorks ? "Esc to exit" : EscTaken), 10000);
+            string clicks = Settings.Current.HandAsMouse
+                ? "Click as usual · Alt+drag to draw · Ctrl for an arrow · Shift for the highlighter · "
+                : "Click to tap · Drag to draw · Ctrl for an arrow · Shift for the highlighter · Alt+click to click for real · ";
+            hint = new ToolbarHint(clicks + (escWorks ? "Esc to exit" : EscTaken), 10000);
         }
         var notice = escWorks || Settings.Current.ShowToolbar
             ? null

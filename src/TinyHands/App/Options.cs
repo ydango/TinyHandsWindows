@@ -33,6 +33,8 @@ internal static class Options
             with { MenuTitle = "Hide toolbar from viewers" },
         InSettings("Hold Alt to click for real", s => s.AltClicksThrough, (s, on) => s.AltClicksThrough = on),
         InSettings("Double-tap Shift to click through", s => s.DoubleShiftClickThrough, (s, on) => s.DoubleShiftClickThrough = on),
+        InSettings("Use the hand as the normal mouse, and hold Alt to draw", s => s.HandAsMouse, (s, on) => s.HandAsMouse = on)
+            with { MenuTitle = "Use the hand as the mouse" },
     ];
 
     /// Not for an installed package, which can only open Windows Settings: see <see cref="AppPackage.OpenStartupSettings"/>.
