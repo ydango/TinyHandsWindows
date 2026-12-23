@@ -7,10 +7,6 @@ namespace TinyHands.Tests;
 public class InkDrawingTests
 {
     private const float Width = 6;
-    private const int Fade = 3000;
-
-    [SetUp]
-    public void Fresh() => TestSetup.Reset().FadeSeconds = Fade / 1000.0;
 
     private static Ink Stroke(bool arrow, params PointF[] points)
     {
@@ -129,7 +125,7 @@ public class InkDrawingTests
         var ink = Stroke(arrow: false, new PointF(50, 150), new PointF(250, 150));
         ink.SetPen(new InkPen(Color.Red, Width, Arrow: false, highlighter));
         ink.End(0);
-        ink.Tick(Fade + (long)(Tuning.InkFadeMs / 2));
+        ink.Tick(3000 + (long)(Tuning.InkFadeMs / 2), fadeSeconds: 3);
         using var bmp = Paint(ink);
         Assert.That(bmp.GetPixel(150, 150).A, Is.InRange(least, most));
     }

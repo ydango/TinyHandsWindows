@@ -77,7 +77,8 @@ The threads talk in three ways, so that none of them touches another's windows o
 - **Hook → render:** a `ConcurrentQueue<InputEvent>` and an `AutoResetEvent` to wake the render thread.
 
 They do share the settings. Only the UI thread changes `Settings.Current`; the render thread reads single values from it
-whenever it needs them. So don't add a setting there that is only right together with another one, and never change a
+whenever it needs them. `Overlay` reads them and passes them on, so `Ink`, `PointerPainter`, `ArmGeometry` and `InputHook`
+show what they depend on. Don't add a setting there that is only right together with another one, and never change a
 list in the settings that the render thread reads: replace it.
 
 `Overlay` has a `[Conditional("DEBUG")]` assert that its state is only touched on the render thread.

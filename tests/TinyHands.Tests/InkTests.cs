@@ -14,40 +14,45 @@ public class InkTests
     [Test]
     public void A_stroke_stays_until_the_fade_delay_then_fades_out()
     {
-        TestSetup.Reset().FadeSeconds = 3;
         var ink = Stroke(1000, (10, 10), (50, 50), (90, 20));
-        Assert.That(ink.IsFading, Is.True);
+        Assert.That(ink.IsFading(fadeSeconds: 3), Is.True);
 
-        Assert.That(ink.Tick(1000 + 2999).IsEmpty, Is.True, "still waiting");
+        Assert.That(ink.Tick(1000 + 2999, fadeSeconds: 3).IsEmpty, Is.True, "still waiting");
         Assert.That(ink.Count, Is.EqualTo(1));
 
-        Assert.That(ink.Tick(1000 + 3300).IsEmpty, Is.False, "fading: needs a repaint");
+        Assert.That(ink.Tick(1000 + 3300, fadeSeconds: 3).IsEmpty, Is.False, "fading: needs a repaint");
         Assert.That(ink.Count, Is.EqualTo(1));
 
-        Assert.That(ink.Tick(1000 + 3600).IsEmpty, Is.False, "gone: its area is repainted one last time");
+        Assert.That(ink.Tick(1000 + 3600, fadeSeconds: 3).IsEmpty, Is.False, "gone: its area is repainted one last time");
         Assert.That(ink.Count, Is.Zero);
-        Assert.That(ink.Tick(1000 + 9999).IsEmpty, Is.True);
+        Assert.That(ink.Tick(1000 + 9999, fadeSeconds: 3).IsEmpty, Is.True);
     }
 
     [Test]
     public void Fade_off_keeps_strokes_until_cleared()
     {
-        TestSetup.Reset().FadeSeconds = 0;
         var ink = Stroke(0, (10, 10), (50, 50));
-        Assert.That(ink.IsFading, Is.False);
-        Assert.That(ink.Tick(long.MaxValue / 2).IsEmpty, Is.True);
+        Assert.That(ink.IsFading(fadeSeconds: 0), Is.False);
+        Assert.That(ink.Tick(long.MaxValue / 2, fadeSeconds: 0).IsEmpty, Is.True);
         Assert.That(ink.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void A_very_short_fade_time_still_leaves_half_a_second()
+    {
+        var ink = Stroke(1000, (10, 10), (50, 50));
+        Assert.That(ink.Tick(1000 + 499, fadeSeconds: 0.1).IsEmpty, Is.True);
+        Assert.That(ink.Tick(1000 + 510, fadeSeconds: 0.1).IsEmpty, Is.False);
     }
 
     [Test]
     public void A_stroke_still_being_drawn_never_fades()
     {
-        TestSetup.Reset().FadeSeconds = 1;
         var ink = new Ink();
         ink.Begin(new PointF(0, 0), 4);
         ink.Extend(new PointF(40, 40), false);
         Assert.That(ink.IsDrawing, Is.True);
-        Assert.That(ink.Tick(1_000_000).IsEmpty, Is.True);
+        Assert.That(ink.Tick(1_000_000, fadeSeconds: 1).IsEmpty, Is.True);
         Assert.That(ink.Count, Is.EqualTo(1));
     }
 
@@ -87,7 +92,6 @@ public class InkTests
     [Test]
     public void Clear_removes_everything_and_reports_where()
     {
-        TestSetup.Reset().FadeSeconds = 0;
         var ink = Stroke(0, (10, 10), (50, 50));
         ink.Begin(new PointF(500, 400), 4);
         ink.Extend(new PointF(600, 450), false);
@@ -101,7 +105,6 @@ public class InkTests
     [Test]
     public void Drawing_paints_pixels_inside_the_reported_area_only()
     {
-        TestSetup.Reset().FadeSeconds = 0;
         var ink = new Ink { Color = Color.Red };
         ink.Begin(new PointF(40, 60), 6);
         RectangleF area = RectangleF.Empty;
@@ -127,7 +130,6 @@ public class InkTests
 
     private static Bitmap DrawOnWhite(Action<Ink> draw)
     {
-        TestSetup.Reset().FadeSeconds = 0;
         var ink = new Ink { Color = Tuning.HighlighterColor };
         draw(ink);
         var page = new Bitmap(300, 200);
@@ -221,11 +223,10 @@ public class InkTests
     [Test]
     public void Older_strokes_go_on_fading_while_a_new_one_is_drawn()
     {
-        TestSetup.Reset().FadeSeconds = 3;
         var ink = Stroke(1000, (10, 10), (50, 50));
         ink.Begin(new PointF(100, 100), 4);
-        Assert.That(ink.IsFading, Is.True);
-        Assert.That(ink.Tick(1000 + 3300).IsEmpty, Is.False);
+        Assert.That(ink.IsFading(fadeSeconds: 3), Is.True);
+        Assert.That(ink.Tick(1000 + 3300, fadeSeconds: 3).IsEmpty, Is.False);
     }
 
     [Test]

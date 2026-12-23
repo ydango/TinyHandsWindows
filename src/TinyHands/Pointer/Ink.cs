@@ -24,9 +24,9 @@ internal sealed class Ink
     public Color Color = PointerStyles.Purple;
     public bool IsDrawing => _current != null;
     public int Count => _strokes.Count;
-    public bool IsFading => _strokes.Any(s => s.EndedAt >= 0 && FadeDelayMs > 0);
 
-    private static double FadeDelayMs => Settings.Current.FadeSeconds <= 0 ? 0 : Math.Max(0.5, Settings.Current.FadeSeconds) * 1000;
+    /// Whether a finished stroke is waiting to fade or fading. `fadeSeconds` is as in <see cref="Tick"/>.
+    public bool IsFading(double fadeSeconds) => fadeSeconds > 0 && _strokes.Any(s => s.EndedAt >= 0);
 
     public void Begin(PointF p, float width, bool highlighter = false)
     {
@@ -104,14 +104,15 @@ internal sealed class Ink
         return area;
     }
 
-    /// Advances fades; returns the area that changed.
-    public RectangleF Tick(long now)
+    /// Advances fades; returns the area that changed. Finished strokes stay for `fadeSeconds`
+    /// (at least half a second) before they fade; 0 keeps them until they are cleared.
+    public RectangleF Tick(long now, double fadeSeconds)
     {
-        double delay = FadeDelayMs;
-        if (delay <= 0)
+        if (fadeSeconds <= 0)
         {
             return RectangleF.Empty;
         }
+        double delay = Math.Max(0.5, fadeSeconds) * 1000;
         var area = RectangleF.Empty;
         for (int i = _strokes.Count - 1; i >= 0; i--)
         {

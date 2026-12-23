@@ -88,7 +88,7 @@ public class RenderTests
     [Test]
     public void Ink_is_drawn_with_the_pointer()
     {
-        TestSetup.Reset().FadeSeconds = 0;
+        TestSetup.Reset();
         using var frame = Overlay.RenderFrame(Style(PointerStyles.LaserId), 800, 600, new PointF(700, 500), ink: ink =>
         {
             ink.Color = Color.Blue;

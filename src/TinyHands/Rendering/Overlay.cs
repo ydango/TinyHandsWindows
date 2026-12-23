@@ -291,8 +291,9 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         var dirty = _pendingDirty;
         _pendingDirty = RectangleF.Empty;
         dirty.Include(HandleInput(surface, now));
-        dirty.Include(surface.Ink.Tick(now));
-        bool otherInkFading = FadeInkOnOtherMonitors(now);
+        double fadeSeconds = Settings.Current.FadeSeconds;
+        dirty.Include(surface.Ink.Tick(now, fadeSeconds));
+        bool otherInkFading = FadeInkOnOtherMonitors(now, fadeSeconds);
         UpdateSystemCursor(cursor);
 
         var local = surface.ToLocal(cursor);
@@ -302,14 +303,14 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
 
         if (!dirty.IsEmpty)
         {
-            _frameTimes.Time(() => _painter.Render(surface, dirty, pose, _asset));
+            _frameTimes.Time(() => _painter.Render(surface, dirty, pose, _asset, Look));
         }
 
         return now - _lastMove < Tuning.StillAfterMs
                || settling
                || _pointer.Held
                || surface.Ink.IsDrawing
-               || surface.Ink.IsFading
+               || surface.Ink.IsFading(fadeSeconds)
                || otherInkFading;
     }
 
@@ -324,7 +325,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         {
             // Leaving a monitor: finish any stroke there and take the hand off it. Its ink stays and fades there.
             old.Ink.End(now);
-            _painter.Render(old, _lastPoseBox, null, null);
+            _painter.RenderInk(old, _lastPoseBox);
         }
         _monitors.SwitchTo(monitor);
         _sizeBase = MonitorSurfaces.SizeBaseAt(cursor);
@@ -391,16 +392,16 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
 
     /// Ink left on other monitors keeps fading there; a monitor with nothing left lets its window go.
     /// Returns true while any of it is still fading.
-    private bool FadeInkOnOtherMonitors(long now)
+    private bool FadeInkOnOtherMonitors(long now, double fadeSeconds)
     {
         bool fading = false;
         foreach (var s in _monitors.All.ToArray())
         {
             if (s == _monitors.Current) continue;
-            var changed = s.Ink.Tick(now);
-            if (!changed.IsEmpty) _painter.Render(s, changed, null, null);
+            var changed = s.Ink.Tick(now, fadeSeconds);
+            if (!changed.IsEmpty) _painter.RenderInk(s, changed);
             if (s.Ink.Count == 0) _monitors.Drop(s);
-            else fading |= s.Ink.IsFading;
+            else fading |= s.Ink.IsFading(fadeSeconds);
         }
         return fading;
     }
@@ -435,12 +436,14 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         return dirty;
     }
 
+    private static HandLook Look => new(Settings.Current.ShowShadow, Settings.Current.BambooHandle);
+
     private Pose ComputePose(PointF cursor, float gripX, Size monitor, double press)
     {
         double size = Settings.Current.PointerSize;
         return _style.IsLaser || _asset == null
             ? ArmGeometry.Laser(cursor, _sizeBase, size, press)
-            : ArmGeometry.Hand(_asset.Shape, cursor, gripX, monitor.Height, _sizeBase, size, press, Settings.Current.ShowShadow);
+            : ArmGeometry.Hand(_asset.Shape, cursor, gripX, monitor.Height, _sizeBase, size, press, Look.Shadow);
     }
 
     private void PlayTap()

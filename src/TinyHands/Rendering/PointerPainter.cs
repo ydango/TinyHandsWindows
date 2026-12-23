@@ -4,6 +4,9 @@ using System.Drawing.Imaging;
 
 namespace TinyHands;
 
+/// The user's choices for how a hand is drawn: with a shadow, and on a bamboo cane instead of its own stick.
+internal readonly record struct HandLook(bool Shadow, bool Bamboo);
+
 /// Draws a frame into a surface: clears the changed area, then draws the ink and the pointer
 /// (a hand on a stick, or the laser dot) on top. Used only on the render thread.
 internal sealed class PointerPainter : IDisposable
@@ -23,8 +26,11 @@ internal sealed class PointerPainter : IDisposable
         _bamboo?.Dispose();
     }
 
+    /// Redraws the `dirty` part of a surface with its ink but no pointer, and shows it.
+    public void RenderInk(Surface surface, RectangleF dirty) => Render(surface, dirty, null, null, default);
+
     /// Redraws the `dirty` part of a surface and shows it.
-    public void Render(Surface surface, RectangleF dirty, Pose? pose, HandAsset? hand)
+    public void Render(Surface surface, RectangleF dirty, Pose? pose, HandAsset? hand, HandLook look)
     {
         var g = surface.G;
         var clip = Rectangle.Intersect(Rectangle.FromLTRB(
@@ -45,7 +51,7 @@ internal sealed class PointerPainter : IDisposable
         surface.Ink.Draw(g, clip);
         if (pose != null)
         {
-            DrawPointer(g, pose, hand, surface.Size);
+            DrawPointer(g, pose, hand, look, surface.Size);
         }
         g.ResetTransform();
         g.ResetClip();
@@ -54,7 +60,7 @@ internal sealed class PointerPainter : IDisposable
     }
 
     /// Draws the pointer for a pose. `monitor` is the size of the surface it is on.
-    public void DrawPointer(Graphics g, Pose pose, HandAsset? hand, Size monitor)
+    public void DrawPointer(Graphics g, Pose pose, HandAsset? hand, HandLook look, Size monitor)
     {
         if (pose.Laser || hand == null)
         {
@@ -62,7 +68,7 @@ internal sealed class PointerPainter : IDisposable
         }
         else
         {
-            DrawArm(g, pose, hand, monitor);
+            DrawArm(g, pose, hand, look, monitor);
         }
     }
 
@@ -97,7 +103,7 @@ internal sealed class PointerPainter : IDisposable
 
     /// Draws the hand picture bent to the pose: the hand part is drawn at its true size, and the
     /// stick part is stretched to the pose's stick length, so one picture fits any reach.
-    private void DrawArm(Graphics g, Pose p, HandAsset hand, Size monitor)
+    private void DrawArm(Graphics g, Pose p, HandAsset hand, HandLook look, Size monitor)
     {
         // Scale the picture once for the resting hand size; per-frame drawing then only shrinks it slightly.
         var shape = hand.Shape;
@@ -120,7 +126,7 @@ internal sealed class PointerPainter : IDisposable
         float stickL = Math.Max(0, (float)shape.StickMinX * dw - 2), stickR = Math.Min(dw, (float)shape.StickMaxX * dw + 2);
         float handL = Math.Max(0, (float)shape.HandMinX * dw - 2), handR = Math.Min(dw, (float)shape.HandMaxX * dw + 3);
 
-        if (Settings.Current.ShowShadow)
+        if (look.Shadow)
         {
             g.ResetTransform();
             g.TranslateTransform(p.GripX + p.ShadowX, p.GripY + p.ShadowY);
@@ -132,10 +138,9 @@ internal sealed class PointerPainter : IDisposable
         g.ResetTransform();
         g.TranslateTransform(p.GripX, p.GripY);
         g.RotateTransform(p.Degrees);
-        bool bamboo = Settings.Current.BambooHandle;
-        if (!bamboo) Portion(g, img, 0, stickL, stickR, wrist, stickEnd, MapX, MapStickY);
+        if (!look.Bamboo) Portion(g, img, 0, stickL, stickR, wrist, stickEnd, MapX, MapStickY);
         Portion(g, img, 0, handL, handR, handTop, wrist, MapX, MapHandY);
-        if (bamboo) DrawBamboo(g, p, hand.StickInCuff, monitor);
+        if (look.Bamboo) DrawBamboo(g, p, hand.StickInCuff, monitor);
         g.ResetTransform();
     }
 

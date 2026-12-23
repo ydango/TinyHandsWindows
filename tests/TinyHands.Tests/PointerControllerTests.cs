@@ -12,7 +12,6 @@ public class PointerControllerTests
     [SetUp]
     public void Fresh()
     {
-        TestSetup.Reset().FadeSeconds = 0;
         _p = new PointerController();
         _ink = new Ink();
     }

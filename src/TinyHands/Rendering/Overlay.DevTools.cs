@@ -46,7 +46,7 @@ internal sealed partial class Overlay
         surface.G.SmoothingMode = SmoothingMode.AntiAlias;
         UseAsMainMonitor(surface.Size);
         var pose = ComputePose(cursor, (float)ArmGeometry.GripTargetX(cursor.X, surface.Size.Width), surface.Size, press);
-        _painter.DrawPointer(surface.G, pose, _asset, surface.Size);
+        _painter.DrawPointer(surface.G, pose, _asset, Look, surface.Size);
         surface.G.ResetTransform();
         return pose;
     }
@@ -172,7 +172,7 @@ internal sealed partial class Overlay
             var pose = o.ComputePose(c, (float)grip, surface.Size, 0);
             var dirty = RectangleF.Union(lastBox, pose.Box);
             lastBox = pose.Box;
-            o._painter.Render(surface, dirty, pose, o._asset);
+            o._painter.Render(surface, dirty, pose, o._asset, Look);
             times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
         }
         times.Sort();
