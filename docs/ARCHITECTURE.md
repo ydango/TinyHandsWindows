@@ -210,5 +210,5 @@ same; `AppPackage` notices that it was installed that way, and three things chan
 - **Add a menu item:** `App/TrayMenu.cs`.
 - **Add a setting:** a property in `App/Settings.cs`, then a row in the constructor of `App/SettingsWindow.cs`.
 - **Add a line colour:** `Pointer/InkColors.cs`. The toolbar, the menu and the settings window pick it up.
-- **Add a built-in hand:** `Pointer/PointerStyles.cs`. `HandAsset.Measure` finds the fingertip and the
+- **Add a built-in hand:** `Pointer/PointerStyles.cs`. `HandMeasurer` finds the fingertip and the
   stick by itself.

@@ -15,7 +15,8 @@ src/TinyHands/
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
                SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
-               ArmGeometry, HandAsset, Bamboo (draws the cane), PointerStyles,
+               ArmGeometry, PointerStyles, HandAsset (a hand's picture), HandMeasurer (finds the fingertip and
+               stick in it), HandShadow, ClassicHand (the drawn hand), Bamboo (draws the cane),
                Ink (lines, arrows and the highlighter), InkColors
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
