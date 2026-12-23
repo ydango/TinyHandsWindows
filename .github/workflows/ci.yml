@@ -53,13 +53,25 @@ jobs:
         shell: pwsh
         run: ./scripts/check-shipped.ps1
 
-      - name: Build the setup program, install and uninstall
+      - name: Build the setup program, install, update and uninstall
         shell: pwsh
         run: |
           ./scripts/build-setup.ps1 -Folder publish -Output setup-test/TinyHands-setup.exe
           $app = "$env:LOCALAPPDATA/Programs/TinyHands"
           Start-Process setup-test/TinyHands-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
           if (-not (Test-Path $app/TinyHands.exe)) { throw 'Setup did not install TinyHands.' }
+
+          # A silent update closes TinyHands and starts it again. A silent install doesn't start it.
+          Start-Sleep 3
+          if (Get-Process TinyHands -ErrorAction Ignore) { throw 'A silent install started TinyHands.' }
+          $before = Start-Process $app/TinyHands.exe -PassThru
+          Start-Sleep 5
+          Start-Process setup-test/TinyHands-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+          for ($i = 0; $i -lt 40 -and -not ($after = Get-Process TinyHands -ErrorAction Ignore); $i++) { Start-Sleep -Milliseconds 500 }
+          if (-not $before.HasExited) { throw 'The update did not close TinyHands.' }
+          if (-not $after) { throw 'The update did not start TinyHands again.' }
+          Start-Sleep 5 # it is still running when it is uninstalled
+
           Start-Process $app/unins000.exe '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
           if (Test-Path $app/TinyHands.exe) { throw 'Uninstalling left TinyHands behind.' }
 

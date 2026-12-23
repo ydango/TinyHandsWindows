@@ -201,6 +201,8 @@ menu entry, the script:
 - **closes the running copy** before it installs or uninstalls, by sending `quit` over the same pipe that later launches
   use. It works for any copy, so a new install never hands over to an old one. The mutex and pipe names must match
   `SingleInstance.cs`;
+- **starts it again after a silent update**, such as one by a package manager, if it was running. Otherwise the last page of
+  setup offers to start it;
 - **moves "Start with Windows"** to the installed copy if it was on for a copy from the zip;
 - **removes the links and "Start with Windows"** when uninstalling, if they point at the installed copy. Settings and custom
   hands stay.

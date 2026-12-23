@@ -54,6 +54,9 @@ Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "TinyHands"; Valu
 
 [Run]
 Filename: "{app}\TinyHands.exe"; Description: "Start TinyHands"; Flags: nowait postinstall skipifsilent
+; A silent update has no such box, so it starts TinyHands again if it was running. Explorer does it, so that TinyHands doesn't
+; run as administrator when the update does, and whoever waits for setup doesn't wait for TinyHands too.
+Filename: "{win}\explorer.exe"; Parameters: """{app}\TinyHands.exe"""; Flags: nowait skipifnotsilent; Check: WasRunning
 
 [Code]
 const
@@ -64,6 +67,9 @@ const
   OPEN_EXISTING = 3;
   IDENTIFY_ONLY = $00110000; // whoever listens can see who is calling, but can't act as this user
   INVALID_HANDLE = -1;
+
+var
+  ClosedCopy: Boolean;
 
 function GetCurrentProcessId: DWORD; external 'GetCurrentProcessId@kernel32.dll stdcall';
 function ProcessIdToSessionId(ProcessId: DWORD; var SessionId: DWORD): BOOL; external 'ProcessIdToSessionId@kernel32.dll stdcall';
@@ -109,8 +115,14 @@ end;
 // Called when the user clicks Install. Setup shows the text we return and stops.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  ClosedCopy := CheckForMutexes(Mutexes);
   if not QuitRunningCopy then
     Result := 'TinyHands is still running. Right-click its icon next to the clock, choose Quit, then try again.';
+end;
+
+function WasRunning: Boolean;
+begin
+  Result := ClosedCopy;
 end;
 
 function StartsWithWindows: Boolean;
