@@ -17,6 +17,7 @@ public class StartupTests : AppFolderTests
     private int _cursorRepairs;
     private bool _arrowWasVisible;
     private Thread? _app;
+    private TrayApp? _trayApp;
     private Exception? _failure;
 
     [SetUp]
@@ -29,8 +30,10 @@ public class StartupTests : AppFolderTests
         _cursorRepairs = 0;
         _arrowWasVisible = ArrowIsVisible();
         _app = null;
+        _trayApp = null;
         _failure = null;
-        Settings.Update(s => s.HintShown = true); // no welcome message
+        // No messages: neither the welcome, nor that a copy of TinyHands that is running has the shortcuts.
+        Settings.Update(s => (s.HintShown, s.TakenShortcutsShown) = (true, "Ctrl+Alt+H, Ctrl+Alt+X"));
     }
 
     [TearDown]
@@ -61,7 +64,7 @@ public class StartupTests : AppFolderTests
             try
             {
                 using var claim = SingleInstance.TryClaim(_name, OldName)!;
-                Program.Run(claim, command);
+                Program.Run(claim, command, app => _trayApp = app);
             }
             catch (Exception e)
             {
@@ -71,7 +74,7 @@ public class StartupTests : AppFolderTests
         { IsBackground = true, Name = "TinyHands under test" };
         _app.SetApartmentState(ApartmentState.STA);
         _app.Start();
-        Eventually(() => _failure != null || File.Exists(StateFile.FilePath), "TinyHands started");
+        Eventually(() => _failure != null || (_trayApp != null && File.Exists(StateFile.FilePath)), "TinyHands started");
         Assert.That(_failure, Is.Null);
     }
 
@@ -149,6 +152,46 @@ public class StartupTests : AppFolderTests
         Assert.That(_cursorRepairs, Is.GreaterThan(0), "the cursor is given back");
         using var next = SingleInstance.TryClaim(_name, OldName);
         Assert.That(next, Is.Not.Null);
+    }
+
+    [Test]
+    public void Reloading_reads_the_picture_of_the_hand_in_use_again()
+    {
+        var picture = Path.Combine(PointerStyles.CustomDirectory, "mine.png");
+        ReloadTests.SaveHand(picture, Color.Red);
+        PointerStyles.Reload();
+        try
+        {
+            Settings.Update(s => s.Style = "custom-mine");
+            Start();
+            Eventually(() => State<string>("style") == "custom-mine", "the custom hand is in use");
+
+            File.WriteAllText(picture, "not a picture");
+            _trayApp!.Invoker.Invoke(_trayApp.ReloadPointers);
+            Eventually(() => State<string>("style") == PointerStyles.LaserId, "it noticed that the picture is no good now");
+
+            ReloadTests.SaveHand(picture, Color.Blue);
+            _trayApp.Invoker.Invoke(_trayApp.ReloadPointers);
+            Eventually(() => State<string>("style") == "custom-mine", "and that it has been repaired");
+        }
+        finally
+        {
+            if (_app is { IsAlive: true }) Quit();
+            File.Delete(picture);
+            PointerStyles.Reload();
+        }
+    }
+
+    /// <see cref="CrashTests"/> checks that it also turns the pointer off.
+    [Test]
+    public void An_error_on_the_ui_thread_gives_the_cursor_back_and_tinyhands_carries_on()
+    {
+        Start();
+        _cursorRepairs = 0;
+        _trayApp!.Invoker.BeginInvoke(() => throw new InvalidOperationException("planted"));
+        Eventually(() => _cursorRepairs > 0, "the cursor is given back");
+        Assert.That(Send("pen/highlighter"), Is.True);
+        Eventually(() => State<string>("pen") == "highlighter", "it still takes commands");
     }
 
     [Test]

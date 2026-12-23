@@ -113,7 +113,7 @@ blank one. That changes the cursor for the whole session, so it must be undone i
 | Pointer turned off | `Overlay` calls `CursorHider.Show()` |
 | Pointer over TinyHands' own windows, the taskbar or a Windows pop-up | Shown temporarily, hidden again when it leaves |
 | Quit | `TrayApp.Quit` |
-| Unhandled exception, process exit | Handlers installed in `Program.Main` |
+| Unhandled exception, process exit | Handlers installed in `Program`. An error on the UI thread doesn't end TinyHands, so it also turns the pointer off |
 | A hang | The watchdog (below) |
 | A crash nothing could catch | The next start calls `CursorHider.Restore()` first |
 
@@ -167,7 +167,8 @@ over a named pipe to the one already running, and exits. The pipe:
 All of them are in `%APPDATA%\TinyHands` (a [Windows package](#running-as-a-windows-package) has its own folder):
 
 - `settings.json`: the user's choices. Numbers are clamped to a sensible range when read, and if the file
-  doesn't parse, the defaults are used instead, so a hand-edited file can't break anything.
+  doesn't parse, the defaults are used instead, so a hand-edited file can't break anything. The unreadable file is kept as
+  `settings.damaged.json`. Each save writes `settings.json.new` first and then swaps it in, so a crash can't cut the file short.
 - `state.json`: what TinyHands is doing right now, for scripts. Removed on quit.
 - `tinyhands.log`: events and errors, for troubleshooting. It never records keys or what is on the screen.
 - `hands\`: the user's own hand pictures, which the user puts there (TinyHands only creates the folder). They are size-checked before they are decoded.

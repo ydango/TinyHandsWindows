@@ -42,6 +42,8 @@ internal sealed class Settings
     public bool DoubleShiftClickThrough { get; set; } = true;
     public bool ShowToolbar { get; set; } = true;
     public bool HintShown { get; set; }
+    /// The shortcuts the user has been told another app is using, from <see cref="TakenShortcuts"/>.
+    public string TakenShortcutsShown { get; set; } = "";
 
     /// The pointer size slider's range, as in <see cref="PointerSize"/>.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
@@ -58,7 +60,7 @@ internal sealed class Settings
     public static void Load() => Current = LoadFrom(FilePath);
 
     /// Reads settings from a file. A missing or unreadable file gives the defaults; out-of-range
-    /// values are pulled back into range.
+    /// values are pulled back into range. Saving replaces the file, so a copy of an unreadable one is kept.
     internal static Settings LoadFrom(string path)
     {
         Settings result;
@@ -69,6 +71,7 @@ internal sealed class Settings
         catch (Exception e)
         {
             Log.Write($"settings unreadable, using defaults: {e.Message}");
+            KeepCopy(path);
             result = new Settings();
         }
         result.PointerSize = double.IsFinite(result.PointerSize) ? Math.Clamp(result.PointerSize, MinPointerSize, MaxPointerSize) : Tuning.DefaultPointerSize;
@@ -81,6 +84,18 @@ internal sealed class Settings
         return result;
     }
 
+    private static void KeepCopy(string path)
+    {
+        try
+        {
+            File.Copy(path, Path.ChangeExtension(path, ".damaged.json"), overwrite: true);
+        }
+        catch (Exception e)
+        {
+            Log.Write($"could not keep a copy of the unreadable settings: {e.Message}");
+        }
+    }
+
     public static void Update(Action<Settings> change)
     {
         change(Current);
@@ -91,12 +106,19 @@ internal sealed class Settings
     /// How TinyHands writes its JSON files: indented, so people can read them.
     internal static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    /// Writes a new file and then swaps it in, so a crash or power cut partway through leaves the old one whole.
     public static void Save()
     {
         try
         {
             System.IO.Directory.CreateDirectory(Directory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current, Json));
+            string unfinished = FilePath + ".new";
+            using (var file = File.Create(unfinished))
+            {
+                JsonSerializer.Serialize(file, Current, Json);
+                file.Flush(flushToDisk: true);
+            }
+            File.Move(unfinished, FilePath, overwrite: true);
         }
         catch (Exception e)
         {

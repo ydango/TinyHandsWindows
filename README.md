@@ -86,6 +86,8 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | **Ctrl+Alt+X** | Clear the drawing |
 | **Esc** | Clear everything and turn the pointer off |
 
+If another app already uses one of these shortcuts, TinyHands tells you and says what to do instead.
+
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
 to the highlighter, choose the line color, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
 (Search, Start, notifications, quick settings) always go through.
@@ -125,8 +127,8 @@ Every hand sits on a bamboo cane. To see each hand's own stick instead, right-cl
 ### Custom hands
 
 Drop a PNG of a hand on a stick (fingertip pointing up, stick running down to a wider handle, transparent
-background) into `%APPDATA%\TinyHands\hands`. Then choose **Pointer → Reload pointers**. TinyHands measures the
-fingertip, wrist and stick from the picture's transparency.
+background) into `%APPDATA%\TinyHands\hands`. Then right-click the tray icon and choose **Pointer → Reload pointers**.
+Do the same after changing a picture. TinyHands measures the fingertip, wrist and stick from the picture's transparency.
 
 ## Automation
 
@@ -150,7 +152,8 @@ starts it and then runs the command.
 
 While it runs, TinyHands writes its state to `%APPDATA%\TinyHands\state.json`: `pid`, `on`, `style`, `sound`,
 `clickThrough`, `pen`, and every style with its `id`, `name` and `type`. The file is removed on quit.
-Settings live in `%APPDATA%\TinyHands\settings.json` and a log in `%APPDATA%\TinyHands\tinyhands.log`.
+Settings live in `%APPDATA%\TinyHands\settings.json` (if that file is ever damaged, TinyHands starts with the defaults and
+keeps the old file as `settings.damaged.json`) and a log in `%APPDATA%\TinyHands\tinyhands.log`.
 
 ## How it works
 

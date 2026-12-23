@@ -59,8 +59,15 @@ namespace TinyHands.Tests
 
                 Eventually(ArrowIsVisible, "the cursor is back");
                 if (how != "sudden exit") Eventually(() => ReadLog().Contains("planted"), "the error is in the log", seen: ReadLog);
-                if (ends) Assert.That(app.WaitForExit(15000), Is.True, "it ended");
-                else Assert.That(app.WaitForExit(500), Is.False, "it carries on");
+                if (ends)
+                {
+                    Assert.That(app.WaitForExit(15000), Is.True, "it ended");
+                }
+                else
+                {
+                    Eventually(() => ReadLog().Contains("pointer off"), "the pointer is off, so clicks work again", seen: ReadLog);
+                    Assert.That(app.WaitForExit(500), Is.False, "it carries on");
+                }
             }
             finally
             {

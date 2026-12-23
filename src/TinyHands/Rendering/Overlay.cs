@@ -116,8 +116,8 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     }
 
     /// Called by the watchdog, on its own thread, when the render or UI thread stops responding
-    /// while the pointer is on. Gives the mouse and the cursor back at once, without waiting for
-    /// the stuck thread; the render thread finishes turning off when it recovers.
+    /// while the pointer is on, and after an unexpected error on the UI thread. Gives the mouse and the
+    /// cursor back at once, without waiting for a stuck thread; the render thread finishes turning off when it recovers.
     public void Failsafe(string reason)
     {
         if (!IsActive || _failsafe)
@@ -128,7 +128,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         IsActive = false;
         Input.SetActive(false);
         CursorHider.Show();
-        Log.Write($"watchdog: {reason}; released the mouse and restored the cursor");
+        Log.Write($"{reason}; released the mouse and restored the cursor");
         _thread.Wake.Set();
         Raise(() => { ActiveChanged?.Invoke(false); FailsafeTripped?.Invoke(); });
     }
@@ -152,7 +152,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     {
         if (_failsafe)
         {
-            // The watchdog already released the mouse while this thread was stuck; finish turning off.
+            // Failsafe already released the mouse, perhaps while this thread was stuck; finish turning off.
             _failsafe = false;
             DoDeactivate();
         }

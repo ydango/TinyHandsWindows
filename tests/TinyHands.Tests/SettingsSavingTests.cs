@@ -73,6 +73,31 @@ public class SettingsSavingTests : AppFolderTests
     }
 
     [Test]
+    public void A_save_cut_short_leaves_the_last_good_settings()
+    {
+        Settings.Update(s => s.Style = "robot");
+        File.WriteAllText(InAppFolder("settings.json.new"), "{ \"Style\": \"co"); // as a power cut leaves it
+        Settings.Load();
+        Assert.That(Settings.Current.Style, Is.EqualTo("robot"));
+
+        Settings.Update(s => s.Style = "coral");
+        Settings.Load();
+        Assert.That(Settings.Current.Style, Is.EqualTo("coral"), "and the next save works");
+        Assert.That(Directory.GetFiles(Settings.Directory).Select(Path.GetFileName), Is.EqualTo(new[] { "settings.json" }), "nothing left behind");
+    }
+
+    [Test]
+    public void Damaged_settings_are_kept_when_new_ones_are_saved()
+    {
+        const string damaged = "{ \"Style\": \"robot\", \"Pinned\": [";
+        Directory.CreateDirectory(Settings.Directory);
+        File.WriteAllText(InAppFolder("settings.json"), damaged);
+        Settings.Load();
+        Settings.Update(s => s.HintShown = true);
+        Assert.That(File.ReadAllText(InAppFolder("settings.damaged.json")), Is.EqualTo(damaged));
+    }
+
+    [Test]
     public void A_failed_save_keeps_the_change_and_does_not_crash()
     {
         BlockTheFolder();
