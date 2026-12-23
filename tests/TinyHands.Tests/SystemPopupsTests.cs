@@ -1,3 +1,5 @@
+using Windows.Win32;
+using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHands.Tests;
@@ -31,4 +33,31 @@ public class SystemPopupsTests
     [Test]
     public void Windows_that_let_clicks_through_do_not() =>
         Assert.That(Blocks(7, new Rectangle(0, 0, 3840, 2160), style: 0x082000A8), Is.False);
+
+    [Test, Apartment(ApartmentState.STA)]
+    public void A_popup_known_by_name_counts_only_while_it_is_open()
+    {
+        using var popup = new QuietWindow { Bounds = new Rectangle(-3000, -3000, 200, 100) };
+        var windowClass = Win32.ClassName((HWND)popup.Handle);
+        Assert.That(SystemPopups.FindOpen(windowClass), Has.No.Member(popup.Bounds), "not shown yet");
+        popup.Show();
+        Assert.That(SystemPopups.FindOpen(windowClass), Is.EqualTo(new[] { popup.Bounds }));
+        popup.Hide();
+        Assert.That(SystemPopups.FindOpen(windowClass), Has.No.Member(popup.Bounds), "closed");
+    }
+
+    /// If Windows ever renames it, clicks in it would stop working while the pointer is on.
+    [Test]
+    public void Windows_still_has_the_popup_behind_the_taskbar_arrow()
+    {
+        if (PInvoke.FindWindow("Shell_TrayWnd", null).IsNull) Assert.Ignore("there is no taskbar here");
+        Assert.That(SystemPopups.TrayPopups.Any(name => !PInvoke.FindWindow(name, null).IsNull), Is.True);
+    }
+
+    /// Never takes the focus.
+    private sealed class QuietWindow : Form
+    {
+        public QuietWindow() => (FormBorderStyle, StartPosition, ShowInTaskbar) = (FormBorderStyle.None, FormStartPosition.Manual, false);
+        protected override bool ShowWithoutActivation => true;
+    }
 }

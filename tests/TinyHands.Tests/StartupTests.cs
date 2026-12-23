@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Win32;
+using Windows.Win32.UI.Input.KeyboardAndMouse;
 using static TinyHands.Tests.Desktop;
 
 namespace TinyHands.Tests;
@@ -123,6 +124,19 @@ public class StartupTests : AppFolderTests
         Start();
         using var key = Registry.CurrentUser.OpenSubKey($@"{UrlScheme.Key}\shell\open\command");
         Assert.That(key?.GetValue(null), Is.EqualTo($"\"{Environment.ProcessPath}\" \"%1\""));
+    }
+
+    /// AltGr+X types a letter on many keyboards, and Windows sees AltGr as Ctrl+Alt.
+    [Test, Apartment(ApartmentState.STA)]
+    public void Leaves_ctrl_alt_x_to_others_while_the_pointer_is_off()
+    {
+        const HOT_KEY_MODIFIERS ctrlAlt = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT;
+        using var other = new Hotkeys(_ => { });
+        if (!other.Register(1, ctrlAlt, VIRTUAL_KEY.VK_X)) Assert.Ignore("another app has it, perhaps a copy of TinyHands");
+        other.Unregister(1);
+        Start();
+        Assert.That(other.Register(1, ctrlAlt, VIRTUAL_KEY.VK_X), Is.True);
+        other.Unregister(1);
     }
 
     [Test]

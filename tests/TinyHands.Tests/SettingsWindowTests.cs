@@ -68,7 +68,8 @@ public class SettingsWindowTests : AppFolderTests
         Assert.That(_window.Controls[0].Controls.OfType<CheckBox>().Select(c => c.Text), Is.EqualTo(new[]
         {
             "Show shadow", "Bamboo handle", "Play for hands", "Play for the laser dot",
-            "Show the toolbar while the pointer is on", "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
+            "Show the toolbar while the pointer is on", "Hide the toolbar from screen shares and recordings",
+            "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
         }));
     }
 
@@ -77,6 +78,7 @@ public class SettingsWindowTests : AppFolderTests
     [TestCase("Play for hands", nameof(Settings.HandSound))]
     [TestCase("Play for the laser dot", nameof(Settings.LaserSound))]
     [TestCase("Show the toolbar while the pointer is on", nameof(Settings.ShowToolbar))]
+    [TestCase("Hide the toolbar from screen shares and recordings", nameof(Settings.HideToolbarFromViewers))]
     [TestCase("Hold Alt to click for real", nameof(Settings.AltClicksThrough))]
     [TestCase("Double-tap Shift to click through", nameof(Settings.DoubleShiftClickThrough))]
     public void Each_checkbox_changes_its_own_setting(string text, string setting)

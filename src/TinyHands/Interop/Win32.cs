@@ -23,6 +23,13 @@ internal static class Win32
     /// The instance handle of TinyHands.exe, which window classes and hooks are registered under.
     public static HINSTANCE ThisModule => (HINSTANCE)(IntPtr)PInvoke.GetModuleHandle((string?)null);
 
+    /// The name of a window's class: what kind of window it is.
+    public static string ClassName(HWND window)
+    {
+        Span<char> name = stackalloc char[256]; // Windows allows no longer ones
+        return new string(name[..PInvoke.GetClassName(window, name)]);
+    }
+
     /// The parent that makes a window message-only: never shown, only receives messages.
     public static readonly IntPtr HwndMessage = new(-3);
 }

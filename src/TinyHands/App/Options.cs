@@ -29,6 +29,8 @@ internal static class Options
     public static readonly Option[] ForUse =
     [
         InSettings("Show the toolbar while the pointer is on", s => s.ShowToolbar, (s, on) => s.ShowToolbar = on) with { MenuTitle = "Show toolbar" },
+        InSettings("Hide the toolbar from screen shares and recordings", s => s.HideToolbarFromViewers, (s, on) => s.HideToolbarFromViewers = on)
+            with { MenuTitle = "Hide toolbar from viewers" },
         InSettings("Hold Alt to click for real", s => s.AltClicksThrough, (s, on) => s.AltClicksThrough = on),
         InSettings("Double-tap Shift to click through", s => s.DoubleShiftClickThrough, (s, on) => s.DoubleShiftClickThrough = on),
     ];

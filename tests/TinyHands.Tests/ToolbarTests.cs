@@ -1,3 +1,7 @@
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
+
 namespace TinyHands.Tests;
 
 /// The toolbar's buttons, without showing it. The end-to-end tests click the real one.
@@ -104,6 +108,32 @@ public class ToolbarTests
         Settings.Current.Highlighter = true;
         Assert.That(Button(Toolbar.PenId).Tip(), Does.Contain("solid line"));
     }
+
+    [Test]
+    public void It_and_its_menu_can_be_hidden_from_viewers_and_shown_again()
+    {
+        _ = _bar.OpenMenu.Handle;
+        Assert.That(HiddenFromViewers(), Is.EqualTo((false, false)));
+        Settings.Current.HideToolbarFromViewers = true;
+        _bar.ShowOrHideFromViewers();
+        Assert.That(HiddenFromViewers(), Is.EqualTo((true, true)));
+        Settings.Current.HideToolbarFromViewers = false;
+        _bar.ShowOrHideFromViewers();
+        Assert.That(HiddenFromViewers(), Is.EqualTo((false, false)));
+    }
+
+    [Test]
+    public void It_starts_hidden_from_viewers_if_that_is_the_setting()
+    {
+        Settings.Current.HideToolbarFromViewers = true;
+        using var bar = new Toolbar();
+        Assert.That((IsHiddenFromViewers(bar), IsHiddenFromViewers(bar.OpenMenu)), Is.EqualTo((true, true)));
+    }
+
+    private (bool Toolbar, bool Menu) HiddenFromViewers() => (IsHiddenFromViewers(_bar), IsHiddenFromViewers(_bar.OpenMenu));
+
+    private static bool IsHiddenFromViewers(Control window) =>
+        PInvoke.GetWindowDisplayAffinity((HWND)window.Handle, out uint who) && who == (uint)WINDOW_DISPLAY_AFFINITY.WDA_EXCLUDEFROMCAPTURE;
 
     [Test]
     public void Every_button_has_a_picture()

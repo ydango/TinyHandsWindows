@@ -53,7 +53,7 @@ flowchart LR
     wd -- "Failsafe()" --> HOOK
 ```
 
-**UI thread.** An ordinary WinForms thread running `TrayApp`. It owns the tray icon, the toolbar, the settings window and the
+**UI thread.** An ordinary WinForms thread running `TrayApp`. It owns the tray icon, the toolbar, the settings and help windows and the
 hotkeys, and it handles commands. It never draws the pointer.
 
 **Hook thread.** Created by `InputHook`, and it does nothing but run the low-level hooks. Windows calls a
@@ -94,9 +94,10 @@ So `ClickRouter` decides at **press** time and remembers: the release of that bu
 treatment as its press. Some cases let the click through:
 
 - **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses.
-- **Over the toolbar, the settings window, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
+- **Over the toolbar, the settings and help windows, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
   The click goes through untouched, and the normal cursor shows there. Windows keeps its pop-ups in a layer
-  above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer. `PassThroughAreas` keeps the list of all these places.
+  above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer.
+  The pop-up behind the taskbar's ^ arrow isn't in it, so that one is found by name. `PassThroughAreas` keeps the list of all these places.
 - **One of TinyHands' own menus or drop-down lists is open.** Everything goes through, so it works.
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where

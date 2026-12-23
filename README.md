@@ -22,6 +22,9 @@ to install .NET or have administrator rights.
 A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the pointer on, and press
 **Esc** to turn it off.
 
+**In a video call, share your whole screen, not a single window.** When you share one window, Windows leaves out everything
+drawn over it, so the others won't see the hand or your drawings.
+
 **Windows may warn you the first time.** TinyHands isn't code-signed, so Windows doesn't recognise it and may show
 "Windows protected your PC". If you got the file from the link above and are happy to run it, choose **More info → Run
 anyway**. If you'd rather not, you can build it yourself.
@@ -90,7 +93,10 @@ If another app already uses one of these shortcuts, TinyHands tells you and says
 
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
 to the highlighter, choose the line color, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
-(Search, Start, notifications, quick settings) always go through.
+(Search, Start, notifications, quick settings, the icons behind the **^** arrow) always go through.
+
+To keep the toolbar out of screen shares and recordings while you still see it, right-click the tray icon and turn on
+**Options → Hide toolbar from viewers**.
 
 Drawings fade 4.5 seconds after you finish them. To change that, or to keep them until you clear them, right-click
 the tray icon and choose **Drawings fade after**.
@@ -194,6 +200,9 @@ To report a security problem, see [SECURITY.md](docs/SECURITY.md).
 
 ## Known limits
 
+- If you share a single window, the hand isn't in it. Share the whole screen instead.
+- On keyboards where **AltGr+H** types a character, such as French (Standard), it turns the pointer on or off instead. The same
+  goes for **AltGr+X**, on more keyboards, but only while the pointer is on.
 - Clicks on windows of apps running as administrator may not be blocked unless TinyHands also runs as administrator.
   Running it that way isn't recommended: any program you run can change TinyHands' files, and would gain those rights.
 - The Start menu, Action Center and other shell flyouts draw above every app window, so the hand appears under them.

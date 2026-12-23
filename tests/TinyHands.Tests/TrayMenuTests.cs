@@ -81,6 +81,7 @@ public class TrayMenuTests : AppFolderTests
     [TestCase("Clear drawing", "ClearDrawing")]
     [TestCase("Pointer/Reload pointers", "ReloadPointers")]
     [TestCase("Settings…", "OpenSettings")]
+    [TestCase("How to use", "OpenHelp")]
     [TestCase("Quit TinyHands", "Quit")]
     public void Each_command_does_its_own_thing(string item, string call)
     {
@@ -208,13 +209,15 @@ public class TrayMenuTests : AppFolderTests
     {
         Assert.That(Texts("Options"), Is.EqualTo(new[]
         {
-            "Show shadow", "Bamboo handle", "Show toolbar", "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
+            "Show shadow", "Bamboo handle", "Show toolbar", "Hide toolbar from viewers",
+            "Hold Alt to click for real", "Double-tap Shift to click through", "Start with Windows",
         }));
     }
 
     [TestCase("Show shadow", nameof(Settings.ShowShadow))]
     [TestCase("Bamboo handle", nameof(Settings.BambooHandle))]
     [TestCase("Show toolbar", nameof(Settings.ShowToolbar))]
+    [TestCase("Hide toolbar from viewers", nameof(Settings.HideToolbarFromViewers))]
     [TestCase("Hold Alt to click for real", nameof(Settings.AltClicksThrough))]
     [TestCase("Double-tap Shift to click through", nameof(Settings.DoubleShiftClickThrough))]
     public void Each_option_switches_its_own_setting_off_and_on(string text, string setting)
@@ -260,6 +263,7 @@ public class TrayMenuTests : AppFolderTests
         public void Pick(PointerStyle style) => Calls.Add($"{nameof(Pick)} {style.Id}");
         public void ReloadPointers() => Calls.Add(nameof(ReloadPointers));
         public void OpenSettings() => Calls.Add(nameof(OpenSettings));
+        public void OpenHelp() => Calls.Add(nameof(OpenHelp));
         public void Quit() => Calls.Add(nameof(Quit));
     }
 }

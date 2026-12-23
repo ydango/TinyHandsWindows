@@ -20,7 +20,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     private readonly Hotkeys _hotkeys;
     private readonly Watchdog _watchdog;
     private readonly HashSet<object> _openMenus = [];
-    private SettingsWindow? _settingsWindow;
+    private readonly List<Form> _windows = []; // the settings and help windows, while they are open
     private bool _clickThrough;
 
     public TrayApp()
@@ -83,15 +83,25 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _toolbar.SetSoundOn(SoundOn);
     }
 
-    /// The shortcuts that always work, unless another app has them. Esc is only ours while the pointer is on.
+    private const HOT_KEY_MODIFIERS CtrlAlt = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT;
+
+    /// Takes Ctrl+Alt+H, and finds out whether another app has it or Ctrl+Alt+X.
     private (bool Toggle, bool Clear) RegisterShortcuts()
     {
-        const HOT_KEY_MODIFIERS ctrlAlt = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT;
-        bool toggleWorks = _hotkeys.Register(HotToggle, ctrlAlt, VIRTUAL_KEY.VK_H);
-        bool clearWorks = _hotkeys.Register(HotClear, ctrlAlt, VIRTUAL_KEY.VK_X);
+        bool toggleWorks = _hotkeys.Register(HotToggle, CtrlAlt, VIRTUAL_KEY.VK_H);
         if (!toggleWorks) Log.Write("Ctrl+Alt+H is taken by another app");
-        if (!clearWorks) Log.Write("Ctrl+Alt+X is taken by another app");
+        bool clearWorks = RegisterClear();
+        _hotkeys.Unregister(HotClear);
         return (toggleWorks, clearWorks);
+    }
+
+    /// Ctrl+Alt+X is only ours while the pointer is on. To Windows, AltGr is Ctrl+Alt, and on many keyboards AltGr+X
+    /// types something (ź in Polish, # in Czech), which nobody could type while we have it.
+    private bool RegisterClear()
+    {
+        bool works = _hotkeys.Register(HotClear, CtrlAlt, VIRTUAL_KEY.VK_X);
+        if (!works) Log.Write("Ctrl+Alt+X is taken by another app");
+        return works;
     }
 
     /// <see cref="Quit"/> disconnects these again: they are static, and would keep this object alive.
@@ -110,7 +120,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     /// For the end-to-end tests, which use the real app.
     internal Overlay Overlay => _overlay;
     internal Toolbar Toolbar => _toolbar;
-    internal SettingsWindow? SettingsWindow => _settingsWindow;
+    internal T? OpenWindow<T>() where T : Form => _windows.OfType<T>().FirstOrDefault();
 
     public bool IsOn => _overlay.IsActive;
     public PointerStyle Style => _overlay.Style;
@@ -148,23 +158,36 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         s.Highlighter = false;
     });
 
-    public void OpenSettings()
+    public void OpenSettings() => Open(() =>
     {
-        if (_settingsWindow == null)
+        var window = new SettingsWindow(Pick);
+        window.ListOpenChanged += open => SetMenuOpen(window, open);
+        return window;
+    });
+
+    public void OpenHelp() => Open(() => new HelpWindow());
+
+    /// Opens one of our windows, or brings it to the front if it is open already. Clicks on it work while the pointer is on.
+    private void Open<T>(Func<T> create) where T : Form
+    {
+        var window = OpenWindow<T>();
+        if (window == null)
         {
-            var window = _settingsWindow = new SettingsWindow(Pick) { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), TopMost = IsOn };
-            window.ListOpenChanged += open => SetMenuOpen(window, open);
+            window = create();
+            window.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            window.TopMost = IsOn;
+            _windows.Add(window);
             window.FormClosed += (_, _) =>
             {
-                _settingsWindow = null;
+                _windows.Remove(window);
                 SetMenuOpen(window, false);
                 PublishOwnWindows();
             };
             LetClicksReach(window);
             window.Show();
         }
-        if (_settingsWindow.WindowState == FormWindowState.Minimized) _settingsWindow.WindowState = FormWindowState.Normal;
-        _settingsWindow.Activate();
+        if (window.WindowState == FormWindowState.Minimized) window.WindowState = FormWindowState.Normal;
+        window.Activate();
     }
 
     public void ReloadPointers()
@@ -219,7 +242,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _overlay.Shutdown();
         _hotkeys.Dispose();
         _icon.Dispose();
-        _settingsWindow?.Close();
+        foreach (var window in _windows.ToArray()) window.Close();
         _toolbar.Close();
         Settings.Changed -= OnSettingsChanged;
         SystemEvents.SessionSwitch -= OnSessionSwitch;
@@ -234,11 +257,12 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     private void OnActiveChanged(bool on)
     {
         _icon.Show(on);
-        if (_settingsWindow != null) _settingsWindow.TopMost = on; // clicks there go through, so nothing else may cover it
+        foreach (var window in _windows) window.TopMost = on; // clicks there go through, so nothing else may cover it
         if (on)
         {
             bool escWorks = _hotkeys.Register(HotEsc, 0, VIRTUAL_KEY.VK_ESCAPE); // Esc is only ours while the pointer is on
             if (!escWorks) Log.Write("Esc is taken by another app");
+            RegisterClear();
             ShowToolbar(Settings.Current.ShowToolbar);
             var (hint, notice) = Messages.PointerOn(escWorks);
             if (hint != null) _toolbar.ShowHint(hint.Text, hint.Ms);
@@ -247,6 +271,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         else
         {
             _hotkeys.Unregister(HotEsc);
+            _hotkeys.Unregister(HotClear);
             ShowToolbar(false);
             _clickThrough = false;
         }
@@ -267,6 +292,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     {
         _overlay.SettingsChanged();
         _toolbar.SetSoundOn(SoundOn);
+        _toolbar.ShowOrHideFromViewers();
         _toolbar.Relayout();
         if (_overlay.IsActive) ShowToolbar(Settings.Current.ShowToolbar);
         WriteState();
@@ -300,10 +326,8 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     /// Tells the overlay where our own windows are, so clicks there reach them.
     private void PublishOwnWindows()
     {
-        var windows = new List<Rectangle>();
-        if (_toolbar.Visible) windows.Add(_toolbar.Bounds);
-        if (_settingsWindow is { Visible: true, WindowState: FormWindowState.Normal } settings) windows.Add(settings.Bounds);
-        _overlay.SetOwnWindows([.. windows]);
+        var open = _windows.Prepend(_toolbar).Where(w => w is { Visible: true, WindowState: FormWindowState.Normal });
+        _overlay.SetOwnWindows([.. open.Select(w => w.Bounds)]);
     }
 
     /// While one of our menus or lists is open, every click goes through, so it can be used. Counted per

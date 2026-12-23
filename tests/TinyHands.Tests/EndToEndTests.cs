@@ -240,7 +240,7 @@ public class EndToEndTests : AppFolderTests
     {
         OnAppThread(_app.OpenSettings);
         // Over the counting window, so a click that slipped past it would be noticed.
-        OnAppThread(() => _app.SettingsWindow!.Location = _under.At(0.1, 0.1));
+        OnAppThread(() => _app.OpenWindow<SettingsWindow>()!.Location = _under.At(0.1, 0.1));
         TurnOn();
         _under.Forget();
 
@@ -255,7 +255,7 @@ public class EndToEndTests : AppFolderTests
         })));
         Eventually(() => InSettings<ComboBox>("Line color", c => c.DroppedDown), "the list opens");
         var (list, count) = InSettings<ComboBox>("Line color", c => (OpenListOf(c), c.Items.Count));
-        var window = OnAppThread(() => _app.SettingsWindow!.Bounds);
+        var window = OnAppThread(() => _app.OpenWindow<SettingsWindow>()!.Bounds);
         int red = InkColors.All.ToList().FindIndex(c => c.Id == "red");
         var item = new Point(list.Right - 20, list.Top + (int)((red + 0.5) * list.Height / count));
         Assert.That(window.Contains(item), Is.False, "the list reaches outside the window");
@@ -263,6 +263,21 @@ public class EndToEndTests : AppFolderTests
         Eventually(() => Settings.Current.InkColor == "red", "a click on the list outside the window works");
         _under.CatchUp();
         Assert.That(_under.Presses, Is.Zero, "nothing slipped through");
+    }
+
+    [Test]
+    public void The_help_window_can_be_closed_with_the_mouse_while_the_pointer_is_on()
+    {
+        TurnOn();
+        OnAppThread(_app.OpenHelp);
+        OnAppThread(() => _app.OpenWindow<HelpWindow>()!.Location = _under.At(0.1, 0.1));
+        Click(MiddleOf(OnAppThread(() =>
+        {
+            var ok = _app.OpenWindow<HelpWindow>()!.Controls.Find("OK", searchAllChildren: true).Single();
+            return ok.RectangleToScreen(ok.ClientRectangle);
+        })));
+        Eventually(() => OnAppThread(() => _app.OpenWindow<HelpWindow>() == null), "OK closes it");
+        Assert.That(_app.IsOn, Is.True, "and the pointer stays on");
     }
 
     // ---- the safety promise ----
@@ -329,7 +344,7 @@ public class EndToEndTests : AppFolderTests
     private T OnAppThread<T>(Func<T> read) => _app.Invoker.Invoke(read);
     private T Toolbar<T>(Func<Toolbar, T> read) => OnAppThread(() => read(_app.Toolbar));
     private TResult InSettings<TControl, TResult>(string name, Func<TControl, TResult> read) where TControl : Control =>
-        OnAppThread(() => read((TControl)_app.SettingsWindow!.Controls.Find(name, searchAllChildren: true).Single()));
+        OnAppThread(() => read((TControl)_app.OpenWindow<SettingsWindow>()!.Controls.Find(name, searchAllChildren: true).Single()));
     private Rectangle InSettings<TControl>(string name, Func<TControl, Rectangle> read) where TControl : Control => InSettings<TControl, Rectangle>(name, read);
     private bool InSettings<TControl>(string name, Func<TControl, bool> read) where TControl : Control => InSettings<TControl, bool>(name, read);
     private (Rectangle, int) InSettings<TControl>(string name, Func<TControl, (Rectangle, int)> read) where TControl : Control => InSettings<TControl, (Rectangle, int)>(name, read);

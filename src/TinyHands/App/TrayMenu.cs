@@ -12,6 +12,7 @@ internal interface ITrayMenuHost
     void Pick(PointerStyle style);
     void ReloadPointers();
     void OpenSettings();
+    void OpenHelp();
     void Quit();
 }
 
@@ -94,7 +95,7 @@ internal static class TrayMenu
 
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => app.OpenSettings()));
-        menu.Items.Add(new ToolStripMenuItem("How to use", null, (_, _) => ShowHelp()));
+        menu.Items.Add(new ToolStripMenuItem("How to use", null, (_, _) => app.OpenHelp()));
         menu.Items.Add(new ToolStripMenuItem("Quit TinyHands", null, (_, _) => app.Quit()));
     }
 
@@ -115,22 +116,4 @@ internal static class TrayMenu
         Directory.CreateDirectory(PointerStyles.CustomDirectory);
         Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), $"\"{PointerStyles.CustomDirectory}\"") { UseShellExecute = true });
     }
-
-    private static void ShowHelp() =>
-        MessageBox.Show(
-            "Click the tray icon, or press Ctrl+Alt+H, to turn the pointer on or off.\n\n" +
-            "Click — tap (nothing underneath gets clicked)\n" +
-            "Hold and drag — draw on the screen\n" +
-            "Hold Ctrl while drawing a line — add an arrowhead\n" +
-            "Hold Shift while drawing — switch that line to the highlighter (or back to a line)\n" +
-            "Pen button on the toolbar — switch between a line and a yellow highlighter\n" +
-            "Color button on the toolbar — choose the line's color\n" +
-            "Hold Alt while clicking — click for real\n" +
-            "Double-tap Shift — let every click through, until you double-tap again\n" +
-            "Ctrl+Alt+X — clear the drawing\n" +
-            "Esc — clear everything and turn the pointer off\n\n" +
-            "Custom hands: drop a PNG of a hand on a stick (fingertip up, transparent background) " +
-            "into the custom hands folder and choose Reload pointers.\n\n" +
-            "Automation: Start-Process tinyhands://toggle  (also on, off, clear, style/<id>, sound/on|off|toggle, pen/line|highlighter|toggle)",
-            "TinyHands", MessageBoxButtons.OK, MessageBoxIcon.Information);
 }

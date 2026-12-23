@@ -40,6 +40,8 @@ internal sealed class Settings
     public bool AltClicksThrough { get; set; } = true;
     public bool DoubleShiftClickThrough { get; set; } = true;
     public bool ShowToolbar { get; set; } = true;
+    /// Keep the toolbar out of screen shares and recordings.
+    public bool HideToolbarFromViewers { get; set; }
     public bool HintShown { get; set; }
     /// The shortcuts the user has been told another app is using, from <see cref="TakenShortcuts"/>.
     public string TakenShortcutsShown { get; set; } = "";
