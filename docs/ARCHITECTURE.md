@@ -81,6 +81,9 @@ whenever it needs them. `Overlay` reads them and passes them on, so `Ink`, `Poin
 show what they depend on. Don't add a setting there that is only right together with another one, and never change a
 list in the settings that the render thread reads: replace it.
 
+`PointerStyles` and `InkColors` list what there is to choose from; `Settings` knows what the user chose (`ChosenPointer`,
+`PinnedPointers`, `ChosenInk`).
+
 `Overlay` has a `[Conditional("DEBUG")]` assert that its state is only touched on the render thread.
 
 ## How a click becomes a tap

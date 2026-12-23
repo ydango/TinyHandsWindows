@@ -66,7 +66,7 @@ internal sealed partial class Overlay
         Settings.Current.FadeSeconds = 0; // keep strokes (not saved)
         using var o = new Overlay(new SynchronizationContext());
         o._monitors.RegisterWindowClass();
-        o.DoSetStyle(PointerStyles.Saved);
+        o.DoSetStyle(Settings.Current.ChosenPointer());
         o._active = true;
         Point cursor = default;
         o._cursorOverride = () => cursor;

@@ -75,7 +75,7 @@ internal static class DevTools
         var bar = new Toolbar();
         _ = bar.Handle;
         Thumbnails.RequestAll();
-        bar.SetSelected(PointerStyles.Saved);
+        bar.SetSelected(Settings.Current.ChosenPointer());
         return bar;
     }
 

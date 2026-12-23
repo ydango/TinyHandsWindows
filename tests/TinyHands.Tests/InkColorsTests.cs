@@ -8,8 +8,8 @@ public class InkColorsTests : AppFolderTests
     [Test]
     public void Lines_match_the_pointer_until_a_color_is_chosen()
     {
-        Assert.That(InkColors.Selected.For(Laser), Is.EqualTo(Laser.Ink));
-        Assert.That(InkColors.Selected.For(Classic), Is.EqualTo(Classic.Ink));
+        Assert.That(Settings.Current.ChosenInk().For(Laser), Is.EqualTo(Laser.Ink));
+        Assert.That(Settings.Current.ChosenInk().For(Classic), Is.EqualTo(Classic.Ink));
         Assert.That(Laser.Ink, Is.Not.EqualTo(Classic.Ink));
     }
 
@@ -17,8 +17,8 @@ public class InkColorsTests : AppFolderTests
     public void A_chosen_color_is_the_same_for_every_pointer()
     {
         Settings.Current.InkColor = "white";
-        Assert.That(InkColors.Selected.For(Laser).ToArgb(), Is.EqualTo(Color.White.ToArgb()));
-        Assert.That(InkColors.Selected.For(Classic).ToArgb(), Is.EqualTo(Color.White.ToArgb()));
+        Assert.That(Settings.Current.ChosenInk().For(Laser).ToArgb(), Is.EqualTo(Color.White.ToArgb()));
+        Assert.That(Settings.Current.ChosenInk().For(Classic).ToArgb(), Is.EqualTo(Color.White.ToArgb()));
     }
 
     [TestCase("BLUE", "blue")]
@@ -27,7 +27,7 @@ public class InkColorsTests : AppFolderTests
     public void A_hand_edited_color_is_understood_or_matches_the_pointer(string saved, string used)
     {
         Settings.Current.InkColor = saved;
-        Assert.That(InkColors.Selected.Id, Is.EqualTo(used));
+        Assert.That(Settings.Current.ChosenInk().Id, Is.EqualTo(used));
     }
 
     [Test]

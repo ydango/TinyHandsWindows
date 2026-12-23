@@ -73,7 +73,7 @@ internal static class TrayMenu
         var color = new ToolStripMenuItem("Line color");
         foreach (var c in InkColors.All)
         {
-            color.DropDownItems.Add(new ToolStripMenuItem(c.Title, Shapes.Swatch(c.For(style)), (_, _) => TrayApp.PickInk(c)) { Checked = c == InkColors.Selected });
+            color.DropDownItems.Add(new ToolStripMenuItem(c.Title, Shapes.Swatch(c.For(style)), (_, _) => TrayApp.PickInk(c)) { Checked = c == Settings.Current.ChosenInk() });
         }
         menu.Items.Add(color);
 

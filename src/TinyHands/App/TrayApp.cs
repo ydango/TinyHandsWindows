@@ -92,7 +92,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         {
             _icon.Notify("Another app is using a TinyHands shortcut", news, ToolTipIcon.Warning);
         }
-        foreach (var s in PointerStyles.Pinned) Thumbnails.Request(s.Id); // warm up the toolbar
+        foreach (var s in Settings.Current.PinnedPointers()) Thumbnails.Request(s.Id); // warm up the toolbar
     }
 
     /// For BeginInvoke from other threads.
@@ -162,7 +162,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     {
         PointerStyles.Reload();
         _toolbar.ReloadThumbnails();
-        _overlay.SetStyle(PointerStyles.Saved); // reads its picture again, which may have changed
+        _overlay.SetStyle(Settings.Current.ChosenPointer()); // reads its picture again, which may have changed
     }
 
     /// Runs a command from a tinyhands:// link, the command line, or a later launch.

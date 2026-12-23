@@ -29,7 +29,7 @@ internal sealed class SettingsWindow : Form
         Padding = new Padding(16, 8, 16, 14);
 
         AddHeading("Pointer");
-        AddChoice("Pointer", () => PointerStyles.All.Select(s => (s.Title, s.Id)), () => PointerStyles.Saved.Id,
+        AddChoice("Pointer", () => PointerStyles.All.Select(s => (s.Title, s.Id)), () => Settings.Current.ChosenPointer().Id,
             id => { if (PointerStyles.Find(id) is { } style) pick(style); });
         AddSize();
         AddCheck("Show shadow", () => Settings.Current.ShowShadow, v => Settings.Update(s => s.ShowShadow = v));
@@ -38,7 +38,7 @@ internal sealed class SettingsWindow : Form
         AddHeading("Drawing");
         AddChoice("Draw with", () => [("Solid line", false), ("Yellow highlighter", true)], () => Settings.Current.Highlighter,
             v => Settings.Update(s => s.Highlighter = v));
-        ShowSwatches(AddChoice("Line color", () => InkColors.All.Select(c => (c.Title, c.Id)), () => InkColors.Selected.Id,
+        ShowSwatches(AddChoice("Line color", () => InkColors.All.Select(c => (c.Title, c.Id)), () => Settings.Current.ChosenInk().Id,
             id => Settings.Update(s => s.InkColor = id)));
         AddChoice("Drawings fade after", FadeTimes, () => Settings.Current.FadeSeconds, v => Settings.Update(s => s.FadeSeconds = v));
 
@@ -213,7 +213,7 @@ internal sealed class SettingsWindow : Form
                 int size = e.Bounds.Height - 4;
                 var swatch = new Rectangle(e.Bounds.X + 3, e.Bounds.Y + 2, size, size);
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                Shapes.DrawSwatch(e.Graphics, swatch, InkColors.All[e.Index].For(PointerStyles.Saved));
+                Shapes.DrawSwatch(e.Graphics, swatch, InkColors.All[e.Index].For(Settings.Current.ChosenPointer()));
                 var text = Rectangle.FromLTRB(swatch.Right + 5, e.Bounds.Y, e.Bounds.Right, e.Bounds.Bottom);
                 TextRenderer.DrawText(e.Graphics, InkColors.All[e.Index].Title, e.Font, text, e.ForeColor, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
             }

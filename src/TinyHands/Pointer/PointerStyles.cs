@@ -18,9 +18,6 @@ internal static class PointerStyles
     public const string LaserId = "laser";
     public const string DefaultId = "lavender";
 
-    /// The toolbar's pointers until the user pins their own.
-    public static readonly string[] DefaultPinned = [DefaultId, "glove", "coral", "plush", "robot", LaserId];
-
     private static Color Hex(int v) => Color.FromArgb((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF);
 
     private static readonly (string id, string title, Color ink)[] BuiltIn =
@@ -104,23 +101,4 @@ internal static class PointerStyles
 
     public static PointerStyle? Find(string id) =>
         All.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
-
-    public static PointerStyle Saved => Find(Settings.Current.Style) ?? Find(DefaultId) ?? All[0];
-
-    public static IReadOnlyList<PointerStyle> Pinned
-    {
-        get
-        {
-            var pinned = Settings.Current.Pinned.Select(Find).OfType<PointerStyle>().Distinct().ToList();
-            if (pinned.Count == 0)
-            {
-                pinned = DefaultPinned.Select(Find).OfType<PointerStyle>().ToList();
-                if (pinned.All(s => s.IsLaser))
-                {
-                    pinned.Insert(0, All[0]); // the hand art wasn't fetched: at least the drawn hand
-                }
-            }
-            return pinned;
-        }
-    }
 }

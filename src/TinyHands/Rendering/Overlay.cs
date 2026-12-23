@@ -51,7 +51,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         _thread = new RenderThread(this);
         Input = new InputHook(_thread.Wake);
         _passThrough = new PassThroughAreas(areas => Input.PassThrough = areas);
-        _style = PointerStyles.Saved;
+        _style = Settings.Current.ChosenPointer();
         _publicStyle = _style;
     }
 
@@ -388,7 +388,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     internal static InkPen PenFor(PointerStyle style, float sizeBase, bool ctrl, bool shift) =>
         Settings.Current.Highlighter != shift
             ? new InkPen(Tuning.HighlighterColor, ArmGeometry.HighlighterWidth(sizeBase), Arrow: false, Highlighter: true)
-            : new InkPen(InkColors.Selected.For(style), ArmGeometry.InkWidth(sizeBase), ctrl);
+            : new InkPen(Settings.Current.ChosenInk().For(style), ArmGeometry.InkWidth(sizeBase), ctrl);
 
     /// Ink left on other monitors keeps fading there; a monitor with nothing left lets its window go.
     /// Returns true while any of it is still fading.

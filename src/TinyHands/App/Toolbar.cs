@@ -60,7 +60,7 @@ internal sealed class Toolbar : Form
             new(PenId, () => Settings.Current.Highlighter ? "Highlighter on: click for a solid line" : "Draw with a yellow highlighter",
                 (g, area) => Glyph(g, "\uE7E6", area, Settings.Current.Highlighter ? Tuning.HighlighterColor : null), // Highlight
                 () => TogglePen?.Invoke()) { StartsGroup = true, IsOn = () => Settings.Current.Highlighter },
-            new(InkId, () => $"Line color: {InkColors.Selected.Title.ToLowerInvariant()}", DrawInkColor, ShowInkColors),
+            new(InkId, () => $"Line color: {Settings.Current.ChosenInk().Title.ToLowerInvariant()}", DrawInkColor, ShowInkColors),
             new(SoundId, () => _soundOn ? "Mute tap sound" : "Unmute tap sound",
                 (g, area) => Glyph(g, _soundOn ? "\uE767" : "\uE74F", area), () => ToggleSound?.Invoke()), // Volume, Mute
             new(ExitId, () => "Turn the pointer off (Esc)", (g, area) => Glyph(g, "\uE711", area), () => ExitPointer?.Invoke()), // Cancel
@@ -166,7 +166,7 @@ internal sealed class Toolbar : Form
 
     private List<PointerStyle> ShownStyles()
     {
-        var list = PointerStyles.Pinned.ToList();
+        var list = Settings.Current.PinnedPointers().ToList();
         if (_selected != null && !list.Any(s => s.Id == _selected.Id))
         {
             list.Insert(0, _selected);
@@ -364,8 +364,8 @@ internal sealed class Toolbar : Form
         _menu.Items.Clear();
         foreach (var color in InkColors.All)
         {
-            var item = new ToolStripMenuItem(color.Title, Shapes.Swatch(color.For(_selected ?? PointerStyles.Saved)), (_, _) => PickInk?.Invoke(color));
-            if (color == InkColors.Selected)
+            var item = new ToolStripMenuItem(color.Title, Shapes.Swatch(color.For(_selected ?? Settings.Current.ChosenPointer())), (_, _) => PickInk?.Invoke(color));
+            if (color == Settings.Current.ChosenInk())
             {
                 item.Checked = true;
                 item.Font = new Font(_menu.Font, FontStyle.Bold); // this menu's look shows no tick next to a picture
@@ -381,5 +381,5 @@ internal sealed class Toolbar : Form
         _menu.Show(this, new Point(anchor.Left, anchor.Top), ToolStripDropDownDirection.AboveRight);
     }
 
-    private Color LineColor => InkColors.Selected.For(_selected ?? PointerStyles.Saved);
+    private Color LineColor => Settings.Current.ChosenInk().For(_selected ?? Settings.Current.ChosenPointer());
 }

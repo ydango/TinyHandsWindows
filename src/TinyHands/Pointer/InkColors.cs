@@ -26,7 +26,4 @@ internal static class InkColors
 
     public static InkColor? Find(string id) =>
         All.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
-
-    /// The colour in the settings. One that isn't in the list (a hand-edited file) matches the pointer.
-    public static InkColor Selected => Find(Settings.Current.InkColor) ?? All[0];
 }

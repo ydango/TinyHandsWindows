@@ -35,7 +35,7 @@ internal sealed class Settings
     }
     public string TapSound { get; set; } = TinyHands.TapSound.DefaultId;
     public string Style { get; set; } = PointerStyles.DefaultId;
-    public List<string> Pinned { get; set; } = [.. PointerStyles.DefaultPinned];
+    public List<string> Pinned { get; set; } = [.. DefaultPinned];
     /// Hold Alt while clicking to send a real click.
     public bool AltClicksThrough { get; set; } = true;
     public bool DoubleShiftClickThrough { get; set; } = true;
@@ -43,6 +43,34 @@ internal sealed class Settings
     public bool HintShown { get; set; }
     /// The shortcuts the user has been told another app is using, from <see cref="TakenShortcuts"/>.
     public string TakenShortcutsShown { get; set; } = "";
+
+    /// The toolbar's pointers until the user pins their own.
+    private static readonly string[] DefaultPinned = [PointerStyles.DefaultId, "glove", "coral", "plush", "robot", PointerStyles.LaserId];
+
+    // The settings above hold ids. These look them up, and cope with ids that are no longer there:
+    // a custom hand that was deleted, or a file edited by hand.
+
+    /// The pointer to use.
+    public PointerStyle ChosenPointer() =>
+        PointerStyles.Find(Style) ?? PointerStyles.Find(PointerStyles.DefaultId) ?? PointerStyles.All[0];
+
+    /// The toolbar's pointers. Never empty, and never only the laser when nothing the user pinned is left.
+    public IReadOnlyList<PointerStyle> PinnedPointers()
+    {
+        var pinned = Pinned.Select(PointerStyles.Find).OfType<PointerStyle>().Distinct().ToList();
+        if (pinned.Count == 0)
+        {
+            pinned = DefaultPinned.Select(PointerStyles.Find).OfType<PointerStyle>().ToList();
+            if (pinned.All(s => s.IsLaser))
+            {
+                pinned.Insert(0, PointerStyles.All[0]); // the hand art wasn't fetched: at least the drawn hand
+            }
+        }
+        return pinned;
+    }
+
+    /// The colour of solid lines. An unknown one matches the pointer.
+    public InkColor ChosenInk() => InkColors.Find(InkColor) ?? InkColors.All[0];
 
     /// The pointer size slider's range, as in <see cref="PointerSize"/>.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;

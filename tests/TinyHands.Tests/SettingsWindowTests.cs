@@ -79,7 +79,7 @@ public class SettingsWindowTests : AppFolderTests
     public void Choosing_a_pointer_switches_to_it()
     {
         // Whichever one isn't selected: which hands there are depends on whether the art was fetched.
-        var other = PointerStyles.All.First(s => s.Id != PointerStyles.Saved.Id);
+        var other = PointerStyles.All.First(s => s.Id != Settings.Current.ChosenPointer().Id);
         List("Pointer").SelectedItem = other.Title;
         Assert.That(_picked, Is.EqualTo(new[] { other.Id }));
     }

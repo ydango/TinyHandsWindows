@@ -244,7 +244,7 @@ public class TrayMenuTests : AppFolderTests
         {
             Calls.Clear();
             IsOn = false;
-            Style = PointerStyles.Saved;
+            Style = Settings.Current.ChosenPointer();
         }
 
         public void Toggle() => Calls.Add(nameof(Toggle));

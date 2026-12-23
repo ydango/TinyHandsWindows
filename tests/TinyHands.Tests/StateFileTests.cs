@@ -107,14 +107,14 @@ public class StateFileTests : AppFolderTests
     [Test]
     public void An_update_is_not_lost_while_a_script_reads_the_file()
     {
-        StateFile.Write(on: false, PointerStyles.Saved, sound: true, clickThrough: false);
+        StateFile.Write(on: false, Settings.Current.ChosenPointer(), sound: true, clickThrough: false);
         var reader = new FileStream(StateFile.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         var closing = Task.Run(() =>
         {
             Thread.Sleep(30);
             reader.Dispose();
         });
-        StateFile.Write(on: true, PointerStyles.Saved, sound: true, clickThrough: false);
+        StateFile.Write(on: true, Settings.Current.ChosenPointer(), sound: true, clickThrough: false);
         closing.Wait();
         Assert.That(File.ReadAllText(StateFile.FilePath), Does.Contain("\"on\": true"));
     }
