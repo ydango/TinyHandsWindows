@@ -46,12 +46,14 @@ public class SystemPopupsTests
         Assert.That(SystemPopups.FindOpen(windowClass), Has.No.Member(popup.Bounds), "closed");
     }
 
-    /// If Windows ever renames it, clicks in it would stop working while the pointer is on.
+    /// If Windows ever renames it, clicks in it would stop working while the pointer is on. Only a warning, because not every
+    /// PC with a taskbar has it: GitHub's build machines don't.
     [Test]
     public void Windows_still_has_the_popup_behind_the_taskbar_arrow()
     {
         if (PInvoke.FindWindow("Shell_TrayWnd", null).IsNull) Assert.Ignore("there is no taskbar here");
-        Assert.That(SystemPopups.TrayPopups.Any(name => !PInvoke.FindWindow(name, null).IsNull), Is.True);
+        if (SystemPopups.TrayPopups.All(name => PInvoke.FindWindow(name, null).IsNull))
+            Assert.Warn("Not found. Click the taskbar's ^ arrow and run this again. If it is still not found, Windows may have renamed it.");
     }
 
     /// Never takes the focus.
