@@ -11,8 +11,6 @@ namespace TinyHands;
 /// command line. It holds no logic of its own beyond that wiring.
 internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
 {
-    private const string Instructions = "Click the tray icon or press Ctrl+Alt+H to turn the pointer on.";
-    private const string EscTaken = "Another app is using Esc: click ✕ to exit";
     private const int HotToggle = 1, HotClear = 2, HotEsc = 3;
 
     private readonly Toolbar _toolbar;
@@ -32,6 +30,25 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _ = _toolbar.Handle;
         _overlay = new Overlay(SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext());
 
+        ConnectOverlay();
+        ConnectToolbar();
+        _menu.Opening += (_, _) => { TrayMenu.Fill(_menu, this); SetMenuOpen(_menu, true); };
+        _menu.Closed += (_, _) => SetMenuOpen(_menu, false);
+        _icon = new TrayIcon(_menu, Toggle);
+        _hotkeys = new Hotkeys(OnHotkey);
+        var (toggleWorks, clearWorks) = RegisterShortcuts();
+        ConnectSettingsAndSystem();
+
+        _overlay.Start();
+        _watchdog = new Watchdog(() => _overlay.IsActive, () => _overlay.HeartbeatAge, reason => _overlay.Failsafe($"watchdog: {reason}"));
+        WriteState();
+
+        foreach (var notice in Messages.Started(toggleWorks, clearWorks)) _icon.Notify(notice);
+        foreach (var s in Settings.Current.PinnedPointers()) Thumbnails.Request(s.Id); // warm up the toolbar
+    }
+
+    private void ConnectOverlay()
+    {
         _overlay.ActiveChanged += OnActiveChanged;
         _overlay.MonitorChanged += (_, workArea) =>
         {
@@ -50,7 +67,11 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
             _toolbar.SetSoundOn(SoundOn);
             WriteState();
         };
+        _overlay.FailsafeTripped += () => _icon.Notify(Messages.TurnedOff);
+    }
 
+    private void ConnectToolbar()
+    {
         _toolbar.Pick += Pick;
         _toolbar.TogglePen += TogglePen;
         _toolbar.ToggleSound += () => SetSound(!SoundOn);
@@ -60,39 +81,27 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         LetClicksReach(_toolbar);
         _toolbar.SetSelected(_overlay.Style);
         _toolbar.SetSoundOn(SoundOn);
+    }
 
-        _menu.Opening += (_, _) => { TrayMenu.Fill(_menu, this); SetMenuOpen(_menu, true); };
-        _menu.Closed += (_, _) => SetMenuOpen(_menu, false);
-        _icon = new TrayIcon(_menu, Toggle);
-        _overlay.FailsafeTripped += () => _icon.Notify("TinyHands turned the pointer off",
-            "Something went wrong, so your mouse and cursor were given back. Turn it on again when you like.",
-            ToolTipIcon.Warning);
-
-        _hotkeys = new Hotkeys(OnHotkey);
-        bool toggleWorks = _hotkeys.Register(HotToggle, HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT, VIRTUAL_KEY.VK_H);
-        bool clearWorks = _hotkeys.Register(HotClear, HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT, VIRTUAL_KEY.VK_X);
+    /// The shortcuts that always work, unless another app has them. Esc is only ours while the pointer is on.
+    private (bool Toggle, bool Clear) RegisterShortcuts()
+    {
+        const HOT_KEY_MODIFIERS ctrlAlt = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT;
+        bool toggleWorks = _hotkeys.Register(HotToggle, ctrlAlt, VIRTUAL_KEY.VK_H);
+        bool clearWorks = _hotkeys.Register(HotClear, ctrlAlt, VIRTUAL_KEY.VK_X);
         if (!toggleWorks) Log.Write("Ctrl+Alt+H is taken by another app");
         if (!clearWorks) Log.Write("Ctrl+Alt+X is taken by another app");
+        return (toggleWorks, clearWorks);
+    }
 
+    /// <see cref="Quit"/> disconnects these again: they are static, and would keep this object alive.
+    private void ConnectSettingsAndSystem()
+    {
         Settings.Changed += OnSettingsChanged;
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         SystemEvents.PowerModeChanged += OnPowerMode;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-
-        _overlay.Start();
-        _watchdog = new Watchdog(() => _overlay.IsActive, () => _overlay.HeartbeatAge, reason => _overlay.Failsafe($"watchdog: {reason}"));
-        WriteState();
-
-        if (!Settings.Current.HintShown)
-        {
-            _icon.Notify("TinyHands is in the tray", Instructions, ms: 6000);
-        }
-        if (TakenShortcuts.News(!toggleWorks, !clearWorks) is { } news)
-        {
-            _icon.Notify("Another app is using a TinyHands shortcut", news, ToolTipIcon.Warning);
-        }
-        foreach (var s in Settings.Current.PinnedPointers()) Thumbnails.Request(s.Id); // warm up the toolbar
     }
 
     /// For BeginInvoke from other threads.
@@ -191,7 +200,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
                 SetHighlighter(cmd.Arg switch { "highlighter" => true, "line" => false, _ => !Settings.Current.Highlighter });
                 break;
             case CommandVerb.Hello:
-                _icon.Notify("TinyHands is already running", Instructions, ms: 3000);
+                _icon.Notify(Messages.AlreadyRunning);
                 break;
             default:
 #if DEVTOOLS
@@ -231,19 +240,9 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
             bool escWorks = _hotkeys.Register(HotEsc, 0, VIRTUAL_KEY.VK_ESCAPE); // Esc is only ours while the pointer is on
             if (!escWorks) Log.Write("Esc is taken by another app");
             ShowToolbar(Settings.Current.ShowToolbar);
-            if (!Settings.Current.HintShown)
-            {
-                Settings.Update(s => s.HintShown = true);
-                _toolbar.ShowHint("Click to tap · Drag to draw · Ctrl for an arrow · Shift for the highlighter · Alt+click to click for real · " + (escWorks ? "Esc to exit" : EscTaken), 10000);
-            }
-            else if (!escWorks)
-            {
-                _toolbar.ShowHint(EscTaken, 5000);
-            }
-            if (!escWorks && !Settings.Current.ShowToolbar)
-            {
-                _icon.Notify("Another app is using Esc", "Click the tray icon to turn the pointer off.", ToolTipIcon.Warning);
-            }
+            var (hint, notice) = Messages.PointerOn(escWorks);
+            if (hint != null) _toolbar.ShowHint(hint.Text, hint.Ms);
+            if (notice != null) _icon.Notify(notice);
         }
         else
         {

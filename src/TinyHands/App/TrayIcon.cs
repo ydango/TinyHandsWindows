@@ -32,8 +32,7 @@ internal sealed class TrayIcon : IDisposable
         if (old != IntPtr.Zero) PInvoke.DestroyIcon((HICON)old); // Icon.FromHandle doesn't own the handle
     }
 
-    public void Notify(string title, string text, ToolTipIcon kind = ToolTipIcon.None, int ms = 5000) =>
-        _icon.ShowBalloonTip(ms, title, text, kind);
+    public void Notify(Notice notice) => _icon.ShowBalloonTip(notice.Ms, notice.Title, notice.Text, notice.Icon);
 
     /// Draws the icon at the size the taskbar shows it, so nothing is lost to scaling.
     internal static Bitmap Draw(bool on, bool lightTaskbar, int size)

@@ -1,0 +1,52 @@
+namespace TinyHands;
+
+/// A Windows notification from the tray icon.
+internal sealed record Notice(string Title, string Text, ToolTipIcon Icon = ToolTipIcon.None, int Ms = 5000);
+
+/// A line of text on the toolbar, next to the buttons.
+internal sealed record ToolbarHint(string Text, int Ms);
+
+/// Decides what to tell the user and when: a welcome the first time, and which shortcuts another app has taken.
+/// It remembers in the settings what it has said, so it doesn't say it again.
+internal static class Messages
+{
+    private const string Instructions = "Click the tray icon or press Ctrl+Alt+H to turn the pointer on.";
+    private const string EscTaken = "Another app is using Esc: click ✕ to exit";
+
+    public static readonly Notice AlreadyRunning = new("TinyHands is already running", Instructions, Ms: 3000);
+
+    public static readonly Notice TurnedOff = new("TinyHands turned the pointer off",
+        "Something went wrong, so your mouse and cursor were given back. Turn it on again when you like.", ToolTipIcon.Warning);
+
+    /// What to say when TinyHands has started.
+    public static List<Notice> Started(bool toggleWorks, bool clearWorks)
+    {
+        var notices = new List<Notice>();
+        if (!Settings.Current.HintShown)
+        {
+            notices.Add(new Notice("TinyHands is in the tray", Instructions, Ms: 6000));
+        }
+        if (TakenShortcuts.News(!toggleWorks, !clearWorks) is { } news)
+        {
+            notices.Add(new Notice("Another app is using a TinyHands shortcut", news, ToolTipIcon.Warning));
+        }
+        return notices;
+    }
+
+    /// What to say when the pointer has been turned on: how to use it the first time, and how to turn it off
+    /// if Esc doesn't work. The notice is for when there is no toolbar to say that on.
+    public static (ToolbarHint? Hint, Notice? Notice) PointerOn(bool escWorks)
+    {
+        ToolbarHint? hint = escWorks ? null : new ToolbarHint(EscTaken, 5000);
+        if (!Settings.Current.HintShown)
+        {
+            Settings.Update(s => s.HintShown = true);
+            hint = new ToolbarHint("Click to tap · Drag to draw · Ctrl for an arrow · Shift for the highlighter · Alt+click to click for real · "
+                + (escWorks ? "Esc to exit" : EscTaken), 10000);
+        }
+        var notice = escWorks || Settings.Current.ShowToolbar
+            ? null
+            : new Notice("Another app is using Esc", "Click the tray icon to turn the pointer off.", ToolTipIcon.Warning);
+        return (hint, notice);
+    }
+}
