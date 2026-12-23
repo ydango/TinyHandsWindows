@@ -11,7 +11,7 @@ pieces fit together, read [ARCHITECTURE.md](https://github.com/ydango/TinyHandsW
 src/TinyHands/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Thumbnails, Hotkeys, TakenShortcuts, Messages (what to tell the user),
                Settings, Options (every on/off option), SettingsWindow, StartWithWindows, About (version and GitHub links), Command, SingleInstance, UrlScheme,
-               AppPackage, StateFile, TapSound, Watchdog, Log, DevTools
+               AppPackage, StateFile, BusyFile, TapSound, Watchdog, Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
                PassThroughAreas (where clicks always go through), SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
@@ -77,8 +77,8 @@ To see how much of the code the tests run:
 ```
 
 CI runs the same script with both, shows the table on the build's page, and fails if the normal tests run less than 90% of the
-logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector`, `Command`, `SingleInstance` and
-`StateFile`). The end-to-end tests don't count towards that, because they run a lot of code without checking what it
+logic classes (everything in `Pointer/`, plus `ClickRouter`, `ShiftTapDetector`, `Command`, `SingleInstance`,
+`StateFile` and `BusyFile`). The end-to-end tests don't count towards that, because they run a lot of code without checking what it
 decides. The rest has no minimum: it is mostly calls to Windows, which are better checked by running the app. If you add a class with
 logic outside `Pointer/`, add it to `$logic` at the top of the script. Coverage shows that a line ran, not that
 a test would notice it going wrong, so don't write tests only to raise the number.

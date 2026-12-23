@@ -9,7 +9,8 @@
       "**/Input/ShiftTapDetector.cs",
       "**/App/Command.cs",
       "**/App/SingleInstance.cs",
-      "**/App/StateFile.cs"
+      "**/App/StateFile.cs",
+      "**/App/BusyFile.cs"
     ],
     "ignore-methods": [ "Log.Write" ],
     "reporters": [ "html", "json", "markdown", "cleartext" ],

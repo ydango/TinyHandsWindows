@@ -97,6 +97,23 @@ public class SettingsSavingTests : AppFolderTests
         Assert.That(File.ReadAllText(InAppFolder("settings.damaged.json")), Is.EqualTo(damaged));
     }
 
+    /// A virus scanner or a backup, say.
+    [Test]
+    public void A_save_is_not_lost_while_another_program_reads_the_file()
+    {
+        Settings.Save();
+        var reader = new FileStream(InAppFolder("settings.json"), FileMode.Open, FileAccess.Read, FileShare.Read);
+        var closing = Task.Run(() =>
+        {
+            Thread.Sleep(30);
+            reader.Dispose();
+        });
+        Settings.Update(s => s.Style = "robot");
+        closing.Wait();
+        Settings.Load();
+        Assert.That(Settings.Current.Style, Is.EqualTo("robot"));
+    }
+
     [Test]
     public void A_failed_save_keeps_the_change_and_does_not_crash()
     {

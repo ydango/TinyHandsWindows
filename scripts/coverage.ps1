@@ -18,7 +18,7 @@ $ErrorActionPreference = "Stop"
 
 # Paths under src/TinyHands that hold decisions rather than Windows calls. A new file in Pointer/ counts by itself.
 $logic = "Pointer/*", "Input/ClickRouter.cs", "Input/ShiftTapDetector.cs",
-    "App/Command.cs", "App/SingleInstance.cs", "App/StateFile.cs"
+    "App/Command.cs", "App/SingleInstance.cs", "App/StateFile.cs", "App/BusyFile.cs"
 
 $root = Split-Path $PSScriptRoot # the repository
 $results = Join-Path $root "TestResults/coverage"

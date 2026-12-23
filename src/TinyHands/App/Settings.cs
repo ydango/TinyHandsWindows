@@ -145,7 +145,7 @@ internal sealed class Settings
                 JsonSerializer.Serialize(file, Current, Json);
                 file.Flush(flushToDisk: true);
             }
-            File.Move(unfinished, FilePath, overwrite: true);
+            BusyFile.WhenFree(() => File.Move(unfinished, FilePath, overwrite: true));
         }
         catch (Exception e)
         {
