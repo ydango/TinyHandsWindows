@@ -149,6 +149,16 @@ one pixel grid, one scale. The hand's size comes from the main monitor (`ArmGeom
 same on every screen. Ink belongs to the monitor it was drawn on and fades there when the
 pointer moves on.
 
+## Sharing one window
+
+A video call that shares a single window captures only that window, so the see-through windows above are missing. `SharedView`
+("TinyHands view") is a window to share instead. It holds DWM thumbnails, the live copies that the taskbar's previews use:
+one of the app's window, and one of each see-through window on top. Windows keeps them up to date, so TinyHands never
+reads what is in the app's window.
+
+A window that is hidden or minimized can't be captured, so `SharedView` stays exactly behind the real one, and next to the
+screens while that is minimized. A timer follows the real window about 30 times a second.
+
 ## The watchdog
 
 While the pointer is on, every click passes through TinyHands. If the render thread or the UI thread hangs,

@@ -15,7 +15,8 @@ internal sealed class HelpWindow : Form
         "Double-tap Shift — let every click through, until you double-tap again\n" +
         "Ctrl+Alt+X — clear the drawing\n" +
         "Esc — clear everything and turn the pointer off\n\n" +
-        "In a video call, share your whole screen. If you share a single window, the others won't see the hand.\n\n" +
+        "In a video call, share your whole screen. To share a single window, right-click the tray icon, choose the window under " +
+        "Share one window, and then share “TinyHands view” in your call. Otherwise the others won't see the hand.\n\n" +
         "Custom hands: drop a PNG of a hand on a stick (fingertip up, transparent background) " +
         "into the custom hands folder and choose Reload pointers.\n\n" +
         "Automation: Start-Process tinyhands://toggle  (also on, off, clear, style/<id>, sound/on|off|toggle, pen/line|highlighter|toggle)";

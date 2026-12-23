@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
-using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHands;
@@ -14,7 +13,7 @@ namespace TinyHands;
 /// a list they can't see the hand on, and nothing in it would open.
 ///
 /// The pop-up behind the taskbar's ^ arrow is the exception: it is in the desktop band, so it is found by name.
-internal static unsafe class SystemPopups
+internal static class SystemPopups
 {
     private const uint DesktopBand = 1;
     private const uint UiAccessBand = 2; // accessibility tools, which may cover the screen with a see-through window
@@ -48,7 +47,7 @@ internal static unsafe class SystemPopups
                     && GetWindowBand(window, out uint band)
                     && PInvoke.GetWindowRect(window, out var rect)
                     && BlocksPointer(band, ExtendedStyle(window), rect)
-                    && !IsCloaked(window))
+                    && !Win32.IsCloaked(window)) // Windows keeps closed pop-ups around
                 {
                     found.Add(rect);
                 }
@@ -66,7 +65,7 @@ internal static unsafe class SystemPopups
     internal static IEnumerable<Rectangle> FindOpen(string windowClass)
     {
         var window = PInvoke.FindWindow(windowClass, null);
-        if (!window.IsNull && PInvoke.IsWindowVisible(window) && !IsCloaked(window) && PInvoke.GetWindowRect(window, out var rect))
+        if (!window.IsNull && PInvoke.IsWindowVisible(window) && !Win32.IsCloaked(window) && PInvoke.GetWindowRect(window, out var rect))
         {
             yield return rect;
         }
@@ -81,13 +80,6 @@ internal static unsafe class SystemPopups
 
     private static WINDOW_EX_STYLE ExtendedStyle(HWND window) =>
         (WINDOW_EX_STYLE)PInvoke.GetWindowLong(window, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
-
-    /// Windows keeps closed pop-ups around as "visible" windows, but cloaked: not actually shown.
-    private static bool IsCloaked(HWND window)
-    {
-        uint cloaked = 0;
-        return PInvoke.DwmGetWindowAttribute(window, DWMWINDOWATTRIBUTE.DWMWA_CLOAKED, &cloaked, sizeof(uint)).Succeeded && cloaked != 0;
-    }
 
     // Declared by hand because Microsoft doesn't document it, so CsWin32 doesn't know it. It has been
     // in user32 since Windows 8, and Find() copes if it ever goes away.

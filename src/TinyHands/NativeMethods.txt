@@ -12,6 +12,14 @@ SetWindowPos
 GetWindowRect
 FindWindow
 FindWindowEx
+EnumWindows
+GetWindow
+GetWindowText
+GetWindowThreadProcessId
+IsWindow
+IsIconic
+IsZoomed
+SetForegroundWindow
 IsWindowVisible
 GetWindowLong
 GetClassName
@@ -66,6 +74,7 @@ WM_MBUTTONUP
 WM_XBUTTONDOWN
 WM_XBUTTONUP
 WM_MOUSEACTIVATE
+WM_ACTIVATE
 MA_NOACTIVATE
 
 // Keyboard
@@ -88,6 +97,13 @@ DwmFlush
 DwmSetWindowAttribute
 DwmGetWindowAttribute
 DWM_WINDOW_CORNER_PREFERENCE
+DwmRegisterThumbnail
+DwmUnregisterThumbnail
+DwmUpdateThumbnailProperties
+DwmQueryThumbnailSourceSize
+DWM_TNP_RECTDESTINATION
+DWM_TNP_RECTSOURCE
+DWM_TNP_VISIBLE
 
 // Package (MSIX) identity
 GetCurrentPackageFamilyName

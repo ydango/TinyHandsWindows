@@ -20,6 +20,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private readonly RenderThread _thread;
     private volatile bool _failsafe;
     private volatile PointerStyle _publicStyle;
+    private volatile OverlayWindow[] _windows = [];
 
     // ---- render thread ----
     private readonly MonitorSurfaces _monitors = new();
@@ -51,6 +52,11 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         _thread = new RenderThread(this);
         Input = new InputHook(_thread.Wake);
         _passThrough = new PassThroughAreas(areas => Input.PassThrough = areas);
+        _monitors.Changed += () =>
+        {
+            _windows = [.. _monitors.All.Select(s => new OverlayWindow(s.Hwnd, s.Rect))];
+            Raise(() => WindowsChanged?.Invoke());
+        };
         _style = Settings.Current.ChosenPointer();
         _publicStyle = _style;
     }
@@ -61,10 +67,14 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     public event Action<bool>? ClickThroughChanged;
     public event Action<PointerStyle>? StyleChanged;
     public event Action? FailsafeTripped;
+    public event Action? WindowsChanged;
 
     public InputHook Input { get; }
     public volatile bool IsActive;
     public PointerStyle Style => _publicStyle;
+
+    /// The windows the hand and the ink are drawn in, one for each monitor in use. Empty while the pointer is off.
+    public IReadOnlyList<OverlayWindow> Windows => _windows;
 
     /// How long ago the render thread last went round its loop.
     public long HeartbeatAge => _thread.HeartbeatAge;

@@ -18,6 +18,12 @@ internal static class Messages
     public static readonly Notice TurnedOff = new("TinyHands turned the pointer off",
         "Something went wrong, so your mouse and cursor were given back. Turn it on again when you like.", ToolTipIcon.Warning);
 
+    public static readonly Notice NowShare = new($"Now share “{SharedView.Title}”",
+        $"In your call, choose the window called “{SharedView.Title}”. It shows the window you picked, with the hand on it.", Ms: 8000);
+
+    public static readonly Notice SharedWindowClosed = new("The window you were sharing has closed",
+        "To share another one, right-click the tray icon and choose Share one window.");
+
     /// What to say when TinyHands has started.
     public static List<Notice> Started(bool toggleWorks, bool clearWorks)
     {

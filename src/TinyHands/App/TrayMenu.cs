@@ -13,6 +13,12 @@ internal interface ITrayMenuHost
     void ReloadPointers();
     void OpenSettings();
     void OpenHelp();
+
+    /// The window being shared through <see cref="SharedView"/>, if any.
+    OpenWindow? SharedWindow { get; }
+    IReadOnlyList<OpenWindow> OpenWindows { get; }
+    void Share(OpenWindow window);
+    void StopSharing();
     void Quit();
 }
 
@@ -20,6 +26,8 @@ internal interface ITrayMenuHost
 internal static class TrayMenu
 {
     private static readonly (string Title, double Size)[] Sizes = { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) };
+
+    private const int MaxTitle = 60;
 
     public static void Fill(ContextMenuStrip menu, ITrayMenuHost app)
     {
@@ -92,12 +100,34 @@ internal static class TrayMenu
             ? new ToolStripMenuItem("Start with Windows…", null, (_, _) => AppPackage.OpenStartupSettings())
             : Check(Options.StartWithWindows));
         menu.Items.Add(options);
+        menu.Items.Add(ShareMenu(app));
 
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Settings…", null, (_, _) => app.OpenSettings()));
         menu.Items.Add(new ToolStripMenuItem("How to use", null, (_, _) => app.OpenHelp()));
         menu.Items.Add(new ToolStripMenuItem("Quit TinyHands", null, (_, _) => app.Quit()));
     }
+
+    /// The other apps' windows, to share one of them with the hand on it.
+    private static ToolStripMenuItem ShareMenu(ITrayMenuHost app)
+    {
+        var share = new ToolStripMenuItem("Share one window");
+        if (app.SharedWindow != null)
+        {
+            share.DropDownItems.Add(new ToolStripMenuItem("Stop sharing", null, (_, _) => app.StopSharing()));
+            share.DropDownItems.Add(new ToolStripSeparator());
+        }
+        foreach (var window in app.OpenWindows)
+        {
+            share.DropDownItems.Add(new ToolStripMenuItem(MenuText(window.Title), null, (_, _) => app.Share(window)) { Checked = window.Hwnd == app.SharedWindow?.Hwnd });
+        }
+        share.Enabled = share.DropDownItems.Count > 0;
+        return share;
+    }
+
+    /// A window's title, short enough for the menu. "&&" shows as one "&"; a single one would underline the next letter.
+    internal static string MenuText(string title) =>
+        (title.Length > MaxTitle ? title[..(MaxTitle - 1)].TrimEnd() + "…" : title).Replace("&", "&&");
 
     private static ToolStripMenuItem Check(Option option)
     {

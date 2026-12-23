@@ -80,6 +80,17 @@ internal static class Desktop
     public static bool IsClose(Color a, Color b) =>
         Math.Abs(a.R - b.R) <= 12 && Math.Abs(a.G - b.G) <= 12 && Math.Abs(a.B - b.B) <= 12;
 
+    /// What a video call that shares only this window shows, or close to it: the window as Windows composes it, wherever it is.
+    public static Bitmap PictureOf(Form window)
+    {
+        var picture = new Bitmap(window.Width, window.Height);
+        using var g = Graphics.FromImage(picture);
+        var dc = g.GetHdc();
+        PrintWindow(window.Handle, dc, PW_RENDERFULLCONTENT);
+        g.ReleaseHdc(dc);
+        return picture;
+    }
+
     /// Whether the standard arrow draws anything. TinyHands hides the cursor by making it blank for every app.
     public static bool ArrowIsVisible()
     {
@@ -126,7 +137,7 @@ internal static class Desktop
     // ---- Windows ----
 
     private const uint MOVE = 0x1, LEFT_DOWN = 0x2, LEFT_UP = 0x4, RIGHT_DOWN = 0x8, RIGHT_UP = 0x10, WHEEL = 0x800, WHOLE_DESKTOP = 0x4000, ABSOLUTE = 0x8000;
-    private const uint KEY_UP = 0x2, DI_NORMAL = 0x3;
+    private const uint KEY_UP = 0x2, DI_NORMAL = 0x3, PW_RENDERFULLCONTENT = 0x2;
     private const int IDC_ARROW = 32512;
 
     private static void Mouse(uint flags, int x = 0, int y = 0, int data = 0) =>
@@ -149,6 +160,7 @@ internal static class Desktop
     [StructLayout(LayoutKind.Sequential)] private struct COMBOBOXINFO { public int cbSize; public RECT rcItem, rcButton; public int stateButton; public IntPtr hwndCombo, hwndItem, hwndList; }
 
     [DllImport("user32.dll", SetLastError = true)] private static extern uint SendInput(uint count, INPUT[] inputs, int size);
+    [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern IntPtr LoadCursor(IntPtr instance, int id);
     [DllImport("user32.dll")] private static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int w, int h, uint step, IntPtr brush, uint flags);

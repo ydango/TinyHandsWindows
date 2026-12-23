@@ -59,7 +59,7 @@ public class TrayMenuTests : AppFolderTests
         Assert.That(_menu.Items.OfType<ToolStripMenuItem>().Select(i => i.Text), Is.EqualTo(new[]
         {
             "Turn pointer on", "Clear drawing", "Pointer", "Tap sound", "Pointer size", "Draw with", "Line color",
-            "Drawings fade after", "Options", "Settings…", "How to use", "Quit TinyHands",
+            "Drawings fade after", "Options", "Share one window", "Settings…", "How to use", "Quit TinyHands",
         }));
         Assert.That(Item("Turn pointer on").ShortcutKeyDisplayString, Is.EqualTo("Ctrl+Alt+H"));
         Assert.That(Item("Clear drawing").ShortcutKeyDisplayString, Is.EqualTo("Ctrl+Alt+X"));
@@ -232,6 +232,41 @@ public class TrayMenuTests : AppFolderTests
     }
 
     [Test]
+    public void There_is_nothing_to_share_without_open_windows() => Assert.That(Item("Share one window").Enabled, Is.False);
+
+    [Test]
+    public void Lists_the_open_windows_and_shares_the_chosen_one()
+    {
+        _app.OpenWindows = [Window(1, "Slides"), Window(2, "Q&A")];
+        Reopen();
+        Assert.That(Texts("Share one window"), Is.EqualTo(new[] { "Slides", "Q&&A" }), "&& shows as &");
+        Assert.That(Ticked("Share one window"), Is.Empty);
+        Click("Share one window/Q&&A");
+        Assert.That(_app.Calls, Is.EqualTo(new[] { "Share Q&A" }));
+    }
+
+    [Test]
+    public void Ticks_the_shared_window_and_can_stop_sharing()
+    {
+        _app.OpenWindows = [Window(1, "Slides"), Window(2, "Notes")];
+        _app.SharedWindow = Window(2, "its title has changed since");
+        Reopen();
+        Assert.That(Texts("Share one window"), Is.EqualTo(new[] { "Stop sharing", "Slides", "Notes" }));
+        Assert.That(Ticked("Share one window"), Is.EqualTo(new[] { "Notes" }));
+        Click("Share one window/Stop sharing");
+        Assert.That(_app.Calls, Is.EqualTo(new[] { "StopSharing" }));
+    }
+
+    [Test]
+    public void Long_window_titles_are_cut_short()
+    {
+        Assert.That(TrayMenu.MenuText(new string('a', 60)), Is.EqualTo(new string('a', 60)));
+        Assert.That(TrayMenu.MenuText(new string('a', 61)), Is.EqualTo(new string('a', 59) + "…"));
+    }
+
+    private static OpenWindow Window(int handle, string title) => new((Windows.Win32.Foundation.HWND)(IntPtr)handle, title);
+
+    [Test]
     public void Start_with_windows_is_switched_on_and_off()
     {
         const string item = "Options/Start with Windows";
@@ -250,11 +285,17 @@ public class TrayMenuTests : AppFolderTests
         public List<string> Calls { get; } = [];
         public bool IsOn { get; set; }
         public PointerStyle Style { get; set; } = null!;
+        public OpenWindow? SharedWindow { get; set; }
+        public IReadOnlyList<OpenWindow> OpenWindows { get; set; } = [];
+        public void Share(OpenWindow window) => Calls.Add($"{nameof(Share)} {window.Title}");
+        public void StopSharing() => Calls.Add(nameof(StopSharing));
 
         public void Reset()
         {
             Calls.Clear();
             IsOn = false;
+            SharedWindow = null;
+            OpenWindows = [];
             Style = Settings.Current.ChosenPointer();
         }
 

@@ -21,6 +21,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     private readonly Watchdog _watchdog;
     private readonly HashSet<object> _openMenus = [];
     private readonly List<Form> _windows = []; // the settings and help windows, while they are open
+    private SharedView? _sharedView;
     private bool _clickThrough;
 
     public TrayApp()
@@ -67,6 +68,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
             _toolbar.SetSoundOn(SoundOn);
             WriteState();
         };
+        _overlay.WindowsChanged += () => _sharedView?.OverlayChanged();
         _overlay.FailsafeTripped += () => _icon.Notify(Messages.TurnedOff);
     }
 
@@ -190,6 +192,27 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         window.Activate();
     }
 
+    public OpenWindow? SharedWindow => _sharedView?.Target;
+    public IReadOnlyList<OpenWindow> OpenWindows => TinyHands.OpenWindows.List();
+
+    /// Opens a copy of a window to share in a call, with the hand on it, or shows that window in the copy that is open.
+    public void Share(OpenWindow window)
+    {
+        SharedView.BringToFront(window);
+        if (_sharedView != null)
+        {
+            _sharedView.SwitchTo(window);
+            return;
+        }
+        _sharedView = new SharedView(window, () => _overlay.Windows) { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
+        _sharedView.FormClosed += (_, _) => _sharedView = null;
+        _sharedView.TargetClosed += () => _icon.Notify(Messages.SharedWindowClosed);
+        _sharedView.Show();
+        _icon.Notify(Messages.NowShare);
+    }
+
+    public void StopSharing() => _sharedView?.Close();
+
     public void ReloadPointers()
     {
         PointerStyles.Reload();
@@ -243,6 +266,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _hotkeys.Dispose();
         _icon.Dispose();
         foreach (var window in _windows.ToArray()) window.Close();
+        StopSharing();
         _toolbar.Close();
         Settings.Changed -= OnSettingsChanged;
         SystemEvents.SessionSwitch -= OnSessionSwitch;

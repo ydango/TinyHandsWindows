@@ -280,6 +280,25 @@ public class EndToEndTests : AppFolderTests
         Assert.That(_app.IsOn, Is.True, "and the pointer stays on");
     }
 
+    [Test]
+    public void Sharing_one_window_shows_it_with_the_hand_on_it()
+    {
+        var window = _under.Invoke(() => _under.Handle);
+        OnAppThread(() => _app.Share(new OpenWindow((Windows.Win32.Foundation.HWND)window, "the app underneath")));
+        TurnOn();
+        MoveTo(_under.Middle);
+        Eventually(() => OnAppThread(() =>
+        {
+            var view = Application.OpenForms.OfType<SharedView>().Single();
+            using var seen = PictureOf(view);
+            var hand = new Rectangle(_under.Middle.X - view.Left - 60, _under.Middle.Y - view.Top, 120, 100);
+            return IsClose(seen.GetPixel(seen.Width / 20, seen.Height / 5), _under.Color) && Unlike(_under.Color, seen, hand) > 300;
+        }), "the shared window shows the app and the hand");
+
+        OnAppThread(_app.StopSharing);
+        Assert.That(OnAppThread(() => _app.SharedWindow), Is.Null);
+    }
+
     // ---- the safety promise ----
 
     [Test]
@@ -355,10 +374,15 @@ public class EndToEndTests : AppFolderTests
     private static int Unlike(Color color, Rectangle area)
     {
         using var picture = Capture(area);
+        return Unlike(color, picture, new Rectangle(Point.Empty, area.Size));
+    }
+
+    private static int Unlike(Color color, Bitmap picture, Rectangle area)
+    {
         int count = 0;
-        for (int y = 0; y < picture.Height; y++)
+        for (int y = area.Top; y < area.Bottom; y++)
         {
-            for (int x = 0; x < picture.Width; x++)
+            for (int x = area.Left; x < area.Right; x++)
             {
                 if (!IsClose(picture.GetPixel(x, y), color)) count++;
             }

@@ -125,6 +125,9 @@ internal sealed class Surface : IDisposable
     }
 }
 
+/// One of the overlay's windows, for code that only needs to know where it is.
+internal readonly record struct OverlayWindow(HWND Hwnd, Rectangle Bounds);
+
 /// The overlay windows: one per monitor that has the pointer or some ink on it. A monitor gets a
 /// window when the pointer first reaches it, and loses it once the pointer has left and its ink
 /// has faded. Used only on the render thread.
@@ -135,6 +138,9 @@ internal sealed class MonitorSurfaces
     private HINSTANCE _instance;
 
     public IReadOnlyList<Surface> All => _all;
+
+    /// A window was opened or closed.
+    public event Action? Changed;
 
     /// The surface on the monitor under the pointer.
     public Surface? Current { get; private set; }
@@ -169,6 +175,7 @@ internal sealed class MonitorSurfaces
             Remove(old);
         }
         var next = _all.FirstOrDefault(s => s.Rect == monitor);
+        bool isNew = next == null;
         if (next == null)
         {
             next = Surface.Create(monitor, _instance);
@@ -182,6 +189,7 @@ internal sealed class MonitorSurfaces
             next.Shown = true;
         }
         BringToTop(next);
+        if (isNew) Changed?.Invoke();
     }
 
     /// Lets go of a surface that is not current (its ink has faded or been cleared).
@@ -198,6 +206,7 @@ internal sealed class MonitorSurfaces
         foreach (var s in _all) s.Dispose();
         _all.Clear();
         Current = null;
+        Changed?.Invoke();
     }
 
     /// Monitors were added, removed, moved or resized: lets go of windows that no longer match one.
@@ -228,6 +237,7 @@ internal sealed class MonitorSurfaces
         {
             Current = null;
         }
+        Changed?.Invoke();
     }
 
     private static void BringToTop(Surface s) =>

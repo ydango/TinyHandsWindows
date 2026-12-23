@@ -1,5 +1,6 @@
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -22,6 +23,13 @@ internal static class Win32
 
     /// The instance handle of TinyHands.exe, which window classes and hooks are registered under.
     public static HINSTANCE ThisModule => (HINSTANCE)(IntPtr)PInvoke.GetModuleHandle((string?)null);
+
+    /// Whether Windows keeps a window that counts as visible off the screen: a closed pop-up, say, or an app on another virtual desktop.
+    public static unsafe bool IsCloaked(HWND window)
+    {
+        uint cloaked = 0;
+        return PInvoke.DwmGetWindowAttribute(window, DWMWINDOWATTRIBUTE.DWMWA_CLOAKED, &cloaked, sizeof(uint)).Succeeded && cloaked != 0;
+    }
 
     /// The name of a window's class: what kind of window it is.
     public static string ClassName(HWND window)

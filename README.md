@@ -22,8 +22,8 @@ to install .NET or have administrator rights.
 A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the pointer on, and press
 **Esc** to turn it off.
 
-**In a video call, share your whole screen, not a single window.** When you share one window, Windows leaves out everything
-drawn over it, so the others won't see the hand or your drawings.
+**In a video call, share your whole screen**, or see [Sharing one window](#sharing-one-window). If you share a window the
+usual way, the others won't see the hand.
 
 **Windows may warn you the first time.** TinyHands isn't code-signed, so Windows doesn't recognise it and may show
 "Windows protected your PC". If you got the file from the link above and are happy to run it, choose **More info → Run
@@ -77,7 +77,7 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | | |
 |---|---|
 | Click the tray icon, or **Ctrl+Alt+H** | Turn the pointer on or off |
-| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, line color, fade time, options, settings |
+| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, line color, fade time, options, sharing one window, settings |
 | Click | Tap (nothing underneath gets clicked) |
 | Hold and drag | Draw on the screen |
 | Hold **Ctrl** while drawing a line | Add an arrowhead to the end of the line |
@@ -105,6 +105,22 @@ the tray icon and choose **Drawings fade after**.
 change, release the mouse button first. The highlighter never gets an arrowhead.
 
 The pointer turns off when you lock the PC or it goes to sleep.
+
+### Sharing one window
+
+When you share a single window in a call, Windows leaves out everything drawn over it, the hand included. To show the
+hand there too:
+
+1. Right-click the tray icon, open **Share one window** and choose the window.
+2. In your call, share the window called **TinyHands view**. It is a live copy of the one you chose, with the hand and your
+   drawings on it. It stays exactly behind the real window, so you won't see it; keep working in the real one.
+
+To show a different window, choose it from the same menu; you don't have to share again. A PowerPoint slide show is a window
+of its own, so choose that one once it has started. When it ends, the copy goes back to the window before it.
+**Stop sharing** closes the copy.
+
+The others don't see the app's own menus and pop-ups, because those are separate windows. While the real window is
+minimized, they see it as it last was.
 
 ### Settings
 
@@ -200,7 +216,7 @@ To report a security problem, see [SECURITY.md](docs/SECURITY.md).
 
 ## Known limits
 
-- If you share a single window, the hand isn't in it. Share the whole screen instead.
+- If you share a window directly, the hand isn't in it. See [Sharing one window](#sharing-one-window).
 - On keyboards where **AltGr+H** types a character, such as French (Standard), it turns the pointer on or off instead. The same
   goes for **AltGr+X**, on more keyboards, but only while the pointer is on.
 - Clicks on windows of apps running as administrator may not be blocked unless TinyHands also runs as administrator.
