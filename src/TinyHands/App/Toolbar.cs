@@ -43,7 +43,7 @@ internal sealed class Toolbar : Form
     public event Action<bool>? MenuOpenChanged;
 
     private readonly Dictionary<string, Bitmap> _thumbs = new();
-    private readonly ContextMenuStrip _menu = new(); // every pointer, or the line colours
+    private readonly ToolbarMenu _menu = new(); // every pointer, or the line colours
     private readonly ToolbarButton[] _tools; // the buttons after the pointers; always the same ones
     private readonly List<(Rectangle Area, ToolbarButton Button)> _buttons = []; // all of them, from left to right
     private PointerStyle? _selected;
@@ -80,8 +80,7 @@ internal sealed class Toolbar : Form
         _menu.Opened += (_, _) => MenuOpenChanged?.Invoke(true);
         _menu.Closed += (_, _) => MenuOpenChanged?.Invoke(false);
         _menu.RenderMode = ToolStripRenderMode.System;
-        _menu.HandleCreated += (_, _) => ShowOrHideFromViewers();
-        _tip.Popup += (_, _) => ShowOrHideFromViewers();
+        _tip.Popup += (_, _) => ShowOrHideTooltipFromViewers(onlyIfVisible: false);
         _hintTimer.Tick += (_, _) => { _hintTimer.Stop(); _hint = null; Relayout(); };
         Thumbnails.Ready += (id, bmp) =>
         {
@@ -120,19 +119,40 @@ internal sealed class Toolbar : Form
             BOOL dark = true;
             PInvoke.DwmSetWindowAttribute((HWND)Handle, DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, (uint)sizeof(BOOL));
         }
-        ShowOrHideFromViewers();
     }
 
     /// Keeps the toolbar, its menus and its tooltips out of screen shares and recordings, if the user chose that. The user still sees them.
+    /// Call it when the setting changes; each window also gets it whenever it is about to be shown.
     public void ShowOrHideFromViewers()
     {
-        var who = Settings.Current.HideToolbarFromViewers ? WINDOW_DISPLAY_AFFINITY.WDA_EXCLUDEFROMCAPTURE : WINDOW_DISPLAY_AFFINITY.WDA_NONE;
-        if (IsHandleCreated) PInvoke.SetWindowDisplayAffinity((HWND)Handle, who);
-        if (_menu.IsHandleCreated) PInvoke.SetWindowDisplayAffinity((HWND)_menu.Handle, who);
+        // Never on a hidden window with round corners: Windows then draws an empty one on the screen, and leaves it there.
+        if (Visible) ShowOrHideFromViewers((HWND)Handle);
+        if (_menu.Visible) ShowOrHideFromViewers((HWND)_menu.Handle);
+        ShowOrHideTooltipFromViewers(onlyIfVisible: true);
+    }
+
+    /// A menu that viewers don't see either.
+    private sealed class ToolbarMenu : ContextMenuStrip
+    {
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == PInvoke.WM_SHOWWINDOW && m.WParam != 0) ShowOrHideFromViewers((HWND)m.HWnd);
+            base.WndProc(ref m);
+        }
+    }
+
+    private static void ShowOrHideFromViewers(HWND window)
+    {
+        PInvoke.SetWindowDisplayAffinity(window, Settings.Current.HideToolbarFromViewers ? WINDOW_DISPLAY_AFFINITY.WDA_EXCLUDEFROMCAPTURE : WINDOW_DISPLAY_AFFINITY.WDA_NONE);
+    }
+
+    private static void ShowOrHideTooltipFromViewers(bool onlyIfVisible)
+    {
         // WinForms doesn't say which window is the tooltip's, so go by its kind. Only the toolbar shows any on this thread.
         PInvoke.EnumThreadWindows(PInvoke.GetCurrentThreadId(), (window, _) =>
         {
-            if (Win32.ClassName(window).Contains("tooltips_class32", StringComparison.OrdinalIgnoreCase)) PInvoke.SetWindowDisplayAffinity(window, who);
+            if (Win32.ClassName(window).Contains("tooltips_class32", StringComparison.OrdinalIgnoreCase)
+                && (!onlyIfVisible || PInvoke.IsWindowVisible(window))) ShowOrHideFromViewers(window);
             return true;
         }, default);
     }
@@ -155,6 +175,7 @@ internal sealed class Toolbar : Form
             m.Result = (IntPtr)PInvoke.MA_NOACTIVATE;
             return;
         }
+        if (m.Msg == PInvoke.WM_SHOWWINDOW && m.WParam != 0) ShowOrHideFromViewers((HWND)m.HWnd); // it is about to be shown
         base.WndProc(ref m);
     }
 

@@ -71,6 +71,13 @@ internal static class Desktop
         return picture;
     }
 
+    /// Whether a window of one colour is in plain sight. Never on a hidden desktop, where nothing can be captured.
+    public static bool IsOnScreen(Form window)
+    {
+        try { return Unlike(window.BackColor, window.Bounds) == 0; }
+        catch (System.ComponentModel.Win32Exception) { return false; }
+    }
+
     public static Color PixelAt(Point p)
     {
         using var one = Capture(new Rectangle(p, new Size(1, 1)));
@@ -79,6 +86,27 @@ internal static class Desktop
 
     public static bool IsClose(Color a, Color b) =>
         Math.Abs(a.R - b.R) <= 12 && Math.Abs(a.G - b.G) <= 12 && Math.Abs(a.B - b.B) <= 12;
+
+    /// How many pixels in an area of the screen are not this colour.
+    public static int Unlike(Color color, Rectangle area)
+    {
+        using var picture = Capture(area);
+        return Unlike(color, picture, new Rectangle(Point.Empty, area.Size));
+    }
+
+    /// How many pixels in part of a picture are clearly another colour.
+    public static int Unlike(Color color, Bitmap picture, Rectangle area)
+    {
+        int count = 0;
+        for (int y = area.Top; y < area.Bottom; y++)
+        {
+            for (int x = area.Left; x < area.Right; x++)
+            {
+                if (!IsClose(picture.GetPixel(x, y), color)) count++;
+            }
+        }
+        return count;
+    }
 
     /// What a video call that shares only this window shows, or close to it: the window as Windows composes it, wherever it is.
     public static Bitmap PictureOf(Form window)

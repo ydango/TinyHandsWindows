@@ -1,10 +1,11 @@
+using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHands.Tests;
 
-/// The toolbar's buttons, without showing it. The end-to-end tests click the real one.
+/// The toolbar's buttons, mostly without showing it. The end-to-end tests click the real one.
 [Apartment(ApartmentState.STA)]
 public class ToolbarTests
 {
@@ -184,7 +185,8 @@ public class ToolbarTests
     [Test]
     public void It_and_its_menu_can_be_hidden_from_viewers_and_shown_again()
     {
-        _ = _bar.OpenMenu.Handle;
+        _bar.Show();
+        Button(Toolbar.InkId).Click();
         Assert.That(HiddenFromViewers(), Is.EqualTo((false, false)));
         Settings.Current.HideToolbarFromViewers = true;
         _bar.ShowOrHideFromViewers();
@@ -195,12 +197,56 @@ public class ToolbarTests
     }
 
     [Test]
-    public void It_starts_hidden_from_viewers_if_that_is_the_setting()
+    public void It_is_hidden_from_viewers_as_soon_as_it_shows_if_that_is_the_setting()
     {
         Settings.Current.HideToolbarFromViewers = true;
-        using var bar = new Toolbar();
-        Assert.That((IsHiddenFromViewers(bar), IsHiddenFromViewers(bar.OpenMenu)), Is.EqualTo((true, true)));
+        _bar.ShowOrHideFromViewers();
+        Assert.That(IsHiddenFromViewers(_bar), Is.False, "Windows would show an empty toolbar if this changed while it is hidden");
+        _bar.Show();
+        Button(Toolbar.InkId).Click();
+        Assert.That(HiddenFromViewers(), Is.EqualTo((true, true)));
     }
+
+    /// Windows once kept showing an empty white toolbar, while saying that it was hidden.
+    [Test]
+    public void Nothing_of_it_stays_on_screen_while_it_is_hidden()
+    {
+        using var behind = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, TopMost = true, BackColor = Color.SteelBlue };
+        behind.Bounds = new Rectangle(Screen.PrimaryScreen!.WorkingArea.Location + new Size(40, 40), new Size(640, 360));
+        behind.Show();
+        PumpFor(300);
+        if (!Desktop.IsOnScreen(behind)) Assert.Ignore("this desktop is not on screen, or something is in front");
+
+        Close();
+        Open(); // in front of that window
+        _bar.PlaceOn(behind.Bounds);
+        _bar.ShowOrHideFromViewers();
+        PumpFor(500);
+        Assert.That(AreaUnlike(behind), Is.Zero, "before it is first shown");
+
+        _bar.Show();
+        var (area, button) = _bar.Buttons.Single(b => b.Button.Id == Toolbar.InkId);
+        SendMessage(_bar.Handle, PInvoke.WM_MOUSEMOVE, 0, area.Y + 5 << 16 | area.X + 5); // for its tooltip
+        PumpFor(300);
+        Assert.That(AreaUnlike(behind), Is.GreaterThan(1000), "it shows");
+        button.Click();
+        PumpFor(300);
+        _bar.OpenMenu.Close();
+        _bar.Hide();
+        _bar.ShowOrHideFromViewers();
+        PumpFor(500);
+        Assert.That(AreaUnlike(behind), Is.Zero, "after it is hidden again");
+    }
+
+    [DllImport("user32.dll")] private static extern nint SendMessage(IntPtr window, uint message, nint wParam, nint lParam);
+
+    private static void PumpFor(int ms)
+    {
+        for (var until = Environment.TickCount64 + ms; Environment.TickCount64 < until; Thread.Sleep(10)) Application.DoEvents();
+    }
+
+    /// How many of a window's pixels are not its own colour on the screen.
+    private static int AreaUnlike(Form window) => Desktop.Unlike(window.BackColor, window.Bounds);
 
     private (bool Toolbar, bool Menu) HiddenFromViewers() => (IsHiddenFromViewers(_bar), IsHiddenFromViewers(_bar.OpenMenu));
 

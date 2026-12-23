@@ -205,9 +205,14 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
             return;
         }
         _sharedView = new SharedView(window, () => _overlay.Windows) { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
-        _sharedView.FormClosed += (_, _) => _sharedView = null;
+        _sharedView.FormClosed += (_, _) =>
+        {
+            _sharedView = null;
+            Log.Write("shared view closed");
+        };
         _sharedView.TargetClosed += () => _icon.Notify(Messages.SharedWindowClosed);
         _sharedView.Show();
+        Log.Write($"shared view opened at {_sharedView.Bounds}"); // not the title: it can be private
         _icon.Notify(Messages.NowShare);
     }
 

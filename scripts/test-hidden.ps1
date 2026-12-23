@@ -3,7 +3,7 @@
     Runs the tests on a hidden desktop, so none of their windows appear on your screen.
 .DESCRIPTION
     Windows can have several desktops, and shows one at a time. This makes another one, runs the tests there without
-    showing it, and removes it. The two tests that need a taskbar are skipped, because a hidden desktop has none.
+    showing it, and removes it. The two tests that need a taskbar and the one that looks at the screen are skipped there.
 
     The end-to-end tests can't run this way: Windows sends their mouse movements to the desktop you are looking at.
 

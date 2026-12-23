@@ -370,26 +370,6 @@ public class EndToEndTests : AppFolderTests
 
     private static Point MiddleOf(Rectangle r) => new(r.X + r.Width / 2, r.Y + r.Height / 2);
 
-    /// How many pixels in an area of the screen are not this colour.
-    private static int Unlike(Color color, Rectangle area)
-    {
-        using var picture = Capture(area);
-        return Unlike(color, picture, new Rectangle(Point.Empty, area.Size));
-    }
-
-    private static int Unlike(Color color, Bitmap picture, Rectangle area)
-    {
-        int count = 0;
-        for (int y = area.Top; y < area.Bottom; y++)
-        {
-            for (int x = area.Left; x < area.Right; x++)
-            {
-                if (!IsClose(picture.GetPixel(x, y), color)) count++;
-            }
-        }
-        return count;
-    }
-
     /// Only on GitHub, where nobody was watching. On your own PC it would save a picture of your screen.
     private static void KeepPictureOfFailure()
     {
