@@ -20,6 +20,17 @@ internal sealed record ToolbarButton(string Id, Func<string> Tip, Action<Graphic
     public bool StartsGroup { get; init; }
 }
 
+/// The toolbar's colours. Normally dark, so it stands apart from what is being presented.
+internal sealed record ToolbarColors(Color Back, Color Text, Color Reminder)
+{
+    private static readonly ToolbarColors Dark = new(Color.FromArgb(32, 32, 36), Color.FromArgb(235, 235, 240), Color.FromArgb(255, 196, 120));
+
+    /// With a contrast theme, only the theme's own colours, which the user can tell apart.
+    public static ToolbarColors Current => AccessibilitySettings.HasContrastTheme()
+        ? new ToolbarColors(SystemColors.Window, SystemColors.WindowText, SystemColors.WindowText)
+        : Dark;
+}
+
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
 /// a "more" menu with every pointer, line or highlighter, the line's colour, sound on/off, and exit. It never takes focus.
 internal sealed class Toolbar : Form
@@ -38,6 +49,7 @@ internal sealed class Toolbar : Form
     private PointerStyle? _selected;
     private bool _soundOn = true;
     private bool _clickThrough;
+    private ToolbarColors _colors = ToolbarColors.Current;
     private string? _hover; // the button under the mouse
     private string? _hint;
     private readonly System.Windows.Forms.Timer _hintTimer = new();
@@ -51,14 +63,14 @@ internal sealed class Toolbar : Form
         ShowInTaskbar = false;
         TopMost = true;
         StartPosition = FormStartPosition.Manual;
-        BackColor = Color.FromArgb(32, 32, 36);
+        BackColor = _colors.Back;
         DoubleBuffered = true;
         Text = "TinyHands toolbar";
         _tools =
         [
             new(MoreId, () => "All pointers", (g, area) => Glyph(g, "\uE712", area), ShowMore), // More
             new(PenId, () => Settings.Current.Highlighter ? "Highlighter on: click for a solid line" : "Draw with a yellow highlighter",
-                (g, area) => Glyph(g, "\uE7E6", area, Settings.Current.Highlighter ? Tuning.HighlighterColor : null), // Highlight
+                (g, area) => Glyph(g, "\uE7E6", area, Settings.Current.Highlighter && !AccessibilitySettings.HasContrastTheme() ? Tuning.HighlighterColor : null), // Highlight
                 () => TogglePen?.Invoke()) { StartsGroup = true, IsOn = () => Settings.Current.Highlighter },
             new(InkId, () => $"Line color: {Settings.Current.ChosenInk().Title.ToLowerInvariant()}", DrawInkColor, ShowInkColors),
             new(SoundId, () => _soundOn ? "Mute tap sound" : "Unmute tap sound",
@@ -123,6 +135,17 @@ internal sealed class Toolbar : Form
             if (Win32.ClassName(window).Contains("tooltips_class32", StringComparison.OrdinalIgnoreCase)) PInvoke.SetWindowDisplayAffinity(window, who);
             return true;
         }, default);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _hintTimer.Dispose(); // or it would still go off, and lay out a toolbar that is gone
+            _tip.Dispose();
+            _menu.Dispose();
+        }
+        base.Dispose(disposing);
     }
 
     protected override void WndProc(ref Message m)
@@ -195,28 +218,44 @@ internal sealed class Toolbar : Form
         new(style.Id, () => style.Title, style.IsLaser ? DrawLaser : (g, area) => DrawThumbnail(g, area, style.Id), () => Pick?.Invoke(style))
         { IsOn = () => _selected?.Id == style.Id };
 
-    /// Places the buttons, and sizes and centres the toolbar to fit them.
+    /// The user switched a contrast theme on or off, or to another one.
+    protected override void OnSystemColorsChanged(EventArgs e)
+    {
+        base.OnSystemColorsChanged(e);
+        Relayout();
+    }
+
+    /// Places the buttons, and sizes and centres the toolbar to fit them. A hint too long for the screen gets more lines.
+    /// Also picks up the user's colours and text size from Windows, which may have changed.
     public void Relayout()
     {
+        _colors = ToolbarColors.Current;
+        BackColor = _colors.Back;
         float s = Scale_;
         int button = (int)(40 * s), gap = (int)(6 * s), padX = (int)(10 * s), padY = (int)(8 * s), groupGap = (int)(10 * s);
-        int hintW = 0;
+        var shown = ShownStyles().Select(ButtonFor).Concat(_tools).ToList();
+        int buttonsW = shown.Count * (button + gap) - gap + shown.Count(b => b.StartsGroup) * groupGap;
+
+        _hintArea = Rectangle.Empty;
         if (HintText is { } hint)
         {
+            int roomForText = _monitorWork.IsEmpty ? int.MaxValue : Math.Max((int)(120 * s), _monitorWork.Width - buttonsW - padX * 2 - (int)(56 * s));
             using var g = CreateGraphics();
-            hintW = (int)Math.Ceiling(g.MeasureString(hint, HintFont).Width) + (int)(16 * s);
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit; // as when it is drawn, or a word could wrap that shouldn't
+            _hintArea.Size = Size.Ceiling(g.MeasureString(hint, HintFont, roomForText));
         }
+        int height = Math.Max(button, _hintArea.Height) + padY * 2;
+        _hintArea.Location = new Point(padX, (height - _hintArea.Height) / 2);
 
         _buttons.Clear();
-        int x = padX + hintW;
-        foreach (var each in ShownStyles().Select(ButtonFor).Concat(_tools))
+        int x = padX + (_hintArea.IsEmpty ? 0 : _hintArea.Width + (int)(16 * s));
+        foreach (var each in shown)
         {
             if (each.StartsGroup) x += groupGap;
-            _buttons.Add((new Rectangle(x, padY, button, button), each));
+            _buttons.Add((new Rectangle(x, (height - button) / 2, button, button), each));
             x += button + gap;
         }
         int width = x - gap + padX;
-        int height = padY * 2 + button;
 
         if (!_monitorWork.IsEmpty)
         {
@@ -232,15 +271,25 @@ internal sealed class Toolbar : Form
         Invalidate();
     }
 
+    private Rectangle _hintArea;
     private Font? _hintFont;
-    private Font HintFont => _hintFont ??= new Font("Segoe UI", 12f * Scale_, GraphicsUnit.Pixel); // pixels at this monitor's DPI
+
+    /// In pixels, for this monitor's display scaling and the user's text size.
+    private Font HintFont
+    {
+        get
+        {
+            float size = 12f * Scale_ * AccessibilitySettings.TextSize();
+            return _hintFont?.Size == size ? _hintFont : _hintFont = new Font("Segoe UI", size, GraphicsUnit.Pixel);
+        }
+    }
+
     private Font? _iconFont;
     private Font IconFont => _iconFont ??= new Font(Fonts.Icons, 17f * Scale_, GraphicsUnit.Pixel);
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
     {
         base.OnDpiChanged(e);
-        _hintFont = null;
         _iconFont = null;
         Relayout();
     }
@@ -255,24 +304,37 @@ internal sealed class Toolbar : Form
 
         if (HintText is { } text)
         {
-            int left = _buttons.Count > 0 ? _buttons[0].Area.Left : 0;
-            var area = new RectangleF((int)(10 * s), 0, left - (int)(14 * s), Height);
-            using var brush = new SolidBrush(_hint != null ? Color.FromArgb(230, 230, 235) : Color.FromArgb(255, 196, 120));
-            using var fmt = new StringFormat { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
-            g.DrawString(text, HintFont, brush, area, fmt);
+            using var brush = new SolidBrush(_hint != null ? _colors.Text : _colors.Reminder);
+            g.DrawString(text, HintFont, brush, _hintArea);
         }
 
         foreach (var (area, button) in _buttons)
         {
             bool on = button.IsOn();
-            if (on || _hover == button.Id)
-            {
-                using var path = Shapes.RoundedRect(area, 9 * s);
-                using var b = new SolidBrush(on ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255));
-                g.FillPath(b, path);
-            }
+            if (on || _hover == button.Id) DrawState(g, area, on);
             button.Draw(g, area);
         }
+        if (AccessibilitySettings.HasContrastTheme())
+        {
+            using var edge = new Pen(_colors.Text, 2 * s); // the theme's background may be the same as what is behind the toolbar
+            g.DrawRectangle(edge, s, s, Width - 2 * s, Height - 2 * s);
+        }
+    }
+
+    /// Shows that a button is chosen, or that the mouse is over it.
+    private void DrawState(Graphics g, Rectangle button, bool chosen)
+    {
+        float s = Scale_;
+        if (AccessibilitySettings.HasContrastTheme())
+        {
+            using var outline = Shapes.RoundedRect(button, 9 * s);
+            using var pen = new Pen(SystemColors.Highlight, (chosen ? 4 : 1.5f) * s);
+            g.DrawPath(pen, outline);
+            return;
+        }
+        using var shape = Shapes.RoundedRect(button, 9 * s);
+        using var fill = new SolidBrush(Color.FromArgb(chosen ? 70 : 34, 255, 255, 255));
+        g.FillPath(fill, shape);
     }
 
     // ---- the buttons' pictures ----
@@ -305,14 +367,14 @@ internal sealed class Toolbar : Form
             g.DrawImage(thumb, inner);
             return;
         }
-        using var placeholder = new SolidBrush(Color.FromArgb(40, 255, 255, 255));
+        using var placeholder = new SolidBrush(Color.FromArgb(40, _colors.Text));
         g.FillEllipse(placeholder, Rectangle.Inflate(inner, -inner.Width / 5, -inner.Height / 5));
         Thumbnails.Request(id);
     }
 
     private void Glyph(Graphics g, string glyph, Rectangle rect, Color? color = null)
     {
-        using var brush = new SolidBrush(color ?? Color.FromArgb(235, 235, 240));
+        using var brush = new SolidBrush(color ?? _colors.Text);
         using var fmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(glyph, IconFont, brush, rect, fmt);
     }

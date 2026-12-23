@@ -91,6 +91,8 @@ CopyIcon
 DestroyCursor
 DestroyIcon
 SystemParametersInfo
+HIGHCONTRASTW
+HIGHCONTRASTW_FLAGS
 
 // Desktop Window Manager
 DwmFlush

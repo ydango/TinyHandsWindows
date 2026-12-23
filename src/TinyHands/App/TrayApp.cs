@@ -384,5 +384,6 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
     {
         if (e.Category == UserPreferenceCategory.General) _icon.Show(_overlay.IsActive); // light/dark taskbar
+        _toolbar.Relayout(); // text size, contrast theme
     }
 }

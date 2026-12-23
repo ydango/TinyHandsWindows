@@ -98,6 +98,8 @@ to the highlighter, choose the line color, mute the tap sound, or exit. Clicks o
 To keep the toolbar out of screen shares and recordings while you still see it, right-click the tray icon and turn on
 **Options → Hide toolbar from viewers**.
 
+The toolbar follows the **Text size** and **Contrast themes** you choose in Windows Settings under Accessibility.
+
 Drawings fade 4.5 seconds after you finish them. To change that, or to keep them until you clear them, right-click
 the tray icon and choose **Drawings fade after**.
 

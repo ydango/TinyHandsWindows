@@ -9,6 +9,8 @@ namespace TinyHands.Tests;
 public class ToolbarTests
 {
     private static readonly Rectangle WorkArea = new(100, 50, 1600, 900);
+    private readonly Func<bool> _hasContrastTheme = AccessibilitySettings.HasContrastTheme;
+    private readonly Func<float> _textSize = AccessibilitySettings.TextSize;
     private Toolbar _bar = null!;
 
     [SetUp]
@@ -25,6 +27,7 @@ public class ToolbarTests
     public void Close()
     {
         _bar.Dispose();
+        (AccessibilitySettings.HasContrastTheme, AccessibilitySettings.TextSize) = (_hasContrastTheme, _textSize);
         TestSetup.Reset();
     }
 
@@ -61,6 +64,75 @@ public class ToolbarTests
         int before = _bar.Buttons[0].Area.Left;
         _bar.ShowHint("A hint", 60000);
         Assert.That(_bar.Buttons[0].Area.Left, Is.GreaterThan(before + 20));
+    }
+
+    [Test]
+    public void Larger_text_makes_the_hint_larger()
+    {
+        AccessibilitySettings.TextSize = () => 1;
+        _bar.ShowHint("A hint that needs some room", 60000);
+        int before = _bar.Buttons[0].Area.Left;
+        AccessibilitySettings.TextSize = () => 2;
+        _bar.Relayout();
+        Assert.That(_bar.Buttons[0].Area.Left, Is.GreaterThan(before * 1.6));
+    }
+
+    [Test]
+    public void A_hint_too_long_for_the_screen_gets_more_lines()
+    {
+        var small = new Rectangle(0, 0, 1024, 768);
+        _bar.PlaceOn(small);
+        int oneLine = _bar.Height;
+        AccessibilitySettings.TextSize = () => 2.25f;
+        _bar.ShowHint(Messages.PointerOn(true).Hint!.Text, 60000);
+        Assert.That(small.Contains(_bar.Bounds), Is.True, $"{_bar.Bounds}");
+        Assert.That(_bar.Height, Is.GreaterThan(oneLine));
+        Assert.That(_bar.Buttons.Select(b => b.Area), Has.All.Matches<Rectangle>(_bar.ClientRectangle.Contains));
+    }
+
+    [Test]
+    public void Uses_the_colours_of_a_contrast_theme_while_one_is_on()
+    {
+        Color Background()
+        {
+            using var picture = new Bitmap(_bar.Width, _bar.Height);
+            _bar.DrawToBitmap(picture, new Rectangle(Point.Empty, _bar.Size));
+            return picture.GetPixel(_bar.Buttons[0].Area.Left / 2, _bar.Height / 2); // left of the buttons
+        }
+        AccessibilitySettings.HasContrastTheme = () => false;
+        _bar.Relayout();
+        var normal = Background();
+        AccessibilitySettings.HasContrastTheme = () => true;
+        _bar.Relayout();
+        Assert.That(Background().ToArgb(), Is.EqualTo(SystemColors.Window.ToArgb()));
+        AccessibilitySettings.HasContrastTheme = () => false;
+        _bar.Relayout();
+        Assert.That(Background(), Is.EqualTo(normal));
+    }
+
+    [Test]
+    public void Closing_it_while_a_hint_shows_is_fine()
+    {
+        Exception? error = null;
+        void Keep(object sender, ThreadExceptionEventArgs e) => error = e.Exception;
+        Application.ThreadException += Keep; // otherwise Windows Forms shows a box and waits
+        try
+        {
+            _bar.SetClickThrough(true);
+            _bar.ShowHint("A hint", 1);
+            _bar.Dispose();
+
+            using var later = new System.Windows.Forms.Timer { Interval = 100 }; // well after the hint's own timer
+            bool done = false;
+            later.Tick += (_, _) => done = true;
+            later.Start();
+            Desktop.Eventually(() => { Application.DoEvents(); return done; }, "the hint's time is over");
+        }
+        finally
+        {
+            Application.ThreadException -= Keep;
+        }
+        Assert.That(error, Is.Null);
     }
 
     [Test]

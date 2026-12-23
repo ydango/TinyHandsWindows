@@ -9,7 +9,7 @@ pieces fit together, read [ARCHITECTURE.md](https://github.com/ydango/TinyHandsW
 
 ```
 src/TinyHands/
-  App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, Thumbnails, Hotkeys, TakenShortcuts, Messages (what to tell the user),
+  App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, AccessibilitySettings (text size and contrast themes), Thumbnails, Hotkeys, TakenShortcuts, Messages (what to tell the user),
                Settings, Options (every on/off option), SettingsWindow, HelpWindow, SharedView and OpenWindows (sharing one window with the hand on it), StartWithWindows, About (version and GitHub links), Command, SingleInstance, UrlScheme,
                AppPackage, StateFile, BusyFile, TapSound, Watchdog, Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
