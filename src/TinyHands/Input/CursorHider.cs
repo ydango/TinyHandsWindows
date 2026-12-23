@@ -23,16 +23,7 @@ internal static class CursorHider
             {
                 return;
             }
-            var and = Enumerable.Repeat((byte)0xFF, 32 * 32 / 8).ToArray();
-            var xor = new byte[32 * 32 / 8];
-            HCURSOR blank;
-            unsafe
-            {
-                fixed (byte* andPlane = and, xorPlane = xor)
-                {
-                    blank = PInvoke.CreateCursor(default, 0, 0, 32, 32, andPlane, xorPlane);
-                }
-            }
+            var blank = CreateBlank();
             if (blank.IsNull)
             {
                 return;
@@ -44,6 +35,31 @@ internal static class CursorHider
             }
             PInvoke.DestroyCursor(blank);
             _hidden = true;
+        }
+    }
+
+    /// A cursor that draws nothing, in full colour with transparency, like Windows' own arrow. The older two-colour kind
+    /// draws nothing either, but video call apps draw the cursor themselves, and one showed it as a black square.
+    internal static unsafe HCURSOR CreateBlank()
+    {
+        const int size = 32;
+        var pixels = new uint[size * size];
+        pixels[0] = 0x01000000; // too faint to see. With no opacity at all, an app may think there is no transparency.
+        var mask = new byte[size * size / 8];
+        Array.Fill(mask, (byte)0xFF); // for apps that ignore the transparency
+        fixed (uint* colorBits = pixels)
+        fixed (byte* maskBits = mask)
+        {
+            var info = new ICONINFO
+            {
+                fIcon = false,
+                hbmMask = PInvoke.CreateBitmap(size, size, 1, 1, maskBits),
+                hbmColor = PInvoke.CreateBitmap(size, size, 1, 32, colorBits),
+            };
+            var cursor = PInvoke.CreateIconIndirect(&info); // copies both pictures
+            PInvoke.DeleteObject(info.hbmMask);
+            PInvoke.DeleteObject(info.hbmColor);
+            return (HCURSOR)(IntPtr)cursor;
         }
     }
 

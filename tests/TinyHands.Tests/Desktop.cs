@@ -92,14 +92,17 @@ internal static class Desktop
     }
 
     /// Whether the standard arrow draws anything. TinyHands hides the cursor by making it blank for every app.
-    public static bool ArrowIsVisible()
+    public static bool ArrowIsVisible() => IsVisible(LoadCursor(IntPtr.Zero, IDC_ARROW));
+
+    /// Whether a cursor draws anything.
+    public static bool IsVisible(IntPtr cursor)
     {
         using var picture = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(picture))
         {
             g.Clear(Color.Gray);
             var dc = g.GetHdc();
-            DrawIconEx(dc, 0, 0, LoadCursor(IntPtr.Zero, IDC_ARROW), 0, 0, 0, IntPtr.Zero, DI_NORMAL);
+            DrawIconEx(dc, 0, 0, cursor, 0, 0, 0, IntPtr.Zero, DI_NORMAL);
             g.ReleaseHdc(dc);
         }
         for (int y = 0; y < 32; y++)

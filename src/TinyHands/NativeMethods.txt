@@ -86,7 +86,9 @@ VIRTUAL_KEY
 // Cursor
 GetCursorPos
 SetSystemCursor
-CreateCursor
+CreateIconIndirect
+CreateBitmap
+DeleteObject
 CopyIcon
 DestroyCursor
 DestroyIcon
