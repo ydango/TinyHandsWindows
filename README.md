@@ -77,7 +77,7 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | | |
 |---|---|
 | Click the tray icon, or **Ctrl+Alt+H** | Turn the pointer on or off |
-| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, line color, fade time, options, sharing one window, settings |
+| Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, line color and thickness, fade time, options, sharing one window, settings |
 | Click | Tap (nothing underneath gets clicked) |
 | Hold and drag | Draw on the screen |
 | Hold **Ctrl** while drawing a line | Add an arrowhead to the end of the line |
@@ -101,7 +101,7 @@ To keep the toolbar out of screen shares and recordings while you still see it, 
 The toolbar follows the **Text size** and **Contrast themes** you choose in Windows Settings under Accessibility.
 
 Drawings fade 4.5 seconds after you finish them. To change that, or to keep them until you clear them, right-click
-the tray icon and choose **Drawings fade after**.
+the tray icon and choose **Drawings fade after**. For thinner or thicker lines, choose **Line thickness** there.
 
 **Shift** changes the whole line, including the part already drawn, and letting go changes it back. To keep the
 change, release the mouse button first. The highlighter never gets an arrowhead.

@@ -17,7 +17,7 @@ src/TinyHands/
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
                ArmGeometry, PointerStyles, HandAsset (a hand's picture), HandMeasurer (finds the fingertip and
                stick in it), HandShadow, ClassicHand (the drawn hand), Bamboo (draws the cane),
-               Ink (lines, arrows and the highlighter), InkColors
+               Ink (lines, arrows and the highlighter), InkColors, LineThicknesses
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32

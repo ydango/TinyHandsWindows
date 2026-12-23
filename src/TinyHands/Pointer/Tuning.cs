@@ -58,7 +58,7 @@ internal static class Tuning
 
     // ---- ink ----
 
-    /// Line thickness (fraction of the size base), and its minimum in pixels.
+    /// A medium line's thickness (fraction of the size base), and the minimum for any line in pixels.
     public const float InkWidth = 0.0055f;
     public const float InkMinWidth = 3;
 

@@ -82,6 +82,13 @@ internal static class TrayMenu
         }
         menu.Items.Add(color);
 
+        var thickness = new ToolStripMenuItem("Line thickness");
+        foreach (var t in LineThicknesses.All)
+        {
+            thickness.DropDownItems.Add(new ToolStripMenuItem(t.Title, null, (_, _) => TrayApp.PickThickness(t)) { Checked = t == settings.ChosenThickness() });
+        }
+        menu.Items.Add(thickness);
+
         var fade = new ToolStripMenuItem("Drawings fade after");
         foreach (var (title, value) in Settings.FadeTimes)
         {

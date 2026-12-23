@@ -77,6 +77,7 @@ public class RandomInputTests : AppFolderTests
         Assert.That(TapSound.IsKnown(s.TapSound), Is.True, "or it could name a file anywhere");
         Assert.That(s.ChosenPointer(), Is.Not.Null);
         Assert.That(s.ChosenInk(), Is.Not.Null);
+        Assert.That(s.ChosenThickness(), Is.Not.Null);
         Assert.That(s.PinnedPointers(), Is.Not.Empty.And.None.Null);
     }
 
@@ -118,7 +119,7 @@ public class RandomInputTests : AppFolderTests
             To(Gen.Choose(6, 30).Select(n => n / 100.0), nameof(Settings.PointerSize)),
             To(Gen.Choose(0, 6000).Select(n => n / 10.0), nameof(Settings.FadeSeconds)),
             To(Gen.Elements(TapSound.Available.Select(s => s.id)), nameof(Settings.TapSound)),
-            To(id, nameof(Settings.Style), nameof(Settings.InkColor), nameof(Settings.TakenShortcutsShown)),
+            To(id, nameof(Settings.Style), nameof(Settings.InkColor), nameof(Settings.LineThickness), nameof(Settings.TakenShortcutsShown)),
             To(Gen.Elements(true, false), nameof(Settings.ShowShadow), nameof(Settings.Highlighter), nameof(Settings.LaserSound)),
             To(Gen.Choose(0, 64).SelectMany(count => id.ArrayOf(count)).Select(ids => ids.ToList()), nameof(Settings.Pinned)));
         Check(100, change, changes =>

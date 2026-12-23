@@ -58,7 +58,7 @@ public class TrayMenuTests : AppFolderTests
     {
         Assert.That(_menu.Items.OfType<ToolStripMenuItem>().Select(i => i.Text), Is.EqualTo(new[]
         {
-            "Turn pointer on", "Clear drawing", "Pointer", "Tap sound", "Pointer size", "Draw with", "Line color",
+            "Turn pointer on", "Clear drawing", "Pointer", "Tap sound", "Pointer size", "Draw with", "Line color", "Line thickness",
             "Drawings fade after", "Options", "Share one window", "Settings…", "How to use", "Quit TinyHands",
         }));
         Assert.That(Item("Turn pointer on").ShortcutKeyDisplayString, Is.EqualTo("Ctrl+Alt+H"));
@@ -189,6 +189,19 @@ public class TrayMenuTests : AppFolderTests
         Assert.That(Settings.Current.InkColor, Is.EqualTo("blue"));
         Assert.That(Settings.Current.Highlighter, Is.False);
         Assert.That(Ticked("Line color"), Is.EqualTo(new[] { "Blue" }));
+    }
+
+    [Test]
+    public void Choosing_a_line_thickness_also_goes_back_to_a_line()
+    {
+        Assert.That(Texts("Line thickness"), Is.EqualTo(new[] { "Thin", "Medium", "Thick" }));
+        Assert.That(Ticked("Line thickness"), Is.EqualTo(new[] { "Medium" }));
+        Settings.Current.Highlighter = true;
+        Click("Line thickness/Thick");
+        Reopen();
+        Assert.That(Settings.Current.LineThickness, Is.EqualTo("thick"));
+        Assert.That(Settings.Current.Highlighter, Is.False);
+        Assert.That(Ticked("Line thickness"), Is.EqualTo(new[] { "Thick" }));
     }
 
     [Test]

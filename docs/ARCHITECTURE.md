@@ -81,8 +81,8 @@ whenever it needs them. `Overlay` reads them and passes them on, so `Ink`, `Poin
 show what they depend on. Don't add a setting there that is only right together with another one, and never change a
 list in the settings that the render thread reads: replace it.
 
-`PointerStyles` and `InkColors` list what there is to choose from; `Settings` knows what the user chose (`ChosenPointer`,
-`PinnedPointers`, `ChosenInk`).
+`PointerStyles`, `InkColors` and `LineThicknesses` list what there is to choose from; `Settings` knows what the user chose
+(`ChosenPointer`, `PinnedPointers`, `ChosenInk`, `ChosenThickness`).
 
 `Overlay` has a `[Conditional("DEBUG")]` assert that its state is only touched on the render thread.
 
@@ -104,8 +104,8 @@ A swallowed press goes to `PointerController`. If it is released within `Tuning.
 it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
 becomes a stroke of ink starting at the press point.
 
-The stroke is drawn with an `InkPen`: a solid line in the chosen colour (`InkColors`), or the highlighter if that setting is on. Holding Ctrl adds
-an arrowhead to a line, and holding Shift swaps to the other pen. `Overlay` reads both keys every frame and
+The stroke is drawn with an `InkPen`: a solid line in the chosen colour (`InkColors`) and thickness (`LineThicknesses`), or the
+highlighter if that setting is on. Holding Ctrl adds an arrowhead to a line, and holding Shift swaps to the other pen. `Overlay` reads both keys every frame and
 passes the pen to `Ink.SetPen`, which restyles the whole stroke, so they can change partway through. Shift presses
 while drawing never count towards the double tap (`ShiftTapDetector`). `Ink` draws a highlighter stroke as one
 see-through path, so it doesn't get darker where it crosses itself.
@@ -229,5 +229,6 @@ same; `AppPackage` notices that it was installed that way, and three things chan
 - **Add an on/off option:** a property in `App/Settings.cs`, then a line in `App/Options.cs`. The menu and the settings window pick it up.
 - **Add any other setting:** a property in `App/Settings.cs`, then a row in the constructor of `App/SettingsWindow.cs`.
 - **Add a line colour:** `Pointer/InkColors.cs`. The toolbar, the menu and the settings window pick it up.
+- **Add a line thickness:** `Pointer/LineThicknesses.cs`. The menu and the settings window pick it up.
 - **Add a built-in hand:** `Pointer/PointerStyles.cs`. `HandMeasurer` finds the fingertip and the
   stick by itself.

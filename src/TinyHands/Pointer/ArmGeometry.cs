@@ -52,7 +52,8 @@ internal static class ArmGeometry
     public static float SizeBase(Size mainMonitor, uint mainDpi, uint dpi) =>
         Math.Min(mainMonitor.Width, mainMonitor.Height) * (float)dpi / mainDpi;
 
-    public static float InkWidth(float sizeBase) => Math.Max(Tuning.InkMinWidth, sizeBase * Tuning.InkWidth);
+    /// `thickness` is a multiple of the medium line, from <see cref="LineThickness.Scale"/>.
+    public static float InkWidth(float sizeBase, float thickness = 1) => Math.Max(Tuning.InkMinWidth, sizeBase * Tuning.InkWidth * thickness);
 
     public static float HighlighterWidth(float sizeBase) => Math.Max(Tuning.HighlighterMinWidth, sizeBase * Tuning.HighlighterWidth);
 

@@ -21,6 +21,8 @@ internal sealed class Settings
     public bool Highlighter { get; set; }
     /// The colour of solid lines, from <see cref="InkColors"/>.
     public string InkColor { get; set; } = InkColors.DefaultId;
+    /// How thick solid lines are, from <see cref="LineThicknesses"/>.
+    public string LineThickness { get; set; } = LineThicknesses.DefaultId;
     /// Seconds a finished stroke stays before fading. 0 keeps strokes until cleared.
     public double FadeSeconds { get; set; } = DefaultFadeSeconds;
     public bool HandSound { get; set; } = true;
@@ -74,6 +76,9 @@ internal sealed class Settings
     /// The colour of solid lines. An unknown one matches the pointer.
     public InkColor ChosenInk() => InkColors.Find(InkColor) ?? InkColors.All[0];
 
+    /// How thick solid lines are. An unknown thickness is medium.
+    public LineThickness ChosenThickness() => LineThicknesses.Find(LineThickness) ?? LineThicknesses.Find(LineThicknesses.DefaultId)!;
+
     /// The pointer size slider's range, as in <see cref="PointerSize"/>.
     public const double MinPointerSize = 0.06, MaxPointerSize = 0.3;
     private const double DefaultFadeSeconds = 4.5, MaxFadeSeconds = 600;
@@ -109,6 +114,7 @@ internal sealed class Settings
         if (result.Pinned.Count > 64) result.Pinned = result.Pinned.Take(64).ToList();
         result.Style ??= PointerStyles.DefaultId;
         result.InkColor ??= InkColors.DefaultId;
+        result.LineThickness ??= LineThicknesses.DefaultId;
         if (!TinyHands.TapSound.IsKnown(result.TapSound)) result.TapSound = TinyHands.TapSound.DefaultId;
         return result;
     }

@@ -160,6 +160,13 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         s.Highlighter = false;
     });
 
+    /// Puts the highlighter away too, as choosing a colour does.
+    public static void PickThickness(LineThickness thickness) => Settings.Update(s =>
+    {
+        s.LineThickness = thickness.Id;
+        s.Highlighter = false;
+    });
+
     public void OpenSettings() => Open(() =>
     {
         var window = new SettingsWindow(Pick);

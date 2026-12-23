@@ -39,6 +39,8 @@ internal sealed class SettingsWindow : Form
             v => Settings.Update(s => s.Highlighter = v));
         ShowSwatches(AddChoice("Line color", () => InkColors.All.Select(c => (c.Title, c.Id)), () => Settings.Current.ChosenInk().Id,
             id => Settings.Update(s => s.InkColor = id)));
+        AddChoice("Line thickness", () => LineThicknesses.All.Select(t => (t.Title, t.Id)), () => Settings.Current.ChosenThickness().Id,
+            id => Settings.Update(s => s.LineThickness = id));
         AddChoice("Drawings fade after", FadeTimes, () => Settings.Current.FadeSeconds, v => Settings.Update(s => s.FadeSeconds = v));
 
         AddHeading("Sound");

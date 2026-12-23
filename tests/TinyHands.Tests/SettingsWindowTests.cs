@@ -37,6 +37,7 @@ public class SettingsWindowTests : AppFolderTests
         {
             Assert.That(List("Draw with").Text, Is.EqualTo("Solid line"));
             Assert.That(List("Line color").Text, Is.EqualTo("Match the pointer"));
+            Assert.That(List("Line thickness").Text, Is.EqualTo("Medium"));
             Assert.That(List("Drawings fade after").Text, Is.EqualTo("4.5 seconds"));
             Assert.That(Find<TrackBar>("Size").Value, Is.EqualTo(13));
             Assert.That(Check("Play for hands").Checked, Is.True);
@@ -49,12 +50,14 @@ public class SettingsWindowTests : AppFolderTests
     {
         List("Draw with").SelectedItem = "Yellow highlighter";
         List("Line color").SelectedItem = "Blue";
+        List("Line thickness").SelectedItem = "Thin";
         List("Drawings fade after").SelectedItem = "Never";
         Find<TrackBar>("Size").Value = 24;
         Assert.Multiple(() =>
         {
             Assert.That(Settings.Current.Highlighter, Is.True);
             Assert.That(Settings.Current.InkColor, Is.EqualTo("blue"));
+            Assert.That(Settings.Current.LineThickness, Is.EqualTo("thin"));
             Assert.That(Settings.Current.FadeSeconds, Is.Zero);
             Assert.That(Settings.Current.PointerSize, Is.EqualTo(0.24));
         });
@@ -99,11 +102,12 @@ public class SettingsWindowTests : AppFolderTests
     [Test]
     public void Follows_changes_made_elsewhere()
     {
-        Settings.Update(s => { s.Highlighter = true; s.InkColor = "red"; s.ShowShadow = false; });
+        Settings.Update(s => { s.Highlighter = true; s.InkColor = "red"; s.LineThickness = "thick"; s.ShowShadow = false; });
         Assert.Multiple(() =>
         {
             Assert.That(List("Draw with").Text, Is.EqualTo("Yellow highlighter"));
             Assert.That(List("Line color").Text, Is.EqualTo("Red"));
+            Assert.That(List("Line thickness").Text, Is.EqualTo("Thick"));
             Assert.That(Check("Show shadow").Checked, Is.False);
         });
     }

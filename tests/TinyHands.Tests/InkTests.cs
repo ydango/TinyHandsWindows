@@ -100,6 +100,8 @@ public class InkTests
         Assert.That(ink.IsDrawing, Is.False);
         Assert.That(area.Contains(10, 10), Is.True);
         Assert.That(area.Contains(600, 450), Is.True);
+        ink.Extend(new PointF(700, 500), false); // the button is still down
+        Assert.That(ink.Count, Is.Zero, "moving on doesn't bring the line back");
     }
 
     [Test]
