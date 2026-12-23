@@ -228,6 +228,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         IsActive = false;
         Input.SetActive(false);
         CursorHider.Show();
+        SoundOutput.KeepAwake(false);
         _pointer.Reset();
         _monitors.DropAll();
         if (_frameTimes.TakeSummary() is { } summary)
@@ -297,6 +298,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
             _lastMove = now;
         }
         DoChores(cursor, now);
+        SoundOutput.KeepAwake(SoundOutput.ShouldBeAwake(Settings.Current.SoundFor(_style), mouseStillForMs: now - _lastMove));
 
         var dirty = _pendingDirty;
         _pendingDirty = RectangleF.Empty;

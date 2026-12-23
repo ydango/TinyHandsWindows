@@ -110,6 +110,10 @@ passes the pen to `Ink.SetPen`, which restyles the whole stroke, so they can cha
 while drawing never count towards the double tap (`ShiftTapDetector`). `Ink` draws a highlighter stroke as one
 see-through path, so it doesn't get darker where it crosses itself.
 
+A tap sound can be as short as 16 ms, and a sound output that has gone to sleep takes longer than that to wake up. So
+while the pointer is on and makes sounds, `SoundOutput` keeps the output awake by playing something too faint to hear. It stops once the mouse
+has been still for `Tuning.SoundSleepsAfterMs`, because Windows doesn't let a PC go to sleep while a sound plays.
+
 ## Hiding the system cursor
 
 The hand replaces the cursor, so the real cursor has to disappear. `ShowCursor(false)` doesn't work: it

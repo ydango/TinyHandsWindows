@@ -112,4 +112,7 @@ internal static class Tuning
 
     /// How often to look for an open Search, Start or other system pop-up. Quicker than anyone can open one and click it.
     public const long PopupCheckMs = 100;
+
+    /// Once the mouse has been still this long, let the sound output go to sleep, and with it the PC.
+    public const long SoundSleepsAfterMs = 5 * 60 * 1000;
 }

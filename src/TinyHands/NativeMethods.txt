@@ -117,3 +117,13 @@ GetCurrentPackageFamilyName
 timeBeginPeriod
 timeEndPeriod
 PlaySound
+waveOutOpen
+waveOutPrepareHeader
+waveOutWrite
+waveOutReset
+waveOutUnprepareHeader
+waveOutClose
+WAVE_MAPPER
+WAVE_FORMAT_PCM
+WHDR_BEGINLOOP
+WHDR_ENDLOOP
