@@ -13,7 +13,7 @@ src/TinyHands/
                Settings, SettingsWindow, About (version and GitHub links), Command, SingleInstance, UrlScheme,
                AppPackage, StateFile, TapSound, Watchdog, Log, DevTools
   Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
-               SystemPopups (finds an open Search, Start and so on)
+               PassThroughAreas (where clicks always go through), SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
                ArmGeometry, PointerStyles, HandAsset (a hand's picture), HandMeasurer (finds the fingertip and
                stick in it), HandShadow, ClassicHand (the drawn hand), Bamboo (draws the cane),

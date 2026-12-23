@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Windows.Win32;
-using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 
 namespace TinyHands;
@@ -10,6 +9,7 @@ namespace TinyHands;
 /// <item><see cref="RenderThread"/> runs everything below on one thread that owns the windows.</item>
 /// <item><see cref="MonitorSurfaces"/> keeps one see-through window per monitor that needs one.</item>
 /// <item><see cref="PointerController"/> turns input into press, hold, grip movement and ink.</item>
+/// <item><see cref="PassThroughAreas"/> knows where clicks always go through.</item>
 /// <item><see cref="ArmGeometry"/> works out the pose; <see cref="PointerPainter"/> draws it.</item>
 /// </list>
 /// Public methods are safe to call from any thread: they post work to the render thread.
@@ -26,6 +26,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private readonly PointerController _pointer = new();
     private readonly PointerPainter _painter = new();
     private readonly FrameTimes _frameTimes = new();
+    private readonly PassThroughAreas _passThrough;
     private bool _active;
     private PointerStyle _style;
     private HandAsset? _asset;
@@ -44,17 +45,12 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private long _lastChores;
     private long _lastPopupCheck;
 
-    // Where clicks always go through: the taskbars and the system's open pop-ups (found by the
-    // render thread), and our own windows (set by the UI).
-    private Rectangle[] _taskbars = Array.Empty<Rectangle>();
-    private Rectangle[] _popups = Array.Empty<Rectangle>();
-    private volatile Rectangle[] _ownWindows = Array.Empty<Rectangle>();
-
     public Overlay(SynchronizationContext ui)
     {
         _ui = ui;
         _thread = new RenderThread(this);
         Input = new InputHook(_thread.Wake);
+        _passThrough = new PassThroughAreas(areas => Input.PassThrough = areas);
         _style = PointerStyles.Saved;
         _publicStyle = _style;
     }
@@ -109,11 +105,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     });
 
     /// Where TinyHands' own windows (the toolbar, the settings window) are, so clicks there reach them.
-    public void SetOwnWindows(Rectangle[] windows)
-    {
-        _ownWindows = windows;
-        Post(UpdatePassThrough);
-    }
+    public void SetOwnWindows(Rectangle[] windows) => Post(() => _passThrough.SetOwnWindows(windows));
 
     /// Called by the watchdog, on its own thread, when the render or UI thread stops responding
     /// while the pointer is on, and after an unexpected error on the UI thread. Gives the mouse and the
@@ -353,12 +345,12 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
             _lastChores = now;
             _monitors.KeepOnTop();
             _sizeBase = MonitorSurfaces.SizeBaseAt(cursor);
-            ScanTaskbars();
+            _passThrough.FindTaskbars();
         }
         if (now - _lastPopupCheck >= Tuning.PopupCheckMs)
         {
             _lastPopupCheck = now;
-            ScanPopups();
+            _passThrough.FindPopups();
         }
     }
 
@@ -458,36 +450,4 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
             ThreadPool.QueueUserWorkItem(_ => TapSound.Play()); // off the render thread: never delay a frame
         }
     }
-
-    // ---- pass-through areas ----
-
-    private void ScanTaskbars()
-    {
-        var list = new List<Rectangle>();
-        var main = PInvoke.FindWindow("Shell_TrayWnd", null); // the primary taskbar
-        if (!main.IsNull && PInvoke.GetWindowRect(main, out var r)) list.Add(r);
-        HWND next = default;
-        while (!(next = PInvoke.FindWindowEx(default, next, "Shell_SecondaryTrayWnd", null)).IsNull) // other monitors
-        {
-            if (PInvoke.GetWindowRect(next, out var r2)) list.Add(r2);
-        }
-        if (!list.SequenceEqual(_taskbars))
-        {
-            _taskbars = list.ToArray();
-            UpdatePassThrough();
-        }
-    }
-
-    private void ScanPopups()
-    {
-        var open = SystemPopups.Find();
-        if (!open.SequenceEqual(_popups))
-        {
-            _popups = open.ToArray();
-            UpdatePassThrough();
-        }
-    }
-
-    private void UpdatePassThrough() => Input.PassThrough = [.. _taskbars, .. _popups, .. _ownWindows];
-
 }

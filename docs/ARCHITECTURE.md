@@ -92,7 +92,7 @@ treatment as its press. Some cases let the click through:
 - **Alt held, or click-through on (double-tap Shift).** The click goes through, and the hand still presses.
 - **Over the toolbar, the settings window, the taskbar, or an open Windows pop-up** (Search, Start, notifications, quick settings).
   The click goes through untouched, and the normal cursor shows there. Windows keeps its pop-ups in a layer
-  above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer.
+  above every app window, so the hand can't be drawn over them; `SystemPopups` finds them by that layer. `PassThroughAreas` keeps the list of all these places.
 - **One of TinyHands' own menus or drop-down lists is open.** Everything goes through, so it works.
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
