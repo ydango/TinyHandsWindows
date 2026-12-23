@@ -200,9 +200,8 @@ start other programs, and TinyHands uses it to open the hands folder and Windows
 
 ## Making a release
 
-Set the new version in `src/TinyHands/TinyHands.csproj` and at the top of `scripts/build-package.ps1`, push that to `main`,
-and wait for the build to pass. The files in a release get their version from the tag, whatever those two say, but your own
-builds and test packages use them.
+Set the new version in `src/TinyHands/TinyHands.csproj`, push that to `main`, and wait for the build to pass. The
+files in a release get their version from the tag, whatever the project says, but your own builds and test packages use it.
 
 Then push a tag with the version number:
 

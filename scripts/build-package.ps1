@@ -6,11 +6,11 @@
         Add-AppxPackage -Register publish/package/AppxManifest.xml    (needs Developer Mode)
     The package is not signed. The Store signs the packages it hands out; nobody else can install this file.
 
-    Without parameters it builds a test package with a made-up identity. For the Store, pass the identity
-    that Partner Center shows under Product identity.
+    Without parameters it builds a test package with a made-up identity and the version in TinyHands.csproj.
+    For the Store, pass the identity that Partner Center shows under Product identity.
 #>
 param(
-    [string]$Version = '1.2.4',
+    [string]$Version,
     [string]$IdentityName = 'TinyHands.Test',
     [string]$Publisher = 'CN=TinyHands Test',
     [string]$PublisherDisplayName = 'TinyHands Test',
@@ -19,6 +19,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true # stop when a tool fails
+$root = Split-Path $PSScriptRoot # the repository
+if (-not $Version) { $Version = dotnet msbuild "$root/src/TinyHands" -getProperty:Version }
 if ($Version -notmatch '^[1-9]\d*\.\d+\.\d+$') { throw "Version must look like 1.2.3 and not start with 0 (a Store rule)." }
 
 # makeappx and makepri come with the Windows SDK, or with Visual Studio.
@@ -27,7 +29,6 @@ $sdk = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe
     Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1 -ExpandProperty DirectoryName
 if (-not $sdk) { throw 'makeappx.exe not found. Install the Windows SDK: winget install Microsoft.WindowsSDK.10.0.26100' }
 
-$root = Split-Path $PSScriptRoot # the repository
 $publish = Join-Path $root 'publish'
 $layout = Join-Path $publish 'package'
 $work = Join-Path $publish 'package-work'
