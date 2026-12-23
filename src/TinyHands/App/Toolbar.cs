@@ -7,6 +7,19 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace TinyHands;
 
+/// One button on the toolbar: everything about it in one place.
+/// <param name="Id">The pointer it picks, or one of the toolbar's own ids.</param>
+/// <param name="Tip">What it says when the mouse is over it.</param>
+/// <param name="Draw">Draws its picture inside the given square.</param>
+internal sealed record ToolbarButton(string Id, Func<string> Tip, Action<Graphics, Rectangle> Draw, Action Click)
+{
+    /// Whether it is shown as chosen.
+    public Func<bool> IsOn { get; init; } = () => false;
+
+    /// Leaves a wider gap before it.
+    public bool StartsGroup { get; init; }
+}
+
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
 /// a "more" menu with every pointer, line or highlighter, the line's colour, sound on/off, and exit. It never takes focus.
 internal sealed class Toolbar : Form
@@ -20,20 +33,17 @@ internal sealed class Toolbar : Form
 
     private readonly Dictionary<string, Bitmap> _thumbs = new();
     private readonly ContextMenuStrip _menu = new(); // every pointer, or the line colours
-    private readonly List<(Rectangle rect, string id)> _hits = new();
+    private readonly ToolbarButton[] _tools; // the buttons after the pointers; always the same ones
+    private readonly List<(Rectangle Area, ToolbarButton Button)> _buttons = []; // all of them, from left to right
     private PointerStyle? _selected;
     private bool _soundOn = true;
     private bool _clickThrough;
-    private string? _hover;
+    private string? _hover; // the button under the mouse
     private string? _hint;
     private readonly System.Windows.Forms.Timer _hintTimer = new();
     private Rectangle _monitorWork;
 
-    private const string MoreId = "::more";
-    internal const string PenId = "::pen";
-    internal const string InkId = "::ink";
-    private const string SoundId = "::sound";
-    private const string ExitId = "::exit";
+    internal const string MoreId = "::more", PenId = "::pen", InkId = "::ink", SoundId = "::sound", ExitId = "::exit";
 
     public Toolbar()
     {
@@ -44,6 +54,17 @@ internal sealed class Toolbar : Form
         BackColor = Color.FromArgb(32, 32, 36);
         DoubleBuffered = true;
         Text = "TinyHands toolbar";
+        _tools =
+        [
+            new(MoreId, () => "All pointers", (g, area) => Glyph(g, "\uE712", area), ShowMore), // More
+            new(PenId, () => Settings.Current.Highlighter ? "Highlighter on: click for a solid line" : "Draw with a yellow highlighter",
+                (g, area) => Glyph(g, "\uE7E6", area, Settings.Current.Highlighter ? Tuning.HighlighterColor : null), // Highlight
+                () => TogglePen?.Invoke()) { StartsGroup = true, IsOn = () => Settings.Current.Highlighter },
+            new(InkId, () => $"Line color: {InkColors.Selected.Title.ToLowerInvariant()}", DrawInkColor, ShowInkColors),
+            new(SoundId, () => _soundOn ? "Mute tap sound" : "Unmute tap sound",
+                (g, area) => Glyph(g, _soundOn ? "\uE767" : "\uE74F", area), () => ToggleSound?.Invoke()), // Volume, Mute
+            new(ExitId, () => "Turn the pointer off (Esc)", (g, area) => Glyph(g, "\uE711", area), () => ExitPointer?.Invoke()), // Cancel
+        ];
         _menu.Opened += (_, _) => MenuOpenChanged?.Invoke(true);
         _menu.Closed += (_, _) => MenuOpenChanged?.Invoke(false);
         _menu.RenderMode = ToolStripRenderMode.System;
@@ -153,41 +174,32 @@ internal sealed class Toolbar : Form
         return list;
     }
 
+    private ToolbarButton ButtonFor(PointerStyle style) =>
+        new(style.Id, () => style.Title, style.IsLaser ? DrawLaser : (g, area) => DrawThumbnail(g, area, style.Id), () => Pick?.Invoke(style))
+        { IsOn = () => _selected?.Id == style.Id };
+
+    /// Places the buttons, and sizes and centres the toolbar to fit them.
     public void Relayout()
     {
         float s = Scale_;
-        int button = (int)(40 * s), gap = (int)(6 * s), padX = (int)(10 * s), padY = (int)(8 * s);
-        var styles = ShownStyles();
+        int button = (int)(40 * s), gap = (int)(6 * s), padX = (int)(10 * s), padY = (int)(8 * s), groupGap = (int)(10 * s);
         int hintW = 0;
         if (HintText is { } hint)
         {
             using var g = CreateGraphics();
             hintW = (int)Math.Ceiling(g.MeasureString(hint, HintFont).Width) + (int)(16 * s);
         }
-        int count = styles.Count + 5; // more, pen, colour, sound, exit
-        int width = padX * 2 + count * button + (count - 1) * gap + (int)(10 * s) + hintW;
-        int height = padY * 2 + button;
 
-        _hits.Clear();
-        int x = padX;
-        if (hintW > 0)
+        _buttons.Clear();
+        int x = padX + hintW;
+        foreach (var each in ShownStyles().Select(ButtonFor).Concat(_tools))
         {
-            x += hintW;
-        }
-        foreach (var st in styles)
-        {
-            _hits.Add((new Rectangle(x, padY, button, button), st.Id));
+            if (each.StartsGroup) x += groupGap;
+            _buttons.Add((new Rectangle(x, padY, button, button), each));
             x += button + gap;
         }
-        _hits.Add((new Rectangle(x, padY, button, button), MoreId));
-        x += button + gap + (int)(10 * s);
-        _hits.Add((new Rectangle(x, padY, button, button), PenId));
-        x += button + gap;
-        _hits.Add((new Rectangle(x, padY, button, button), InkId));
-        x += button + gap;
-        _hits.Add((new Rectangle(x, padY, button, button), SoundId));
-        x += button + gap;
-        _hits.Add((new Rectangle(x, padY, button, button), ExitId));
+        int width = x - gap + padX;
+        int height = padY * 2 + button;
 
         if (!_monitorWork.IsEmpty)
         {
@@ -226,52 +238,59 @@ internal sealed class Toolbar : Form
 
         if (HintText is { } text)
         {
-            var first = _hits.Count > 0 ? _hits[0].rect : new Rectangle(0, 0, 0, Height);
-            var area = new RectangleF((int)(10 * s), 0, first.Left - (int)(14 * s), Height);
+            int left = _buttons.Count > 0 ? _buttons[0].Area.Left : 0;
+            var area = new RectangleF((int)(10 * s), 0, left - (int)(14 * s), Height);
             using var brush = new SolidBrush(_hint != null ? Color.FromArgb(230, 230, 235) : Color.FromArgb(255, 196, 120));
             using var fmt = new StringFormat { LineAlignment = StringAlignment.Center, Alignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap };
             g.DrawString(text, HintFont, brush, area, fmt);
         }
 
-        foreach (var (rect, id) in _hits)
+        foreach (var (area, button) in _buttons)
         {
-            bool selected = _selected?.Id == id || (id == PenId && Settings.Current.Highlighter);
-            if (selected || _hover == id)
+            bool on = button.IsOn();
+            if (on || _hover == button.Id)
             {
-                using var path = Shapes.RoundedRect(rect, 9 * s);
-                using var b = new SolidBrush(selected ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255));
+                using var path = Shapes.RoundedRect(area, 9 * s);
+                using var b = new SolidBrush(on ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(34, 255, 255, 255));
                 g.FillPath(b, path);
             }
-            var inner = Rectangle.Inflate(rect, -(int)(4 * s), -(int)(4 * s));
-            switch (id)
-            {
-                case MoreId: Glyph(g, "\uE712", rect); break; // More
-                case PenId: Glyph(g, "\uE7E6", rect, Settings.Current.Highlighter ? Tuning.HighlighterColor : null); break; // Highlight
-                case InkId: Shapes.DrawSwatch(g, RectangleF.Inflate(inner, -inner.Width * 0.18f, -inner.Height * 0.18f), LineColor); break;
-                case SoundId: Glyph(g, _soundOn ? "\uE767" : "\uE74F", rect); break; // Volume / Mute
-                case ExitId: Glyph(g, "\uE711", rect); break; // Cancel
-                case PointerStyles.LaserId:
-                    float r = inner.Width * 0.18f;
-                    var c = new PointF(inner.X + inner.Width / 2f, inner.Y + inner.Height / 2f);
-                    using (var glow = new SolidBrush(Color.FromArgb(70, PointerStyles.Red)))
-                        g.FillEllipse(glow, c.X - r * 2, c.Y - r * 2, r * 4, r * 4);
-                    using (var dot = new SolidBrush(PointerStyles.Red))
-                        g.FillEllipse(dot, c.X - r, c.Y - r, r * 2, r * 2);
-                    break;
-                default:
-                    if (_thumbs.TryGetValue(id, out var thumb))
-                    {
-                        g.DrawImage(thumb, inner);
-                    }
-                    else
-                    {
-                        using (var ph = new SolidBrush(Color.FromArgb(40, 255, 255, 255)))
-                            g.FillEllipse(ph, Rectangle.Inflate(inner, -inner.Width / 5, -inner.Height / 5));
-                        Thumbnails.Request(id);
-                    }
-                    break;
-            }
+            button.Draw(g, area);
         }
+    }
+
+    // ---- the buttons' pictures ----
+
+    /// The part of a button that its picture fills.
+    private Rectangle Inside(Rectangle button) => Rectangle.Inflate(button, -(int)(4 * Scale_), -(int)(4 * Scale_));
+
+    private void DrawInkColor(Graphics g, Rectangle button)
+    {
+        var inner = Inside(button);
+        Shapes.DrawSwatch(g, RectangleF.Inflate(inner, -inner.Width * 0.18f, -inner.Height * 0.18f), LineColor);
+    }
+
+    private void DrawLaser(Graphics g, Rectangle button)
+    {
+        var inner = Inside(button);
+        float r = inner.Width * 0.18f;
+        var c = new PointF(inner.X + inner.Width / 2f, inner.Y + inner.Height / 2f);
+        using var glow = new SolidBrush(Color.FromArgb(70, PointerStyles.Red));
+        g.FillEllipse(glow, c.X - r * 2, c.Y - r * 2, r * 4, r * 4);
+        using var dot = new SolidBrush(PointerStyles.Red);
+        g.FillEllipse(dot, c.X - r, c.Y - r, r * 2, r * 2);
+    }
+
+    private void DrawThumbnail(Graphics g, Rectangle button, string id)
+    {
+        var inner = Inside(button);
+        if (_thumbs.TryGetValue(id, out var thumb))
+        {
+            g.DrawImage(thumb, inner);
+            return;
+        }
+        using var placeholder = new SolidBrush(Color.FromArgb(40, 255, 255, 255));
+        g.FillEllipse(placeholder, Rectangle.Inflate(inner, -inner.Width / 5, -inner.Height / 5));
+        Thumbnails.Request(id);
     }
 
     private void Glyph(Graphics g, string glyph, Rectangle rect, Color? color = null)
@@ -281,38 +300,31 @@ internal sealed class Toolbar : Form
         g.DrawString(glyph, IconFont, brush, rect, fmt);
     }
 
-    /// For the end-to-end tests: where a button is on screen, and the menu a button opened.
-    internal Rectangle ButtonOnScreen(string id) => RectangleToScreen(_hits.First(h => h.id == id).rect);
+    /// For the tests: the buttons, where one is on screen, and the menu a button opened.
+    internal IReadOnlyList<(Rectangle Area, ToolbarButton Button)> Buttons => _buttons;
+    internal Rectangle ButtonOnScreen(string id) => RectangleToScreen(AreaOf(id));
     internal ContextMenuStrip OpenMenu => _menu;
 
-    private string? HitTest(Point p) => _hits.FirstOrDefault(h => h.rect.Contains(p)).id;
+    private Rectangle AreaOf(string id) => _buttons.First(b => b.Button.Id == id).Area;
+
+    internal ToolbarButton? ButtonAt(Point p) => _buttons.FirstOrDefault(b => b.Area.Contains(p)).Button;
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        var id = HitTest(e.Location);
-        if (id != _hover)
+        var button = ButtonAt(e.Location);
+        if (button?.Id == _hover)
         {
-            _hover = id;
-            Invalidate();
-            var tip = id switch
-            {
-                null => null,
-                MoreId => "All pointers",
-                PenId => Settings.Current.Highlighter ? "Highlighter on: click for a solid line" : "Draw with a yellow highlighter",
-                InkId => $"Line color: {InkColors.Selected.Title.ToLowerInvariant()}",
-                SoundId => _soundOn ? "Mute tap sound" : "Unmute tap sound",
-                ExitId => "Turn the pointer off (Esc)",
-                _ => PointerStyles.Find(id)?.Title,
-            };
-            if (tip != null)
-            {
-                var rect = _hits.First(h => h.id == id).rect;
-                _tip.Show(tip, this, rect.Left, -(int)(34 * Scale_), 1500);
-            }
-            else
-            {
-                _tip.Hide(this);
-            }
+            return;
+        }
+        _hover = button?.Id;
+        Invalidate();
+        if (button != null)
+        {
+            _tip.Show(button.Tip(), this, AreaOf(button.Id).Left, -(int)(34 * Scale_), 1500);
+        }
+        else
+        {
+            _tip.Hide(this);
         }
     }
 
@@ -327,23 +339,9 @@ internal sealed class Toolbar : Form
 
     protected override void OnMouseUp(MouseEventArgs e)
     {
-        if (e.Button != MouseButtons.Left)
+        if (e.Button == MouseButtons.Left)
         {
-            return;
-        }
-        var id = HitTest(e.Location);
-        switch (id)
-        {
-            case null: return;
-            case MoreId: ShowMore(); return;
-            case PenId: TogglePen?.Invoke(); return;
-            case InkId: ShowInkColors(); return;
-            case SoundId: ToggleSound?.Invoke(); return;
-            case ExitId: ExitPointer?.Invoke(); return;
-        }
-        if (PointerStyles.Find(id) is { } style)
-        {
-            Pick?.Invoke(style);
+            ButtonAt(e.Location)?.Click();
         }
     }
 
@@ -379,64 +377,9 @@ internal sealed class Toolbar : Form
 
     private void ShowMenuAbove(string button)
     {
-        var anchor = _hits.First(h => h.id == button).rect;
+        var anchor = AreaOf(button);
         _menu.Show(this, new Point(anchor.Left, anchor.Top), ToolStripDropDownDirection.AboveRight);
     }
 
     private Color LineColor => InkColors.Selected.For(_selected ?? PointerStyles.Saved);
-}
-
-/// Builds pointer thumbnails off the UI thread (decoding the big hand pictures takes a moment).
-internal static class Thumbnails
-{
-    public static event Action<string, Bitmap>? Ready;
-    private static readonly HashSet<string> Requested = new();
-    private static int _generation; // goes up when the pictures are reloaded
-
-    /// Starts building a thumbnail, once per pointer until <see cref="Forget"/>. The laser dot has none: it is drawn directly.
-    public static void Request(string id)
-    {
-        if (PointerStyles.Find(id) is not { IsLaser: false } style)
-        {
-            return;
-        }
-        int generation;
-        lock (Requested)
-        {
-            if (!Requested.Add(id)) return;
-            generation = _generation;
-        }
-        ThreadPool.QueueUserWorkItem(_ =>
-        {
-            try
-            {
-                using var asset = HandAsset.Load(style);
-                if (asset == null) return;
-                var thumbnail = asset.Thumbnail(64);
-                lock (Requested)
-                {
-                    if (generation == _generation) Ready?.Invoke(id, thumbnail); // or it may show the old picture
-                }
-            }
-            catch (Exception e)
-            {
-                Log.Write($"no thumbnail for {id}: {e.Message}"); // out of memory, for example; it must not end the app
-            }
-        });
-    }
-
-    /// Every thumbnail can be requested again, and any still being built are dropped.
-    public static void Forget()
-    {
-        lock (Requested)
-        {
-            _generation++;
-            Requested.Clear();
-        }
-    }
-
-    public static void RequestAll()
-    {
-        foreach (var s in PointerStyles.All) Request(s.Id);
-    }
 }
