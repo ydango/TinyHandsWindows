@@ -44,6 +44,26 @@ jobs:
       - name: Build
         run: dotnet build TinyHands.slnx -c Release
 
+      # GitHub's ARM machines start with Windows' first-run privacy screen covering everything, so the end-to-end tests
+      # would click on that. Once it is gone, the Start menu may be open. This step can go when GitHub's own fix works:
+      # https://github.com/actions/runner-images/issues/14069
+      - name: Close Windows' first-run screens
+        if: matrix.processor == 'arm64'
+        shell: pwsh
+        run: |
+          function Show-Windows($when) {
+            Write-Host "Windows open ${when}:"
+            Get-Process | Where-Object MainWindowHandle -ne 0 | Format-Table Id, ProcessName, MainWindowTitle | Out-Host
+          }
+          Show-Windows before
+          reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
+          Stop-Process -Name UserOOBEBroker, WWAHost, OneDrive, wsl -Force -ErrorAction Ignore # the first one opens the privacy screen
+          Start-Sleep 3
+          (New-Object -ComObject WScript.Shell).SendKeys('{ESC}') # closes the Start menu
+          Start-Sleep 1
+          Show-Windows after
+          exit 0 # if something is still in the way, the tests say so, with a picture
+
       - name: Test and measure coverage, end-to-end tests included
         shell: pwsh
         run: ./scripts/coverage.ps1 -Configuration Release -NoBuild -Details -EndToEnd
