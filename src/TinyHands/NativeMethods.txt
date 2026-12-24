@@ -30,6 +30,9 @@ HWND_TOPMOST
 
 // Monitors
 MonitorFromPoint
+MonitorFromWindow
+GetForegroundWindow
+GetAncestor
 GetDpiForMonitor
 GetMonitorInfo
 EnumDisplayMonitors

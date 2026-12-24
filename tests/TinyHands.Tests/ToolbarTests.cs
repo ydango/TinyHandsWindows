@@ -37,7 +37,7 @@ public class ToolbarTests
 
     [Test]
     public void Shows_the_pinned_pointers_and_then_the_tools() =>
-        Assert.That(Ids, Is.EqualTo(new[] { "classic", "laser", Toolbar.MoreId, Toolbar.PenId, Toolbar.InkId, Toolbar.SoundId, Toolbar.ExitId }));
+        Assert.That(Ids, Is.EqualTo(new[] { "classic", "laser", Toolbar.MoreId, Toolbar.PenId, Toolbar.InkId, Toolbar.SoundId, Toolbar.ShareId, Toolbar.ExitId }));
 
     [Test]
     public void A_pointer_in_use_that_is_not_pinned_comes_first()
@@ -155,12 +155,14 @@ public class ToolbarTests
         _bar.Pick += style => did.Add(style.Id);
         _bar.TogglePen += () => did.Add("pen");
         _bar.ToggleSound += () => did.Add("sound");
+        _bar.WindowInFront = () => new OpenWindow((HWND)(nint)1, "Slides");
+        _bar.Share += window => did.Add($"share {window.Title}");
         _bar.ExitPointer += () => did.Add("exit");
         foreach (var (area, _) in _bar.Buttons.Where(b => b.Button.Id is not (Toolbar.MoreId or Toolbar.InkId))) // those open a menu
         {
             _bar.ButtonAt(new Point(area.X + area.Width / 2, area.Y + area.Height / 2))!.Click();
         }
-        Assert.That(did, Is.EqualTo(new[] { "classic", "laser", "pen", "sound", "exit" }));
+        Assert.That(did, Is.EqualTo(new[] { "classic", "laser", "pen", "sound", "share Slides", "exit" }));
     }
 
     [Test]
@@ -192,6 +194,32 @@ public class ToolbarTests
         Assert.That(Button(Toolbar.SoundId).Tip(), Does.StartWith("Unmute"));
         Settings.Current.Highlighter = true;
         Assert.That(Button(Toolbar.PenId).Tip(), Does.Contain("solid line"));
+    }
+
+    [Test]
+    public void The_share_button_names_the_window_and_is_lit_while_one_is_shared()
+    {
+        var (slides, notes) = (new OpenWindow((HWND)(nint)1, "Slides"), new OpenWindow((HWND)(nint)2, "Notes"));
+        OpenWindow? shared = null;
+        _bar.SharedWindow = () => shared;
+        _bar.WindowInFront = () => slides;
+        Assert.That(Button(Toolbar.ShareId).Tip(), Is.EqualTo("Share “Slides” with the hand on it"));
+        Assert.That(Button(Toolbar.ShareId).IsOn(), Is.False);
+        shared = slides with { Title = "Slides - page 2" }; // titles change, the window is the same
+        Assert.That(Button(Toolbar.ShareId).Tip(), Is.EqualTo("Sharing “Slides”"));
+        Assert.That(Button(Toolbar.ShareId).IsOn(), Is.True);
+        _bar.WindowInFront = () => notes;
+        Assert.That(Button(Toolbar.ShareId).Tip(), Is.EqualTo("Share “Notes” with the hand on it"));
+    }
+
+    [Test]
+    public void The_share_button_says_so_when_there_is_no_window()
+    {
+        _bar.WindowInFront = () => null;
+        _bar.Share += _ => Assert.Fail("nothing to share");
+        Assert.That(Button(Toolbar.ShareId).Tip(), Is.Not.Empty);
+        Button(Toolbar.ShareId).Click();
+        Assert.That(_bar.HintText, Is.EqualTo(Messages.NothingToShare.Text));
     }
 
     [Test]

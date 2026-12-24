@@ -21,6 +21,14 @@ internal static class Messages
     public static readonly Notice NowShare = new($"Now share “{SharedView.Title}”",
         $"In your call, choose the window called “{SharedView.Title}”. It shows the window you picked, with the hand on it.", Ms: 8000);
 
+    /// The same, on the toolbar.
+    public static readonly ToolbarHint NowShareHint = new($"Now share “{SharedView.Title}” in your call", 8000);
+
+    /// What to say when the window to share was already open and shows this one now.
+    public static ToolbarHint Shows(OpenWindow window) => new($"“{SharedView.Title}” shows “{OpenWindows.Shorten(window.Title)}”", 4000);
+
+    public static readonly ToolbarHint NothingToShare = new("There is no window here to share", 3000);
+
     public static readonly Notice SharedWindowClosed = new("The window you were sharing has closed",
         "To share another one, right-click the tray icon and choose Share one window.");
 

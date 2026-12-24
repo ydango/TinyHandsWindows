@@ -368,6 +368,18 @@ public class EndToEndTests : AppFolderTests
         Assert.That(OnAppThread(() => _app.SharedWindow), Is.Null);
     }
 
+    [Test]
+    public void The_share_button_shares_the_window_in_front()
+    {
+        var window = new OpenWindow((Windows.Win32.Foundation.HWND)_under.Invoke(() => _under.Handle), "the app underneath");
+        TurnOn();
+        Toolbar(t => t.WindowInFront = () => window); // it leaves out TinyHands' own windows, and in these tests that includes this one
+        Click(MiddleOf(Toolbar(t => t.ButtonOnScreen(TinyHands.Toolbar.ShareId))));
+        Eventually(() => OnAppThread(() => _app.SharedWindow) == window, "it is shared");
+        Assert.That(Toolbar(t => t.HintText), Is.EqualTo(Messages.NowShareHint.Text));
+        OnAppThread(_app.StopSharing);
+    }
+
     // ---- the safety promise ----
 
     [Test]

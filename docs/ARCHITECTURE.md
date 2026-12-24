@@ -168,6 +168,9 @@ reads what is in the app's window.
 A window that is hidden or minimized can't be captured, so `SharedView` stays exactly behind the real one, and next to the
 screens while that is minimized. A timer follows the real window about 30 times a second.
 
+The toolbar's share button shares the window in front. `OpenWindows.Choose` decides which that is: one on the toolbar's monitor
+comes before the active window elsewhere, because while clicks are taps, pointing at a window doesn't make it active.
+
 ## The watchdog
 
 While the pointer is on, every click passes through TinyHands. If the render thread or the UI thread hangs,

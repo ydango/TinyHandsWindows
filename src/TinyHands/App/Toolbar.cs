@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using Windows.Win32;
@@ -32,15 +33,22 @@ internal sealed record ToolbarColors(Color Back, Color Text, Color Reminder)
 }
 
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
-/// a "more" menu with every pointer, line or highlighter, the line's colour, sound on/off, and exit. It never takes focus.
+/// a "more" menu with every pointer, line or highlighter, the line's colour, sound on/off, sharing the window in front, and exit. It never takes focus.
 internal sealed class Toolbar : Form
 {
     public event Action<PointerStyle>? Pick;
     public event Action? TogglePen;
     public event Action<InkColor>? PickInk;
     public event Action? ToggleSound;
+    public event Action<OpenWindow>? Share;
     public event Action? ExitPointer;
     public event Action<bool>? MenuOpenChanged;
+
+    /// The window that the share button shares, and the one being shared now.
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)] // not for the Visual Studio designer
+    public Func<OpenWindow?> WindowInFront { get; set; }
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Func<OpenWindow?> SharedWindow { get; set; } = () => null;
 
     private readonly Dictionary<string, Bitmap> _thumbs = new();
     private readonly ToolbarMenu _menu = new(); // every pointer, or the line colours
@@ -55,7 +63,7 @@ internal sealed class Toolbar : Form
     private readonly System.Windows.Forms.Timer _hintTimer = new();
     private Rectangle _monitorWork;
 
-    internal const string MoreId = "::more", PenId = "::pen", InkId = "::ink", SoundId = "::sound", ExitId = "::exit";
+    internal const string MoreId = "::more", PenId = "::pen", InkId = "::ink", SoundId = "::sound", ShareId = "::share", ExitId = "::exit";
 
     public Toolbar()
     {
@@ -66,6 +74,7 @@ internal sealed class Toolbar : Form
         BackColor = _colors.Back;
         DoubleBuffered = true;
         Text = "TinyHands toolbar";
+        WindowInFront = () => OpenWindows.InFront((HWND)Handle);
         _tools =
         [
             new(MoreId, () => "All pointers", (g, area) => Glyph(g, "\uE712", area), ShowMore), // More
@@ -75,6 +84,7 @@ internal sealed class Toolbar : Form
             new(InkId, () => $"Line color: {Settings.Current.ChosenInk().Title.ToLowerInvariant()}", DrawInkColor, ShowInkColors),
             new(SoundId, () => _soundOn ? "Mute tap sound" : "Unmute tap sound",
                 (g, area) => Glyph(g, _soundOn ? "\uE767" : "\uE74F", area), () => ToggleSound?.Invoke()), // Volume, Mute
+            new(ShareId, ShareTip, (g, area) => Glyph(g, "\uE72D", area), ShareWindowInFront) { StartsGroup = true, IsOn = () => SharedWindow() != null }, // Share
             new(ExitId, () => "Turn the pointer off (Esc)", (g, area) => Glyph(g, "\uE711", area), () => ExitPointer?.Invoke()), // Cancel
         ];
         _menu.Opened += (_, _) => MenuOpenChanged?.Invoke(true);
@@ -444,6 +454,20 @@ internal sealed class Toolbar : Form
         {
             ButtonAt(e.Location)?.Click();
         }
+    }
+
+    /// Names the window, so the user sees what the others would see.
+    private string ShareTip()
+    {
+        if (WindowInFront() is not { } window) return "Share one window with the hand on it";
+        string title = OpenWindows.Shorten(window.Title);
+        return SharedWindow()?.Hwnd == window.Hwnd ? $"Sharing “{title}”" : $"Share “{title}” with the hand on it";
+    }
+
+    private void ShareWindowInFront()
+    {
+        if (WindowInFront() is { } window) Share?.Invoke(window);
+        else ShowHint(Messages.NothingToShare.Text, Messages.NothingToShare.Ms);
     }
 
     private void ShowMore()

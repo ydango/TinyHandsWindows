@@ -80,6 +80,8 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _toolbar.ToggleSound += () => SetSound(!SoundOn);
         _toolbar.ExitPointer += ExitPointer;
         _toolbar.PickInk += PickInk;
+        _toolbar.Share += Share;
+        _toolbar.SharedWindow = () => SharedWindow;
         _toolbar.MenuOpenChanged += open => SetMenuOpen(_toolbar, open);
         LetClicksReach(_toolbar);
         _toolbar.SetSelected(_overlay.Style);
@@ -219,19 +221,24 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         if (_sharedView != null)
         {
             _sharedView.SwitchTo(window);
+            if (_toolbar.Visible) ShowHint(Messages.Shows(window));
             return;
         }
         _sharedView = new SharedView(window, () => _overlay.Windows) { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) };
         _sharedView.FormClosed += (_, _) =>
         {
             _sharedView = null;
+            _toolbar.Invalidate(); // its share button is no longer lit
             Log.Write("shared view closed");
         };
         _sharedView.TargetClosed += () => _icon.Notify(Messages.SharedWindowClosed);
         _sharedView.Show();
         Log.Write($"shared view opened at {_sharedView.Bounds}"); // not the title: it can be private
-        _icon.Notify(Messages.NowShare);
+        if (_toolbar.Visible) ShowHint(Messages.NowShareHint); // Windows may hold back notifications during a call
+        else _icon.Notify(Messages.NowShare);
     }
+
+    private void ShowHint(ToolbarHint hint) => _toolbar.ShowHint(hint.Text, hint.Ms);
 
     public void StopSharing() => _sharedView?.Close();
 

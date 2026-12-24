@@ -28,7 +28,6 @@ internal static class TrayMenu
 {
     private static readonly (string Title, double Size)[] Sizes = { ("Small", 0.09), ("Medium", 0.13), ("Large", 0.18), ("Huge", 0.24) };
 
-    private const int MaxTitle = 60;
 
     public static void Fill(ContextMenuStrip menu, ITrayMenuHost app)
     {
@@ -136,7 +135,7 @@ internal static class TrayMenu
 
     /// A window's title, short enough for the menu. "&&" shows as one "&"; a single one would underline the next letter.
     internal static string MenuText(string title) =>
-        (title.Length > MaxTitle ? title[..(MaxTitle - 1)].TrimEnd() + "…" : title).Replace("&", "&&");
+        TinyHands.OpenWindows.Shorten(title).Replace("&", "&&");
 
     private static ToolStripMenuItem Check(Option option)
     {

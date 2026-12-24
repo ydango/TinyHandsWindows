@@ -93,7 +93,7 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 If another app already uses one of these shortcuts, TinyHands tells you and says what to do instead.
 
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
-to the highlighter, choose the line color, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
+to the highlighter, choose the line color, mute the tap sound, [share one window](#sharing-one-window), or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
 (Search, Start, notifications, quick settings, the icons behind the **^** arrow) always go through.
 
 To click and work as usual with the hand on the screen, see [Using the hand as the mouse](#using-the-hand-as-the-mouse).
@@ -139,13 +139,15 @@ available while the pointer is on.
 When you share a single window in a call, Windows leaves out everything drawn over it, the hand included. To show the
 hand there too:
 
-1. Right-click the tray icon, open **Share one window** and choose the window.
+1. Turn the pointer on, bring the window to the front, and click the share button on the toolbar. Hold the mouse over the button
+   to see which window it will share: the one in front on the monitor where the toolbar is.
 2. In your call, share the window called **TinyHands view**. It is a live copy of the one you chose, with the hand and your
    drawings on it. It stays exactly behind the real window, so you won't see it; keep working in the real one.
 
-To show a different window, choose it from the same menu; you don't have to share again. A PowerPoint slide show is a window
-of its own, so choose that one once it has started. When it ends, the copy goes back to the window before it.
-**Stop sharing** closes the copy.
+To show a different window, bring it to the front and click the share button again; you don't have to share again in the call.
+You can also right-click the tray icon and choose a window from the list under **Share one window**. A PowerPoint slide show is a window
+of its own, so share that one once it has started. When it ends, the copy goes back to the window before it.
+**Stop sharing**, at the top of the same list, closes the copy.
 
 The others don't see the app's own menus and pop-ups, because those are separate windows. While the real window is
 minimized, they see it as it last was.
