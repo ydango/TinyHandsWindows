@@ -10,7 +10,7 @@
     <ApplicationIcon>TinyHands.ico</ApplicationIcon>
     <AssemblyName>TinyHands</AssemblyName>
     <RootNamespace>TinyHands</RootNamespace>
-    <Version>1.2.6</Version>
+    <Version>1.3.0</Version>
     <Product>TinyHands for Windows</Product>
     <Company>Bill Rivers</Company>
     <Copyright>Copyright (c) 2026 Bill Rivers</Copyright>
