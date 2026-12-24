@@ -77,6 +77,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
     {
         _toolbar.Pick += Pick;
         _toolbar.TogglePen += TogglePen;
+        _toolbar.Undo += Undo;
         _toolbar.ToggleSound += () => SetSound(!SoundOn);
         _toolbar.ExitPointer += ExitPointer;
         _toolbar.PickInk += PickInk;

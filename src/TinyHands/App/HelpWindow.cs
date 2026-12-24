@@ -16,7 +16,7 @@ internal sealed class HelpWindow : Form
         "To use the hand as your normal mouse — turn on Use the hand as the mouse, under Options in the tray menu. " +
         "Clicks and drags then work in your apps, and you hold Alt to draw (Ctrl+Alt for an arrow)\n" +
         "Ctrl+Alt+X — clear the drawing\n" +
-        "Ctrl+Alt+Z — undo: take away the last line, or bring back what you just cleared\n" +
+        "Ctrl+Alt+Z — undo: take away the last line, or bring back what you just cleared. The undo button on the toolbar does the same\n" +
         "Esc — clear everything and turn the pointer off\n\n" +
         "In a video call, share your whole screen. To share a single window, bring it to the front, click the share button on " +
         "the toolbar, and then share “TinyHands view” in your call. Otherwise the others won't see the hand.\n\n" +

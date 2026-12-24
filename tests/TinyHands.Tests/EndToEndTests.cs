@@ -238,6 +238,17 @@ public class EndToEndTests : AppFolderTests
         Eventually(() => IsClose(PixelAt(middleOfLine), _under.Color), "and then takes it away");
     }
 
+    [Test]
+    public void The_undo_button_on_the_toolbar_takes_a_line_away()
+    {
+        TurnOn();
+        var middleOfLine = DrawLine();
+        Eventually(() => IsClose(PixelAt(middleOfLine), InkColors.Find("green")!.Fixed!.Value), "the line is on screen");
+
+        Click(MiddleOf(Toolbar(t => t.ButtonOnScreen(TinyHands.Toolbar.UndoId))));
+        Eventually(() => IsClose(PixelAt(middleOfLine), _under.Color), "the undo button takes it away");
+    }
+
     /// Drags across the window underneath. Returns the middle of the line that should be there now.
     private Point DrawLine()
     {

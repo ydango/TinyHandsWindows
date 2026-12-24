@@ -37,7 +37,7 @@ public class ToolbarTests
 
     [Test]
     public void Shows_the_pinned_pointers_and_then_the_tools() =>
-        Assert.That(Ids, Is.EqualTo(new[] { "classic", "laser", Toolbar.MoreId, Toolbar.PenId, Toolbar.InkId, Toolbar.SoundId, Toolbar.ShareId, Toolbar.ExitId }));
+        Assert.That(Ids, Is.EqualTo(new[] { "classic", "laser", Toolbar.MoreId, Toolbar.PenId, Toolbar.InkId, Toolbar.UndoId, Toolbar.SoundId, Toolbar.ShareId, Toolbar.ExitId }));
 
     [Test]
     public void A_pointer_in_use_that_is_not_pinned_comes_first()
@@ -154,6 +154,7 @@ public class ToolbarTests
         var did = new List<string>();
         _bar.Pick += style => did.Add(style.Id);
         _bar.TogglePen += () => did.Add("pen");
+        _bar.Undo += () => did.Add("undo");
         _bar.ToggleSound += () => did.Add("sound");
         _bar.WindowInFront = () => new OpenWindow((HWND)(nint)1, "Slides");
         _bar.Share += window => did.Add($"share {window.Title}");
@@ -162,7 +163,7 @@ public class ToolbarTests
         {
             _bar.ButtonAt(new Point(area.X + area.Width / 2, area.Y + area.Height / 2))!.Click();
         }
-        Assert.That(did, Is.EqualTo(new[] { "classic", "laser", "pen", "sound", "share Slides", "exit" }));
+        Assert.That(did, Is.EqualTo(new[] { "classic", "laser", "pen", "undo", "sound", "share Slides", "exit" }));
     }
 
     [Test]

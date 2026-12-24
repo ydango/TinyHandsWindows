@@ -87,14 +87,15 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | Hold **Alt** while clicking | Click for real |
 | Double-tap **Shift** | Let every click through until you double-tap again. Meanwhile, hold **Alt** to draw |
 | **Ctrl+Alt+X** | Clear the drawing |
-| **Ctrl+Alt+Z** | Undo: take away the last line, or bring back what you just cleared |
+| **Ctrl+Alt+Z**, or the undo button on the toolbar | Undo: take away the last line, or bring back what you just cleared |
 | **Esc** | Clear everything and turn the pointer off |
 
 If another app already uses one of these shortcuts, TinyHands tells you and says what to do instead.
 
 While the pointer is on, a toolbar at the bottom of the screen lets you pick a hand or the laser dot, switch
-to the highlighter, choose the line color, mute the tap sound, [share one window](#sharing-one-window), or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
-(Search, Start, notifications, quick settings, the icons behind the **^** arrow) always go through.
+to the highlighter, choose the line color, undo, mute the tap sound, [share one window](#sharing-one-window), or exit.
+Clicks on the toolbar, the taskbar and Windows' own pop-ups (Search, Start, notifications,
+quick settings, the icons behind the **^** arrow) always go through.
 
 To click and work as usual with the hand on the screen, see [Using the hand as the mouse](#using-the-hand-as-the-mouse).
 
@@ -111,7 +112,7 @@ change, release the mouse button first. The highlighter never gets an arrowhead.
 
 **Ctrl+Alt+Z** takes away the last line you drew. Press it again to take away the one before. After you clear the drawing with
 **Ctrl+Alt+X**, it brings back all the lines, on every monitor, and they wait their full time again before they fade. If you
-have drawn something since, that goes first. **Undo** in the tray menu does the same. Turning the pointer off, with **Esc**
+have drawn something since, that goes first. The undo button on the toolbar and **Undo** in the tray menu do the same. Turning the pointer off, with **Esc**
 or any other way, removes the lines for good.
 
 The pointer turns off when you lock the PC or it goes to sleep.

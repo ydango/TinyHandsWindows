@@ -33,12 +33,13 @@ internal sealed record ToolbarColors(Color Back, Color Text, Color Reminder)
 }
 
 /// The small bar at the bottom of the screen while the pointer is on: pinned pointers,
-/// a "more" menu with every pointer, line or highlighter, the line's colour, sound on/off, sharing the window in front, and exit. It never takes focus.
+/// a "more" menu with every pointer, line or highlighter, the line's colour, undo, sound on/off, sharing the window in front, and exit. It never takes focus.
 internal sealed class Toolbar : Form
 {
     public event Action<PointerStyle>? Pick;
     public event Action? TogglePen;
     public event Action<InkColor>? PickInk;
+    public event Action? Undo;
     public event Action? ToggleSound;
     public event Action<OpenWindow>? Share;
     public event Action? ExitPointer;
@@ -63,7 +64,7 @@ internal sealed class Toolbar : Form
     private readonly System.Windows.Forms.Timer _hintTimer = new();
     private Rectangle _monitorWork;
 
-    internal const string MoreId = "::more", PenId = "::pen", InkId = "::ink", SoundId = "::sound", ShareId = "::share", ExitId = "::exit";
+    internal const string MoreId = "::more", PenId = "::pen", InkId = "::ink", UndoId = "::undo", SoundId = "::sound", ShareId = "::share", ExitId = "::exit";
 
     public Toolbar()
     {
@@ -82,6 +83,7 @@ internal sealed class Toolbar : Form
                 (g, area) => Glyph(g, "\uE7E6", area, Settings.Current.Highlighter && !AccessibilitySettings.HasContrastTheme() ? Tuning.HighlighterColor : null), // Highlight
                 () => TogglePen?.Invoke()) { StartsGroup = true, IsOn = () => Settings.Current.Highlighter },
             new(InkId, () => $"Line color: {Settings.Current.ChosenInk().Title.ToLowerInvariant()}", DrawInkColor, ShowInkColors),
+            new(UndoId, () => "Undo the last line or clear (Ctrl+Alt+Z)", (g, area) => Glyph(g, "\uE7A7", area), () => Undo?.Invoke()), // Undo
             new(SoundId, () => _soundOn ? "Mute tap sound" : "Unmute tap sound",
                 (g, area) => Glyph(g, _soundOn ? "\uE767" : "\uE74F", area), () => ToggleSound?.Invoke()), // Volume, Mute
             new(ShareId, ShareTip, (g, area) => Glyph(g, "\uE72D", area), ShareWindowInFront) { StartsGroup = true, IsOn = () => SharedWindow() != null }, // Share
