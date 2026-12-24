@@ -15,6 +15,7 @@ internal sealed class HelpWindow : Form
         "Double-tap Shift — let every click through, until you double-tap again. Meanwhile, hold Alt to draw\n" +
         "To use the hand as your normal mouse — turn on Use the hand as the mouse, under Options in the tray menu\n" +
         "Ctrl+Alt+X — clear the drawing\n" +
+        "Ctrl+Alt+Z — undo: take away the last line, or bring back what you just cleared\n" +
         "Esc — clear everything and turn the pointer off\n\n" +
         "In a video call, share your whole screen. To share a single window, right-click the tray icon, choose the window under " +
         "Share one window, and then share “TinyHands view” in your call. Otherwise the others won't see the hand.\n\n" +

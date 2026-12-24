@@ -4,29 +4,28 @@ namespace TinyHands.Tests;
 
 public class ShortcutTests : AppFolderTests
 {
-    [TestCase(true, false, "Ctrl+Alt+H", "Ctrl+Alt+X")]
-    [TestCase(false, true, "Ctrl+Alt+X", "Ctrl+Alt+H")]
-    public void Names_only_the_shortcut_that_is_taken(bool toggle, bool clear, string named, string notNamed)
+    [TestCase(true, false, false, "Ctrl+Alt+H")]
+    [TestCase(false, true, false, "Ctrl+Alt+X")]
+    [TestCase(false, false, true, "Ctrl+Alt+Z")]
+    [TestCase(true, false, true, "Ctrl+Alt+H", "Ctrl+Alt+Z")]
+    [TestCase(true, true, true, "Ctrl+Alt+H", "Ctrl+Alt+X", "Ctrl+Alt+Z")]
+    public void Names_only_the_shortcuts_that_are_taken(bool toggle, bool clear, bool undo, params string[] named)
     {
-        var news = TakenShortcuts.News(toggle, clear);
-        Assert.That(news, Does.Contain(named).And.Not.Contain(notNamed));
+        var news = TakenShortcuts.News(toggle, clear, undo)!;
+        Assert.That(new[] { "Ctrl+Alt+H", "Ctrl+Alt+X", "Ctrl+Alt+Z" }.Where(news.Contains), Is.EqualTo(named));
     }
 
     [Test]
-    public void Names_both_when_both_are_taken() =>
-        Assert.That(TakenShortcuts.News(true, true), Does.Contain("Ctrl+Alt+H").And.Contain("Ctrl+Alt+X"));
-
-    [Test]
-    public void Says_nothing_when_the_shortcuts_work() => Assert.That(TakenShortcuts.News(false, false), Is.Null);
+    public void Says_nothing_when_the_shortcuts_work() => Assert.That(TakenShortcuts.News(false, false, false), Is.Null);
 
     [Test]
     public void Says_it_once_and_again_only_after_it_worked_in_between()
     {
-        Assert.That(TakenShortcuts.News(true, false), Is.Not.Null);
+        Assert.That(TakenShortcuts.News(true, false, false), Is.Not.Null);
         Settings.Load(); // the next start
-        Assert.That(TakenShortcuts.News(true, false), Is.Null, "already told");
-        Assert.That(TakenShortcuts.News(false, false), Is.Null, "nothing to tell");
-        Assert.That(TakenShortcuts.News(true, false), Is.Not.Null, "taken again");
+        Assert.That(TakenShortcuts.News(true, false, false), Is.Null, "already told");
+        Assert.That(TakenShortcuts.News(false, false, false), Is.Null, "nothing to tell");
+        Assert.That(TakenShortcuts.News(true, false, false), Is.Not.Null, "taken again");
     }
 
     [Test, Apartment(ApartmentState.STA)]

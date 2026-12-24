@@ -71,7 +71,7 @@ internal sealed partial class Overlay
     }
 
     /// Drives the real per-monitor windows with a simulated cursor (no hooks, no cursor hiding):
-    /// draws on one monitor, moves to another, checks the ink stays, then clears.
+    /// draws on one monitor, moves to another, checks the ink stays, then clears, and undoes that and the drawing.
     public static List<string> MultiMonitorTest()
     {
         var log = new List<string>();
@@ -106,15 +106,20 @@ internal sealed partial class Overlay
 
         var a = monitors[0];
         var b = monitors[1];
-        cursor = new Point(a.X + a.Width / 3, a.Y + a.Height / 2);
-        Pump(60);
-        o.Input.Inject(new InputEvent(InputKind.Down, cursor.X, cursor.Y, true));
-        for (int i = 1; i <= 20; i++)
+        void DrawOn(Rectangle m)
         {
-            o.Input.Inject(new InputEvent(InputKind.Drag, cursor.X + i * 15, cursor.Y - i * 6, true));
+            cursor = new Point(m.X + m.Width / 3, m.Y + m.Height / 2);
+            Pump(60);
+            o.Input.Inject(new InputEvent(InputKind.Down, cursor.X, cursor.Y, true));
+            for (int i = 1; i <= 20; i++)
+            {
+                o.Input.Inject(new InputEvent(InputKind.Drag, cursor.X + i * 15, cursor.Y - i * 6, true));
+            }
+            o.Input.Inject(new InputEvent(InputKind.Up, cursor.X + 300, cursor.Y - 120, true));
+            Pump(150);
         }
-        o.Input.Inject(new InputEvent(InputKind.Up, cursor.X + 300, cursor.Y - 120, true));
-        Pump(150);
+        int LinesOn(Rectangle m) => all.Where(s => s.Rect == m).Sum(s => s.Ink.Count);
+        DrawOn(a);
         log.Add($"drew on A: {State()}");
 
         cursor = new Point(b.X + b.Width / 2, b.Y + b.Height / 2);
@@ -131,6 +136,28 @@ internal sealed partial class Overlay
         Pump(100);
         log.Add($"cleared: {State()}");
         log.Add(all.Count == 1 && all.All(s => s.Ink.Count == 0) ? "PASS clear removed ink everywhere" : "FAIL clear");
+
+        DrawOn(a);
+        DrawOn(b);
+        DrawOn(a);
+        o.DoClear();
+        Pump(100);
+        o.DoClear(); // nothing left to clear: undo still brings back what the first one took
+        o.DoUndo();
+        Pump(100);
+        log.Add($"undid the clearing: {State()}");
+        log.Add(LinesOn(a) == 2 && LinesOn(b) == 1 ? "PASS undo brought back the ink on both monitors" : "FAIL undo of clear");
+
+        var left = new List<(int, int)>();
+        for (int i = 0; i < 4; i++) // once more than there are lines
+        {
+            o.DoUndo();
+            Pump(50);
+            left.Add((LinesOn(a), LinesOn(b)));
+        }
+        log.Add($"undid the lines: {string.Join(" ", left)}");
+        log.Add(left.SequenceEqual([(1, 1), (1, 0), (0, 0), (0, 0)]) && all.Count == 1
+            ? "PASS undo took the lines away, newest first" : "FAIL undo of lines");
 
         o.DropStaleSurfaces();
         log.Add($"display change with same monitors: {State()}");

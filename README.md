@@ -87,6 +87,7 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | Hold **Alt** while clicking | Click for real |
 | Double-tap **Shift** | Let every click through until you double-tap again. Meanwhile, hold **Alt** to draw |
 | **Ctrl+Alt+X** | Clear the drawing |
+| **Ctrl+Alt+Z** | Undo: take away the last line, or bring back what you just cleared |
 | **Esc** | Clear everything and turn the pointer off |
 
 If another app already uses one of these shortcuts, TinyHands tells you and says what to do instead.
@@ -108,6 +109,11 @@ the tray icon and choose **Drawings fade after**. For thinner or thicker lines, 
 
 **Shift** changes the whole line, including the part already drawn, and letting go changes it back. To keep the
 change, release the mouse button first. The highlighter never gets an arrowhead.
+
+**Ctrl+Alt+Z** takes away the last line you drew. Press it again to take away the one before. After you clear the drawing with
+**Ctrl+Alt+X**, it brings back all the lines, on every monitor, and they wait their full time again before they fade. If you
+have drawn something since, that goes first. **Undo** in the tray menu does the same. Turning the pointer off, with **Esc**
+or any other way, removes the lines for good.
 
 The pointer turns off when you lock the PC or it goes to sleep.
 
@@ -143,7 +149,7 @@ Every hand sits on a bamboo cane. To see each hand's own stick instead, right-cl
 
 - The hand, the toolbar and the drawing follow the mouse to whichever monitor it is on.
 - A drawing stays on the monitor where you made it, and keeps fading there, while you point somewhere else.
-  **Ctrl+Alt+X** and **Esc** clear every monitor.
+  **Ctrl+Alt+X** and **Esc** clear every monitor, and **Ctrl+Alt+Z** undoes the last line on any of them.
 - The hand is sized from your main monitor's shorter side and is the same size on every monitor, adjusted for
   each one's Windows display scaling.
 - If you add, remove or rearrange monitors, TinyHands picks up the new layout.
@@ -224,7 +230,7 @@ To report a security problem, see [SECURITY.md](docs/SECURITY.md).
 
 - If you share a window directly, the hand isn't in it. See [Sharing one window](#sharing-one-window).
 - On keyboards where **AltGr+H** types a character, such as French (Standard), it turns the pointer on or off instead. The same
-  goes for **AltGr+X**, on more keyboards, but only while the pointer is on.
+  goes for **AltGr+X** and **AltGr+Z**, on more keyboards, but only while the pointer is on.
 - Clicks on windows of apps running as administrator may not be blocked unless TinyHands also runs as administrator.
   Running it that way isn't recommended: any program you run can change TinyHands' files, and would gain those rights.
 - The Start menu, Action Center and other shell flyouts draw above every app window, so the hand appears under them.

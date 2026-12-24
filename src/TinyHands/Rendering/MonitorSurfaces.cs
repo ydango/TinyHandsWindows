@@ -24,7 +24,6 @@ internal sealed class Surface : IDisposable
     public Bitmap Bitmap { get; private init; } = null!;
     public Graphics G { get; private init; } = null!;
     public Ink Ink { get; } = new();
-    public bool Shown { get; set; }
 
     private HDC _memDc;
     private HBITMAP _dib;
@@ -174,22 +173,24 @@ internal sealed class MonitorSurfaces
         {
             Remove(old);
         }
-        var next = _all.FirstOrDefault(s => s.Rect == monitor);
-        bool isNew = next == null;
-        if (next == null)
+        Current = Open(monitor);
+        BringToTop(Current);
+    }
+
+    /// The surface for `monitor`, creating and showing its window if it has none.
+    public Surface Open(Rectangle monitor)
+    {
+        if (_all.FirstOrDefault(s => s.Rect == monitor) is { } open)
         {
-            next = Surface.Create(monitor, _instance);
-            _all.Add(next);
+            return open;
         }
-        Current = next;
-        if (!next.Shown)
-        {
-            next.Present(new Rectangle(Point.Empty, monitor.Size)); // fill the window before it appears
-            PInvoke.ShowWindow(next.Hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
-            next.Shown = true;
-        }
-        BringToTop(next);
-        if (isNew) Changed?.Invoke();
+        var surface = Surface.Create(monitor, _instance);
+        _all.Add(surface);
+        surface.Present(new Rectangle(Point.Empty, monitor.Size)); // fill the window before it appears
+        PInvoke.ShowWindow(surface.Hwnd, SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE);
+        BringToTop(surface);
+        Changed?.Invoke();
+        return surface;
     }
 
     /// Lets go of a surface that is not current (its ink has faded or been cleared).

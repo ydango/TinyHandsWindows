@@ -34,7 +34,7 @@ public class StartupTests : AppFolderTests
         _trayApp = null;
         _failure = null;
         // No messages: neither the welcome, nor that a copy of TinyHands that is running has the shortcuts.
-        Settings.Update(s => (s.HintShown, s.TakenShortcutsShown) = (true, "Ctrl+Alt+H, Ctrl+Alt+X"));
+        Settings.Update(s => (s.HintShown, s.TakenShortcutsShown) = (true, "Ctrl+Alt+H, Ctrl+Alt+X, Ctrl+Alt+Z"));
     }
 
     [TearDown]
@@ -126,16 +126,17 @@ public class StartupTests : AppFolderTests
         Assert.That(key?.GetValue(null), Is.EqualTo($"\"{Environment.ProcessPath}\" \"%1\""));
     }
 
-    /// AltGr+X types a letter on many keyboards, and Windows sees AltGr as Ctrl+Alt.
-    [Test, Apartment(ApartmentState.STA)]
-    public void Leaves_ctrl_alt_x_to_others_while_the_pointer_is_off()
+    /// AltGr with these keys types a letter on many keyboards, and Windows sees AltGr as Ctrl+Alt.
+    [TestCase('X'), TestCase('Z'), Apartment(ApartmentState.STA)]
+    public void Leaves_the_drawing_shortcuts_to_others_while_the_pointer_is_off(char letter)
     {
+        var key = (VIRTUAL_KEY)letter;
         const HOT_KEY_MODIFIERS ctrlAlt = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT;
         using var other = new Hotkeys(_ => { });
-        if (!other.Register(1, ctrlAlt, VIRTUAL_KEY.VK_X)) Assert.Ignore("another app has it, perhaps a copy of TinyHands");
+        if (!other.Register(1, ctrlAlt, key)) Assert.Ignore("another app has it, perhaps a copy of TinyHands");
         other.Unregister(1);
         Start();
-        Assert.That(other.Register(1, ctrlAlt, VIRTUAL_KEY.VK_X), Is.True);
+        Assert.That(other.Register(1, ctrlAlt, key), Is.True);
         other.Unregister(1);
     }
 

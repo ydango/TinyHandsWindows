@@ -25,14 +25,14 @@ internal static class Messages
         "To share another one, right-click the tray icon and choose Share one window.");
 
     /// What to say when TinyHands has started.
-    public static List<Notice> Started(bool toggleWorks, bool clearWorks)
+    public static List<Notice> Started(bool toggleWorks, bool clearWorks, bool undoWorks)
     {
         var notices = new List<Notice>();
         if (!Settings.Current.HintShown)
         {
             notices.Add(new Notice("TinyHands is in the tray", Instructions, Ms: 6000));
         }
-        if (TakenShortcuts.News(!toggleWorks, !clearWorks) is { } news)
+        if (TakenShortcuts.News(!toggleWorks, !clearWorks, !undoWorks) is { } news)
         {
             notices.Add(new Notice("Another app is using a TinyHands shortcut", news, ToolTipIcon.Warning));
         }

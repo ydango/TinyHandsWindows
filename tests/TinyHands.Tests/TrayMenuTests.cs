@@ -58,11 +58,12 @@ public class TrayMenuTests : AppFolderTests
     {
         Assert.That(_menu.Items.OfType<ToolStripMenuItem>().Select(i => i.Text), Is.EqualTo(new[]
         {
-            "Turn pointer on", "Clear drawing", "Pointer", "Tap sound", "Pointer size", "Draw with", "Line color", "Line thickness",
+            "Turn pointer on", "Clear drawing", "Undo", "Pointer", "Tap sound", "Pointer size", "Draw with", "Line color", "Line thickness",
             "Drawings fade after", "Options", "Share one window", "Settings…", "How to use", "Quit TinyHands",
         }));
         Assert.That(Item("Turn pointer on").ShortcutKeyDisplayString, Is.EqualTo("Ctrl+Alt+H"));
         Assert.That(Item("Clear drawing").ShortcutKeyDisplayString, Is.EqualTo("Ctrl+Alt+X"));
+        Assert.That(Item("Undo").ShortcutKeyDisplayString, Is.EqualTo("Ctrl+Alt+Z"));
     }
 
     [Test]
@@ -79,6 +80,7 @@ public class TrayMenuTests : AppFolderTests
 
     [TestCase("Turn pointer on", "Toggle")]
     [TestCase("Clear drawing", "ClearDrawing")]
+    [TestCase("Undo", "Undo")]
     [TestCase("Pointer/Reload pointers", "ReloadPointers")]
     [TestCase("Settings…", "OpenSettings")]
     [TestCase("How to use", "OpenHelp")]
@@ -315,6 +317,7 @@ public class TrayMenuTests : AppFolderTests
 
         public void Toggle() => Calls.Add(nameof(Toggle));
         public void ClearDrawing() => Calls.Add(nameof(ClearDrawing));
+        public void Undo() => Calls.Add(nameof(Undo));
         public void Pick(PointerStyle style) => Calls.Add($"{nameof(Pick)} {style.Id}");
         public void ReloadPointers() => Calls.Add(nameof(ReloadPointers));
         public void OpenSettings() => Calls.Add(nameof(OpenSettings));

@@ -2,8 +2,8 @@ namespace TinyHands.Tests;
 
 public class MessagesTests : AppFolderTests
 {
-    private static string[] TitlesAtStart(bool toggleWorks = true, bool clearWorks = true) =>
-        [.. Messages.Started(toggleWorks, clearWorks).Select(n => n.Title)];
+    private static string[] TitlesAtStart(bool toggleWorks = true, bool clearWorks = true, bool undoWorks = true) =>
+        [.. Messages.Started(toggleWorks, clearWorks, undoWorks).Select(n => n.Title)];
 
     [Test]
     public void Says_where_it_is_until_the_pointer_has_been_used_once()
@@ -19,8 +19,8 @@ public class MessagesTests : AppFolderTests
     public void Says_at_the_start_which_shortcut_is_taken()
     {
         Settings.Current.HintShown = true;
-        var notice = Messages.Started(toggleWorks: false, clearWorks: true).Single();
-        Assert.That(notice.Text, Does.Contain("Ctrl+Alt+H").And.Not.Contain("Ctrl+Alt+X"));
+        var notice = Messages.Started(toggleWorks: false, clearWorks: true, undoWorks: true).Single();
+        Assert.That(notice.Text, Does.Contain("Ctrl+Alt+H").And.Not.Contain("Ctrl+Alt+X").And.Not.Contain("Ctrl+Alt+Z"));
         Assert.That(notice.Icon, Is.EqualTo(ToolTipIcon.Warning));
     }
 

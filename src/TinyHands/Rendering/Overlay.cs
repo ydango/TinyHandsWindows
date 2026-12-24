@@ -28,6 +28,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private readonly PointerPainter _painter = new();
     private readonly FrameTimes _frameTimes = new();
     private readonly PassThroughAreas _passThrough;
+    private List<(Rectangle Monitor, Ink Lines)> _cleared = []; // what undo brings back
     private bool _active;
     private PointerStyle _style;
     private HandAsset? _asset;
@@ -101,6 +102,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     public void Deactivate() => Post(DoDeactivate);
     public void Toggle() => Post(() => { if (_active) DoDeactivate(); else DoActivate(); });
     public void Clear() => Post(DoClear);
+    public void Undo() => Post(DoUndo);
     public void DisplayChanged() => Post(DropStaleSurfaces);
     public void SetStyle(PointerStyle style) => Post(() => DoSetStyle(style));
 
@@ -236,6 +238,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         SoundOutput.KeepAwake(false);
         _pointer.Reset();
         _monitors.DropAll();
+        _cleared = [];
         if (_frameTimes.TakeSummary() is { } summary)
         {
             Log.Write(summary);
@@ -266,12 +269,47 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
     private void DoClear()
     {
         AssertRenderThread();
-        foreach (var s in _monitors.All.ToArray())
+        var withInk = _monitors.All.Where(s => s.Ink.Count > 0).ToList();
+        if (withInk.Count == 0)
+        {
+            return; // clearing twice doesn't lose what the first time cleared
+        }
+        _cleared = [.. withInk.Select(s => (s.Rect, s.Ink.Copy()))];
+        foreach (var s in withInk)
         {
             var area = s.Ink.Clear();
             if (s == _monitors.Current) _pendingDirty.Include(area);
             else _monitors.Drop(s);
         }
+    }
+
+    /// Takes away the newest line on any monitor. With no lines left, brings back the ones that were last cleared.
+    private void DoUndo()
+    {
+        AssertRenderThread();
+        if (!_active)
+        {
+            return;
+        }
+        if (_monitors.All.MaxBy(s => s.Ink.Newest) is { Ink.Count: > 0 } newest)
+        {
+            Repaint(newest, newest.Ink.RemoveNewest()); // the next frame lets go of the window if that was its last line
+            return;
+        }
+        var monitors = MonitorSurfaces.MonitorRects();
+        foreach (var (monitor, lines) in _cleared.Where(c => monitors.Contains(c.Monitor))) // it may have been unplugged since
+        {
+            var surface = _monitors.Open(monitor);
+            Repaint(surface, surface.Ink.BringBack(lines, Environment.TickCount64));
+        }
+        _cleared = [];
+    }
+
+    /// Redraws an area where the ink has changed: with the pointer in the next frame, or at once on the other monitors.
+    private void Repaint(Surface surface, RectangleF area)
+    {
+        if (surface == _monitors.Current) _pendingDirty.Include(area);
+        else _painter.RenderInk(surface, area);
     }
 
     private void DropStaleSurfaces()
@@ -342,7 +380,8 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
         {
             // Leaving a monitor: finish any stroke there and take the hand off it. Its ink stays and fades there.
             old.Ink.End(now);
-            _painter.RenderInk(old, _lastPoseBox);
+            _pendingDirty.Include(_lastPoseBox);
+            _painter.RenderInk(old, _pendingDirty);
         }
         _monitors.SwitchTo(monitor);
         _sizeBase = MonitorSurfaces.SizeBaseAt(cursor);

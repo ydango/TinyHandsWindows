@@ -155,6 +155,9 @@ one pixel grid, one scale. The hand's size comes from the main monitor (`ArmGeom
 same on every screen. Ink belongs to the monitor it was drawn on and fades there when the
 pointer moves on.
 
+Undo works across the monitors. `Overlay` takes away the newest line on any of them, or, when there are no lines left, brings
+back the ones that were last cleared, opening a monitor's window again if it had gone. Turning the pointer off forgets them.
+
 ## Sharing one window
 
 A video call that shares a single window captures only that window, so the see-through windows above are missing. `SharedView`

@@ -105,6 +105,84 @@ public class InkTests
     }
 
     [Test]
+    public void Undo_takes_away_the_newest_stroke_and_reports_where()
+    {
+        var ink = Stroke(0, (10, 10), (50, 50));
+        ink.Begin(new PointF(500, 400), 4);
+        ink.Extend(new PointF(600, 450), false);
+        ink.End(0);
+        var area = ink.RemoveNewest();
+        Assert.That(ink.Count, Is.EqualTo(1));
+        Assert.That(area.Contains(600, 450), Is.True);
+        Assert.That(area.Contains(10, 10), Is.False, "the older one stays");
+        ink.RemoveNewest();
+        Assert.That(ink.Count, Is.Zero);
+        Assert.That(ink.RemoveNewest().IsEmpty, Is.True, "nothing left");
+    }
+
+    [Test]
+    public void Undo_takes_away_a_stroke_still_being_drawn()
+    {
+        var ink = new Ink();
+        ink.Begin(new PointF(0, 0), 4);
+        ink.Extend(new PointF(40, 40), false);
+        ink.RemoveNewest();
+        Assert.That(ink.IsDrawing, Is.False);
+        ink.Extend(new PointF(80, 80), false); // the button is still down
+        Assert.That(ink.Count, Is.Zero, "moving on doesn't bring the line back");
+    }
+
+    [Test]
+    public void Cleared_strokes_come_back_whole_and_wait_again_before_they_fade()
+    {
+        var ink = Stroke(1000, (10, 10), (50, 50));
+        ink.Begin(new PointF(500, 400), 4); // still being drawn when it is cleared
+        ink.Extend(new PointF(600, 450), false);
+        ink.Tick(1000 + 3300, fadeSeconds: 3); // the first is half gone
+        var before = ink.Copy();
+        var cleared = ink.Clear();
+
+        Assert.That(ink.BringBack(before, now: 50_000), Is.EqualTo(cleared), "the same area");
+        Assert.That(ink.Count, Is.EqualTo(2));
+        Assert.That(ink.IsDrawing, Is.False);
+        Assert.That(ink.Tick(50_000 + 2999, fadeSeconds: 3).IsEmpty, Is.True, "still waiting");
+        ink.Tick(50_000 + 3600, fadeSeconds: 3);
+        Assert.That(ink.Count, Is.Zero, "both fade, also the one that was never finished");
+    }
+
+    [Test]
+    public void A_stroke_that_comes_back_is_as_dark_as_before()
+    {
+        var ink = Stroke(1000, (20, 50), (180, 50));
+        string Look()
+        {
+            using var bmp = new Bitmap(200, 100, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            using (var g = Graphics.FromImage(bmp)) ink.Draw(g, new RectangleF(0, 0, 200, 100));
+            return bmp.GetPixel(100, 50).ToString();
+        }
+        string whole = Look();
+        ink.Tick(1000 + 3300, fadeSeconds: 3);
+        Assert.That(Look(), Is.Not.EqualTo(whole), "half gone");
+        var before = ink.Copy();
+        ink.Clear();
+        ink.BringBack(before, now: 50_000);
+        Assert.That(Look(), Is.EqualTo(whole));
+    }
+
+    [Test]
+    public void The_monitor_with_the_newest_stroke_can_be_told()
+    {
+        var first = Stroke(0, (10, 10), (50, 50));
+        var second = Stroke(0, (10, 10), (50, 50));
+        Assert.That(second.Newest, Is.GreaterThan(first.Newest));
+        Assert.That(new Ink().Newest, Is.Zero);
+        var before = first.Copy();
+        first.Clear();
+        first.BringBack(before, now: 0);
+        Assert.That(second.Newest, Is.GreaterThan(first.Newest), "coming back doesn't make a stroke newer");
+    }
+
+    [Test]
     public void Drawing_paints_pixels_inside_the_reported_area_only()
     {
         var ink = new Ink { Color = Color.Red };

@@ -194,6 +194,22 @@ public class EndToEndTests : AppFolderTests
         Eventually(() => IsClose(PixelAt(middleOfLine), _under.Color), "Ctrl+Alt+X clears it");
     }
 
+    [Test]
+    public void Undo_brings_back_a_cleared_line_and_then_takes_it_away()
+    {
+        TurnOn();
+        var middleOfLine = DrawLine();
+        var green = InkColors.Find("green")!.Fixed!.Value;
+        Eventually(() => IsClose(PixelAt(middleOfLine), green), "the line is on screen");
+
+        Tap(Keys.ControlKey, Keys.Menu, Keys.X);
+        Eventually(() => IsClose(PixelAt(middleOfLine), _under.Color), "Ctrl+Alt+X clears it");
+        Tap(Keys.ControlKey, Keys.Menu, Keys.Z);
+        Eventually(() => IsClose(PixelAt(middleOfLine), green), "Ctrl+Alt+Z brings it back");
+        Tap(Keys.ControlKey, Keys.Menu, Keys.Z);
+        Eventually(() => IsClose(PixelAt(middleOfLine), _under.Color), "and then takes it away");
+    }
+
     /// Drags across the window underneath. Returns the middle of the line that should be there now.
     private Point DrawLine()
     {

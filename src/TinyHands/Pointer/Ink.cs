@@ -9,6 +9,7 @@ internal sealed class Ink
     private sealed class Stroke
     {
         public readonly List<PointF> Points = new();
+        public readonly long Number = Interlocked.Increment(ref _drawn); // higher is newer, on any monitor
         public Color Color;
         public float Width;
         public bool Arrow;
@@ -18,12 +19,16 @@ internal sealed class Ink
         public float Opacity = 1;
     }
 
+    private static long _drawn;
     private readonly List<Stroke> _strokes = new();
     private Stroke? _current;
 
     public Color Color = PointerStyles.Purple;
     public bool IsDrawing => _current != null;
     public int Count => _strokes.Count;
+
+    /// Tells which of several monitors has the newest stroke: the one where this is highest. 0 without strokes.
+    public long Newest => _strokes.Count == 0 ? 0 : _strokes[^1].Number;
 
     /// Whether a finished stroke is waiting to fade or fading. `fadeSeconds` is as in <see cref="Tick"/>.
     public bool IsFading(double fadeSeconds) => fadeSeconds > 0 && _strokes.Any(s => s.EndedAt >= 0);
@@ -102,6 +107,41 @@ internal sealed class Ink
         _strokes.Clear();
         _current = null;
         return area;
+    }
+
+    /// The same strokes in an ink of their own, so that <see cref="BringBack"/> can undo a <see cref="Clear"/>.
+    public Ink Copy()
+    {
+        var copy = new Ink();
+        copy._strokes.AddRange(_strokes);
+        return copy;
+    }
+
+    /// Puts cleared strokes back, whole again and with their full time before they fade. Returns the area to repaint.
+    public RectangleF BringBack(Ink cleared, long now)
+    {
+        var area = RectangleF.Empty;
+        foreach (var s in cleared._strokes)
+        {
+            s.EndedAt = now;
+            s.Opacity = 1;
+            area.Include(s.Bounds);
+        }
+        _strokes.InsertRange(0, cleared._strokes); // they are older than anything drawn since
+        return area;
+    }
+
+    /// Takes away the newest stroke, even one still being drawn. Returns the area to repaint.
+    public RectangleF RemoveNewest()
+    {
+        if (_strokes.Count == 0)
+        {
+            return RectangleF.Empty;
+        }
+        var newest = _strokes[^1];
+        _strokes.RemoveAt(_strokes.Count - 1);
+        if (newest == _current) _current = null;
+        return newest.Bounds;
     }
 
     /// Advances fades; returns the area that changed. Finished strokes stay for `fadeSeconds`

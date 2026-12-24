@@ -5,23 +5,25 @@ namespace TinyHands;
 internal static class TakenShortcuts
 {
     /// What to tell the user now, or null if there is nothing new.
-    public static string? News(bool toggleTaken, bool clearTaken)
+    public static string? News(bool toggleTaken, bool clearTaken, bool undoTaken)
     {
-        string taken = (toggleTaken, clearTaken) switch
+        var names = new List<string>();
+        var lines = new List<string>();
+        void Add(string name, string instead)
         {
-            (true, true) => "Ctrl+Alt+H, Ctrl+Alt+X",
-            (true, false) => "Ctrl+Alt+H",
-            (false, true) => "Ctrl+Alt+X",
-            _ => "",
-        };
+            names.Add(name);
+            lines.Add($"{name} won't work. {instead}");
+        }
+        if (toggleTaken) Add("Ctrl+Alt+H", "Click the tray icon to turn the pointer on or off.");
+        if (clearTaken) Add("Ctrl+Alt+X", "Right-click the tray icon to clear the drawing.");
+        if (undoTaken) Add("Ctrl+Alt+Z", "Right-click the tray icon to undo.");
+
+        string taken = string.Join(", ", names);
         if (taken == Settings.Current.TakenShortcutsShown)
         {
             return null;
         }
         Settings.Update(s => s.TakenShortcutsShown = taken);
-        var lines = new List<string>();
-        if (toggleTaken) lines.Add("Ctrl+Alt+H won't work. Click the tray icon to turn the pointer on or off.");
-        if (clearTaken) lines.Add("Ctrl+Alt+X won't work. Right-click the tray icon to clear the drawing.");
         return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
     }
 }

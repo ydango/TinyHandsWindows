@@ -6,13 +6,15 @@ namespace TinyHands.Tests;
 public class MultiMonitorTests
 {
     [Test]
-    public void Ink_stays_on_its_own_monitor_and_clear_removes_it_everywhere()
+    public void Ink_stays_on_its_own_monitor_and_clear_and_undo_work_everywhere()
     {
         TestSetup.RequireDesktop();
         TestSetup.Reset();
         var log = Overlay.MultiMonitorTest();
         Assert.That(log, Does.Contain("PASS ink stayed on A while the pointer is on B"));
         Assert.That(log, Does.Contain("PASS clear removed ink everywhere"));
+        Assert.That(log, Does.Contain("PASS undo brought back the ink on both monitors"));
+        Assert.That(log, Does.Contain("PASS undo took the lines away, newest first"));
         Assert.That(log, Has.None.StartsWith("FAIL"));
     }
 }

@@ -9,6 +9,7 @@ internal interface ITrayMenuHost
     PointerStyle Style { get; }
     void Toggle();
     void ClearDrawing();
+    void Undo();
     void Pick(PointerStyle style);
     void ReloadPointers();
     void OpenSettings();
@@ -38,6 +39,7 @@ internal static class TrayMenu
         menu.Items.Add(new ToolStripMenuItem(app.IsOn ? "Turn pointer off" : "Turn pointer on", null, (_, _) => app.Toggle())
         { ShortcutKeyDisplayString = "Ctrl+Alt+H", Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(new ToolStripMenuItem("Clear drawing", null, (_, _) => app.ClearDrawing()) { ShortcutKeyDisplayString = "Ctrl+Alt+X" });
+        menu.Items.Add(new ToolStripMenuItem("Undo", null, (_, _) => app.Undo()) { ShortcutKeyDisplayString = "Ctrl+Alt+Z" });
         menu.Items.Add(new ToolStripSeparator());
 
         var pointer = new ToolStripMenuItem("Pointer");

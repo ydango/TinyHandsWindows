@@ -11,7 +11,7 @@ namespace TinyHands;
 /// command line. It holds no logic of its own beyond that wiring.
 internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
 {
-    private const int HotToggle = 1, HotClear = 2, HotEsc = 3;
+    private const int HotToggle = 1, HotClear = 2, HotEsc = 3, HotUndo = 4;
 
     private readonly Toolbar _toolbar;
     private readonly Overlay _overlay;
@@ -37,14 +37,14 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         _menu.Closed += (_, _) => SetMenuOpen(_menu, false);
         _icon = new TrayIcon(_menu, Toggle);
         _hotkeys = new Hotkeys(OnHotkey);
-        var (toggleWorks, clearWorks) = RegisterShortcuts();
+        var (toggleWorks, clearWorks, undoWorks) = RegisterShortcuts();
         ConnectSettingsAndSystem();
 
         _overlay.Start();
         _watchdog = new Watchdog(() => _overlay.IsActive, () => _overlay.HeartbeatAge, reason => _overlay.Failsafe($"watchdog: {reason}"));
         WriteState();
 
-        foreach (var notice in Messages.Started(toggleWorks, clearWorks)) _icon.Notify(notice);
+        foreach (var notice in Messages.Started(toggleWorks, clearWorks, undoWorks)) _icon.Notify(notice);
         foreach (var s in Settings.Current.PinnedPointers()) Thumbnails.Request(s.Id); // warm up the toolbar
     }
 
@@ -88,23 +88,31 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
 
     private const HOT_KEY_MODIFIERS CtrlAlt = HOT_KEY_MODIFIERS.MOD_CONTROL | HOT_KEY_MODIFIERS.MOD_ALT;
 
-    /// Takes Ctrl+Alt+H, and finds out whether another app has it or Ctrl+Alt+X.
-    private (bool Toggle, bool Clear) RegisterShortcuts()
+    /// Takes Ctrl+Alt+H, and finds out whether another app has it or one of the others.
+    private (bool Toggle, bool Clear, bool Undo) RegisterShortcuts()
     {
         bool toggleWorks = _hotkeys.Register(HotToggle, CtrlAlt, VIRTUAL_KEY.VK_H);
         if (!toggleWorks) Log.Write("Ctrl+Alt+H is taken by another app");
-        bool clearWorks = RegisterClear();
-        _hotkeys.Unregister(HotClear);
-        return (toggleWorks, clearWorks);
+        var (clearWorks, undoWorks) = RegisterDrawingShortcuts();
+        UnregisterDrawingShortcuts();
+        return (toggleWorks, clearWorks, undoWorks);
     }
 
-    /// Ctrl+Alt+X is only ours while the pointer is on. To Windows, AltGr is Ctrl+Alt, and on many keyboards AltGr+X
-    /// types something (ź in Polish, # in Czech), which nobody could type while we have it.
-    private bool RegisterClear()
+    /// Ctrl+Alt+X and Ctrl+Alt+Z are only ours while the pointer is on. To Windows, AltGr is Ctrl+Alt, and on many keyboards
+    /// AltGr with these keys types something (ź and ż in Polish), which nobody could type while we have them.
+    private (bool Clear, bool Undo) RegisterDrawingShortcuts()
     {
-        bool works = _hotkeys.Register(HotClear, CtrlAlt, VIRTUAL_KEY.VK_X);
-        if (!works) Log.Write("Ctrl+Alt+X is taken by another app");
-        return works;
+        bool clearWorks = _hotkeys.Register(HotClear, CtrlAlt, VIRTUAL_KEY.VK_X);
+        if (!clearWorks) Log.Write("Ctrl+Alt+X is taken by another app");
+        bool undoWorks = _hotkeys.Register(HotUndo, CtrlAlt, VIRTUAL_KEY.VK_Z);
+        if (!undoWorks) Log.Write("Ctrl+Alt+Z is taken by another app");
+        return (clearWorks, undoWorks);
+    }
+
+    private void UnregisterDrawingShortcuts()
+    {
+        _hotkeys.Unregister(HotClear);
+        _hotkeys.Unregister(HotUndo);
     }
 
     /// <see cref="Quit"/> disconnects these again: they are static, and would keep this object alive.
@@ -131,6 +139,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
 
     public void Toggle() => _overlay.Toggle();
     public void ClearDrawing() => _overlay.Clear();
+    public void Undo() => _overlay.Undo();
 
     private void ExitPointer()
     {
@@ -300,7 +309,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         {
             bool escWorks = _hotkeys.Register(HotEsc, 0, VIRTUAL_KEY.VK_ESCAPE); // Esc is only ours while the pointer is on
             if (!escWorks) Log.Write("Esc is taken by another app");
-            RegisterClear();
+            RegisterDrawingShortcuts();
             ShowToolbar(Settings.Current.ShowToolbar);
             var (hint, notice) = Messages.PointerOn(escWorks);
             if (hint != null) _toolbar.ShowHint(hint.Text, hint.Ms);
@@ -309,7 +318,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         else
         {
             _hotkeys.Unregister(HotEsc);
-            _hotkeys.Unregister(HotClear);
+            UnregisterDrawingShortcuts();
             ShowToolbar(false);
         }
         WriteState();
@@ -327,6 +336,7 @@ internal sealed class TrayApp : ApplicationContext, ITrayMenuHost
         {
             case HotToggle: Toggle(); break;
             case HotClear: ClearDrawing(); break;
+            case HotUndo: Undo(); break;
             case HotEsc: ExitPointer(); break;
         }
     }
