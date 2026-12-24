@@ -30,6 +30,9 @@
         "dependencies": {
           "Microsoft.Windows.SDK.Win32Metadata": "63.0.31-preview"
         }
+      },
+      "tinyhandshelper": {
+        "type": "Project"
       }
     },
     "net10.0-windows7.0/win-arm64": {},

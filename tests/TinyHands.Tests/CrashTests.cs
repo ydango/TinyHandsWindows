@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using TinyHands;
 using TinyHands.Tests;
 using static TinyHands.Tests.Desktop;
@@ -26,6 +27,7 @@ namespace TinyHands.Tests
         [TestCase("error on the UI thread", false)]
         [TestCase("error on another thread", true)]
         [TestCase("sudden exit", true)]
+        [TestCase("killed", true)] // as Task Manager does: only the helper can give the cursor back
         public void A_crash_gives_the_cursor_back(string how, bool ends)
         {
             Settings.Update(s => (s.HintShown, s.HandSound) = (true, false));
@@ -55,10 +57,11 @@ namespace TinyHands.Tests
                 Eventually(() => app.HasExited || !ArrowIsVisible(), "the pointer is on and the cursor hidden", withinMs: 15000);
                 Assert.That(app.HasExited, Is.False, "it started");
 
-                signal.Set();
+                if (how == "killed") app.Kill();
+                else signal.Set();
 
                 Eventually(ArrowIsVisible, "the cursor is back");
-                if (how != "sudden exit") Eventually(() => ReadLog().Contains("planted"), "the error is in the log", seen: ReadLog);
+                if (how.StartsWith("error", StringComparison.Ordinal)) Eventually(() => ReadLog().Contains("planted"), "the error is in the log", seen: ReadLog);
                 if (ends)
                 {
                     Assert.That(app.WaitForExit(15000), Is.True, "it ended");
@@ -93,10 +96,18 @@ internal static class StartupHook
 {
     public static void Initialize()
     {
+        // TinyHandsHelper.exe gets the same environment, but it has nothing to do with this, nor what it would need for it.
+        if (Path.GetFileName(Environment.ProcessPath) == "TinyHands.exe") Prepare();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)] // or .NET could look for Windows Forms in the helper, which doesn't have it
+    private static void Prepare()
+    {
         // As the tests do: stay away from the user's settings and links.
         Settings.Directory = Environment.GetEnvironmentVariable(CrashTests.FolderVariable)!;
         UrlScheme.Key = Environment.GetEnvironmentVariable(CrashTests.LinkKeyVariable)!;
         var how = Environment.GetEnvironmentVariable(CrashTests.HowVariable);
+        if (how != "killed") CursorGuard.Exe = null; // or the helper would hide that TinyHands failed to do it itself
         var signal = EventWaitHandle.OpenExisting(Environment.GetEnvironmentVariable(CrashTests.SignalVariable)!);
         new Thread(() =>
         {

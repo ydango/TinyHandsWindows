@@ -68,6 +68,7 @@ For an ARM PC, use `-r win-arm64`.
 The published folder contains:
 
 - TinyHands itself. **It uses no third-party packages.**
+- `TinyHandsHelper.exe`, which restores your cursor if TinyHands is ended while the pointer is on.
 - Its own copy of .NET 10. Windows Update doesn't update this copy, so .NET security fixes arrive with a new build of
   TinyHands.
 - The hand pictures and tap sounds from the original TinyHand, if you fetched them, and the license files.
@@ -220,7 +221,7 @@ keeps the old file as `settings.damaged.json`) and a log in `%APPDATA%\TinyHands
 |---|---|
 | Borderless `NSWindow` above everything | Layered, click-through, topmost window (`UpdateLayeredWindowIndirect` with dirty rectangles), drawn with GDI+ on its own render thread, paced by `DwmFlush` |
 | `CGEventTap` swallows clicks | `WH_MOUSE_LL` hook on a dedicated thread, installed only while the pointer is on |
-| `CGDisplayHideCursor` | System cursors swapped for a blank one with `SetSystemCursor`, then restored with `SPI_SETCURSORS` (also on crash and at the next start) |
+| `CGDisplayHideCursor` | System cursors swapped for a blank one with `SetSystemCursor`, then restored with `SPI_SETCURSORS` (also after a crash or if TinyHands is killed, and at the next start) |
 | Menu bar icon | Notification-area icon |
 | `⌃⌥H`, `⌃⌥X`, `⌘` for arrows, `⌥`-click | `Ctrl+Alt+H`, `Ctrl+Alt+X`, `Ctrl` for arrows, `Alt`-click |
 
@@ -240,6 +241,9 @@ To report a security problem, see [SECURITY.md](docs/SECURITY.md).
 - **Watchdog.** If TinyHands stops responding while the pointer is on (its drawing thread for 2 seconds or its
   UI for 3), a separate thread removes the mouse hooks and restores your cursor, then turns the pointer off and
   tells you so. A hang can never leave you unable to click.
+- **Your cursor comes back.** If TinyHands is ended while the pointer is on, for example in Task Manager, a small helper restores
+  your normal cursor straight away. The helper, `TinyHandsHelper.exe`, starts when you first turn the pointer on, does nothing
+  but wait, and ends when TinyHands does.
 - **Commands only from you.** The pipe that `tinyhands://` links and the command line use accepts connections
   from your own Windows account only, and only the fixed commands listed above.
 - **No keystrokes recorded.** The keyboard hook exists only while the pointer is on. It looks only at whether

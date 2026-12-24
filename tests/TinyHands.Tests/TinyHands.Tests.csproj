@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\TinyHands\TinyHands.csproj" />
+    <ProjectReference Include="..\..\src\TinyHandsHelper\TinyHandsHelper.csproj" />
   </ItemGroup>
 
 </Project>

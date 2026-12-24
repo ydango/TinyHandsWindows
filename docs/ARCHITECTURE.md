@@ -18,6 +18,8 @@ Most of the design follows from those two promises.
 | `Rendering/` | Drawing it: the render thread, one see-through window per monitor, the painter, and `Overlay`, which ties them together |
 | `Interop/` | `Win32.cs`: small helpers. The Windows API declarations themselves are generated at build time by [CsWin32](https://github.com/microsoft/CsWin32) from the names in `src/TinyHands/NativeMethods.txt` |
 
+All of these are in `src/TinyHands`. `src/TinyHandsHelper` is a second, tiny program that restores the cursor if TinyHands is killed.
+
 The classes with real logic (`ClickRouter`, `ShiftTapDetector`, `PointerController`, `ArmGeometry`, `Ink`,
 `Command`, `Watchdog.Check`, `Settings`) are plain C# with no windows or hooks, and the tests cover them.
 The classes that talk to Windows are kept thin around them.
@@ -130,7 +132,8 @@ blank one. That changes the cursor for the whole session, so it must be undone i
 | Quit | `TrayApp.Quit` |
 | Unhandled exception, process exit | Handlers installed in `Program`. An error on the UI thread doesn't end TinyHands, so it also turns the pointer off |
 | A hang | The watchdog (below) |
-| A crash nothing could catch | The next start calls `CursorHider.Restore()` first |
+| TinyHands is killed, for example in Task Manager, or a crash that nothing could catch | `TinyHandsHelper.exe`, a program of its own that waits for TinyHands to end and then restores the cursor in the same way. `CursorGuard` starts it when the pointer is first turned on |
+| The helper was killed too | The next start calls `CursorHider.Restore()` first |
 
 `Restore()` reloads the user's cursor scheme (`SPI_SETCURSORS`). That is always safe, even if nothing was
 hidden.

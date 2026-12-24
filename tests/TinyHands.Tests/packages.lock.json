@@ -126,6 +126,9 @@
       },
       "tinyhands": {
         "type": "Project"
+      },
+      "tinyhandshelper": {
+        "type": "Project"
       }
     }
   }

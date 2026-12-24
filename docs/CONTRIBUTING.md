@@ -12,7 +12,7 @@ src/TinyHands/
   App/         Program (startup), TrayApp (wires everything), TrayMenu, TrayIcon, Toolbar, AccessibilitySettings (text size and contrast themes), Thumbnails, Hotkeys, TakenShortcuts, Messages (what to tell the user),
                Settings, Options (every on/off option), SettingsWindow, HelpWindow, SharedView and OpenWindows (sharing one window with the hand on it), StartWithWindows, About (version and GitHub links), Command, SingleInstance, UrlScheme,
                AppPackage, StateFile, BusyFile, TapSound, SoundOutput (keeps it awake for the next tap), Watchdog, Log, DevTools
-  Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider,
+  Input/       InputHook (low-level hooks), ClickRouter, ShiftTapDetector, CursorHider, CursorGuard (starts the helper),
                PassThroughAreas (where clicks always go through), SystemPopups (finds an open Search, Start and so on)
   Pointer/     Tuning (every look-and-feel number), PointerController (how the hand moves and taps),
                ArmGeometry, PointerStyles, HandAsset (a hand's picture), HandMeasurer (finds the fingertip and
@@ -21,6 +21,7 @@ src/TinyHands/
   Rendering/   Overlay (ties the render side together), RenderThread, MonitorSurfaces, PointerPainter,
                DrawingHelpers (rounded rectangles, round pens, the icon font)
   Interop/     Win32 (helpers); the Windows API itself is generated from NativeMethods.txt by CsWin32
+src/TinyHandsHelper/     a tiny program that waits for TinyHands to end and restores the cursor, in case it was killed
 tests/TinyHands.Tests/   one test file per class with logic; RandomInputTests, which makes up input; and EndToEndTests, which
                          uses the real mouse and keyboard
 packaging/setup/         the setup program's script (Inno Setup)
@@ -219,7 +220,7 @@ start other programs, and TinyHands uses it to open the hands folder and Windows
 
 ## Making a release
 
-Set the new version in `src/TinyHands/TinyHands.csproj`, push that to `main`, and wait for the build to pass. The
+Set the new version in `Directory.Build.props`, push that to `main`, and wait for the build to pass. The
 files in a release get their version from the tag, whatever the project says, but your own builds and test packages use it.
 
 Then push a tag with the version number:

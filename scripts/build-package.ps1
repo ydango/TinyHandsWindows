@@ -6,7 +6,7 @@
         Add-AppxPackage -Register publish/package/AppxManifest.xml    (needs Developer Mode)
     The package is not signed. The Store signs the packages it hands out; nobody else can install this file.
 
-    Without parameters it builds a test package with a made-up identity and the version in TinyHands.csproj.
+    Without parameters it builds a test package with a made-up identity and the version in Directory.Build.props.
     For the Store, pass the identity that Partner Center shows under Product identity.
 #>
 param(

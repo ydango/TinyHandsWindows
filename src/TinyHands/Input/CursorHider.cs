@@ -9,7 +9,7 @@ namespace TinyHands;
 /// Why not ShowCursor(false): that only hides the cursor over our own windows, and our overlay
 /// is click-through, so the cursor is always over somebody else's. SetSystemCursor changes the
 /// cursor for the whole session, which is also why it must always be undone: on turning off,
-/// on quit, on a crash, and at the next start in case a crash got past all of those.
+/// on quit, on a crash, and by <see cref="CursorGuard"/> if TinyHands is killed.
 internal static class CursorHider
 {
     private static readonly object Gate = new();

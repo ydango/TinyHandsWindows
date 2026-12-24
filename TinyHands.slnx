@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TinyHands/TinyHands.csproj" />
+    <Project Path="src/TinyHandsHelper/TinyHandsHelper.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TinyHands.Tests/TinyHands.Tests.csproj" />

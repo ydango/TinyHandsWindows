@@ -2,6 +2,10 @@
   <!-- Settings shared by every project in the repository. -->
   <PropertyGroup>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <Version>1.3.0</Version>
+    <Product>TinyHands for Windows</Product>
+    <Company>Bill Rivers</Company>
+    <Copyright>Copyright (c) 2026 Bill Rivers</Copyright>
     <!-- TargetFramework is in each project file instead: Stryker (see docs/CONTRIBUTING.md) only looks there. -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A program of its own, so that Task Manager shows what it is. It ships next to TinyHands.exe and uses the same .NET. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers> <!-- as in TinyHands.csproj -->
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>false</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>../TinyHands/TinyHands.ico</ApplicationIcon>
+    <!-- The name on Task Manager's Processes page. -->
+    <AssemblyTitle>TinyHands helper</AssemblyTitle>
+    <Description>Restores the mouse cursor if TinyHands is ended while the pointer is on.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- It does almost nothing, so it should cost almost nothing. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TinyHands.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -200,6 +200,7 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
             DoSetStyle(_style);
         }
         ApplyInputSettings();
+        CursorGuard.Start();
         Input.SetActive(true, clickThrough: _handAsMouse);
         _systemCursorShown = false;
         CursorHider.Hide();
