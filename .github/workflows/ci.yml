@@ -14,7 +14,16 @@ env:
 
 jobs:
   build:
-    runs-on: windows-latest
+    name: build (${{ matrix.processor }})
+    strategy:
+      fail-fast: false # a problem on one doesn't stop the other
+      matrix:
+        include:
+          - processor: x64
+            machine: windows-latest
+          - processor: arm64
+            machine: windows-11-arm
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 20 # it normally takes 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,11 +52,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results
+          name: test-results-${{ matrix.processor }}
           path: TestResults
 
       - name: Publish
-        run: dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish
+        run: dotnet publish src/TinyHands -c Release -r win-${{ matrix.processor }} --self-contained -o publish
 
       - name: Check that no packages ship
         shell: pwsh
@@ -78,5 +87,5 @@ jobs:
       - name: Upload TinyHands
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: TinyHands-win-x64
+          name: TinyHands-${{ matrix.processor }}
           path: publish

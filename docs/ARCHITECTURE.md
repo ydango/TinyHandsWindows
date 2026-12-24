@@ -207,7 +207,8 @@ All of them are in `%APPDATA%\TinyHands` (a [Windows package](#running-as-a-wind
 ## The setup program
 
 `packaging/setup/TinyHands.iss` installs the same files as the zip in `%LOCALAPPDATA%\Programs\TinyHands`, for the current user, so
-it needs no admin rights. The app doesn't know or care that it was installed. Besides copying files and adding a Start
+it needs no admin rights. ARM PCs have their own setup program, from the same script and with the same ID, so either one
+can upgrade the other. The app doesn't know or care that it was installed. Besides copying files and adding a Start
 menu entry, the script:
 
 - **closes the running copy** before it installs or uninstalls, by sending `quit` over the same pipe that later launches

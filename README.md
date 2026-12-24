@@ -16,8 +16,12 @@ artwork and the sounds goes there.
 Get one of these from the [latest release](https://github.com/ydango/TinyHandsWindows/releases/latest). You don't need
 to install .NET or have administrator rights.
 
-- **`TinyHands-…-setup.exe`** installs TinyHands for you, with a Start menu entry. To upgrade, run a newer one.
-- **`TinyHands-…-win-x64.zip`** needs no installing. Extract it and run `TinyHands.exe`.
+- **`TinyHands-…-x64-setup.exe`** installs TinyHands for you, with a Start menu entry. To upgrade, run a newer one.
+- **`TinyHands-…-x64.zip`** needs no installing. Extract it and run `TinyHands.exe`.
+
+**On an ARM PC**, such as one with a Snapdragon processor, get the ones with **`arm64`** in the name instead of `x64`. If
+you're not sure, look in Windows Settings under **System → About**: "System type" says "ARM-based processor". The `x64` ones
+may run there too, but more slowly.
 
 A hand icon appears next to the clock, or behind the **^** arrow there. Click it to turn the pointer on, and press
 **Esc** to turn it off.
@@ -56,6 +60,8 @@ To publish a single self-contained folder that runs without .NET installed:
 ```powershell
 dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish
 ```
+
+For an ARM PC, use `-r win-arm64`.
 
 ### What's in the download
 

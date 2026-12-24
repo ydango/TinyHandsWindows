@@ -1,6 +1,7 @@
 name: Release
 
-# Pushing a tag such as v1.2.0 builds that version and puts the zip and the setup program in a draft release.
+# Pushing a tag such as v1.2.0 builds that version and puts a zip and a setup program in a draft release, for ordinary
+# PCs (x64) and for ARM PCs (arm64). The tests here run on x64 only: ci.yml runs them on both.
 # Nobody else sees the draft until you publish it on the Releases page.
 on:
   push:
@@ -37,17 +38,26 @@ jobs:
 
       - name: Publish
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true # stop when dotnet fails
           $version = $env:GITHUB_REF_NAME.TrimStart('v')
-          dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -p:Version=$version -o publish/TinyHands
+          foreach ($processor in 'x64', 'arm64') {
+            dotnet publish src/TinyHands -c Release -r win-$processor --self-contained -p:Version=$version -o publish/$processor/TinyHands
+          }
 
       - name: Check that no packages ship
-        run: ./scripts/check-shipped.ps1 -Folder publish/TinyHands
+        run: |
+          ./scripts/check-shipped.ps1 -Folder publish/x64/TinyHands
+          ./scripts/check-shipped.ps1 -Folder publish/arm64/TinyHands
 
       - name: Zip
-        run: Compress-Archive publish/TinyHands "TinyHands-$env:GITHUB_REF_NAME-win-x64.zip"
+        run: |
+          Compress-Archive publish/x64/TinyHands "TinyHands-$env:GITHUB_REF_NAME-x64.zip"
+          Compress-Archive publish/arm64/TinyHands "TinyHands-$env:GITHUB_REF_NAME-arm64.zip"
 
-      - name: Build the setup program
-        run: ./scripts/build-setup.ps1 -Folder publish/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-setup.exe"
+      - name: Build the setup programs
+        run: |
+          ./scripts/build-setup.ps1 -Folder publish/x64/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-x64-setup.exe"
+          ./scripts/build-setup.ps1 -Folder publish/arm64/TinyHands -Output "TinyHands-$env:GITHUB_REF_NAME-arm64-setup.exe"
 
       - name: Hand the files to the next job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

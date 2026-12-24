@@ -11,6 +11,10 @@
 #endif
 ; The exe says 1.2.3.0; the last number is always 0.
 #define Version RemoveFileExt(GetVersionNumbersString(Exe))
+; The processors it runs on: x64compatible, which includes ARM PCs that emulate, or arm64. build-setup.ps1 passes it.
+#ifndef Processors
+  #define Processors "x64compatible"
+#endif
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 
 [Setup]
@@ -26,8 +30,8 @@ AppUpdatesURL=https://github.com/ydango/TinyHandsWindows/releases
 VersionInfoVersion={#Version}
 PrivilegesRequired=lowest
 MinVersion=10.0
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#Processors}
+ArchitecturesInstallIn64BitMode={#Processors}
 ; For the current user this is %LOCALAPPDATA%\Programs\TinyHands.
 DefaultDirName={autopf}\TinyHands
 DisableProgramGroupPage=yes

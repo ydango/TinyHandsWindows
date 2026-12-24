@@ -165,7 +165,8 @@ For anything bigger than a small fix, open an issue first, so you don't spend ti
   used to build or test are fine. Each project's `packages.lock.json` records them, with the packages they need and their
   fingerprints, and GitHub's builds fail if anything differs. Building updates those files when you add or change a
   package: commit them too. Dependabot updates them in its own pull requests.
-- CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-win-x64` folder you can try.
+- CI builds, runs the tests, checks coverage, and uploads a ready-to-run `TinyHands-x64` folder you can try. It does the
+  same on an ARM PC, for `TinyHands-arm64`.
 - The hand pictures and sounds belong to the original project and are not committed; `scripts/fetch-assets.ps1`
   downloads them from a pinned commit. It also clears the colours stored in the see-through parts of the pictures, which
   makes the files 70% smaller without changing how a hand looks, and fills in the plush hand's white stitches, most of which
@@ -182,7 +183,8 @@ dotnet publish src/TinyHands -c Release -r win-x64 --self-contained -o publish/T
 
 This writes `publish/TinyHands-setup.exe`. The script is `packaging/setup/TinyHands.iss`, and
 [ARCHITECTURE.md](https://github.com/ydango/TinyHandsWindows/blob/main/docs/ARCHITECTURE.md#the-setup-program) explains what it does besides copying files. CI builds it,
-installs it and uninstalls it. If you change the script, also try upgrading and uninstalling while TinyHands is running.
+installs it and uninstalls it, on both kinds of PC. For ARM PCs, publish with `-r win-arm64` first; that setup program
+refuses to run on others. If you change the script, also try upgrading and uninstalling while TinyHands is running.
 
 ## Building a Windows package (MSIX)
 
@@ -227,9 +229,9 @@ git tag v1.2.3
 git push origin v1.2.3
 ```
 
-GitHub tests and builds that version, then puts the zip and the setup program in a **draft** on the Releases
-page (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. It also records where the files were built,
-so anyone can check a download.
+GitHub tests and builds that version, then puts four files in a **draft** on the Releases page: a zip and a setup program,
+each for ordinary PCs and for ARM PCs (`.github/workflows/release.yml`). Check it, edit the notes, and publish it. GitHub
+also records where the files were built, so anyone can check a download.
 
 Only the second of its two jobs may publish anything, and that one runs no code from this repository. All workflows name
 each GitHub action by its exact commit, which nobody can change later; Dependabot keeps them up to date.
