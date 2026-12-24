@@ -13,7 +13,8 @@ internal sealed class HelpWindow : Form
         "Color button on the toolbar — choose the line's color\n" +
         "Hold Alt while clicking — click for real\n" +
         "Double-tap Shift — let every click through, until you double-tap again. Meanwhile, hold Alt to draw\n" +
-        "To use the hand as your normal mouse — turn on Use the hand as the mouse, under Options in the tray menu\n" +
+        "To use the hand as your normal mouse — turn on Use the hand as the mouse, under Options in the tray menu. " +
+        "Clicks and drags then work in your apps, and you hold Alt to draw (Ctrl+Alt for an arrow)\n" +
         "Ctrl+Alt+X — clear the drawing\n" +
         "Ctrl+Alt+Z — undo: take away the last line, or bring back what you just cleared\n" +
         "Esc — clear everything and turn the pointer off\n\n" +

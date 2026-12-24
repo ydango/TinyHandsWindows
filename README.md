@@ -96,8 +96,7 @@ While the pointer is on, a toolbar at the bottom of the screen lets you pick a h
 to the highlighter, choose the line color, mute the tap sound, or exit. Clicks on the toolbar, the taskbar and Windows' own pop-ups
 (Search, Start, notifications, quick settings, the icons behind the **^** arrow) always go through.
 
-To use the hand as your normal mouse, right-click the tray icon and turn on **Options → Use the hand as the mouse**.
-Clicks then go through from the start, and the hand draws only while you hold **Alt**.
+To click and work as usual with the hand on the screen, see [Using the hand as the mouse](#using-the-hand-as-the-mouse).
 
 To keep the toolbar out of screen shares and recordings while you still see it, right-click the tray icon and turn on
 **Options → Hide toolbar from viewers**.
@@ -116,6 +115,24 @@ have drawn something since, that goes first. **Undo** in the tray menu does the 
 or any other way, removes the lines for good.
 
 The pointer turns off when you lock the PC or it goes to sleep.
+
+### Using the hand as the mouse
+
+Normally a click is only a tap, and dragging draws. To work in your apps with the hand as your mouse pointer, and draw only when
+you want to, right-click the tray icon and turn on **Options → Use the hand as the mouse**. It is in the settings window too, and
+stays on until you turn it off. While the pointer is on:
+
+| | |
+|---|---|
+| Click, double-click, right-click or drag | Works in the app underneath, as with your normal mouse |
+| Hold **Alt** and drag | Draw a line. Once it has started you can let go of **Alt** |
+| Hold **Ctrl+Alt** and drag | Draw a line with an arrowhead. Keep holding **Ctrl** until you release the mouse button |
+| Hold **Alt+Shift** and drag | Draw with the other pen: the highlighter, or a line if the highlighter is on |
+| Hold **Alt** and click | Tap (nothing underneath gets clicked) |
+| Double-tap **Shift** | Switch to taps and drawing without **Alt**, until you double-tap again or turn the pointer off |
+
+The toolbar says **Hold Alt to draw** as a reminder. Anything an app does itself when you hold **Alt** and click or drag isn't
+available while the pointer is on.
 
 ### Sharing one window
 
