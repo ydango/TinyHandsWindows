@@ -422,10 +422,6 @@ internal sealed partial class Overlay : IFrameSource, IDisposable
                 ClickThroughWasSwitched(Input.ClickThrough);
                 continue;
             }
-            if (e.Kind == InputKind.Down && Win32.KeyDown(VIRTUAL_KEY.VK_MENU))
-            {
-                Win32.KeepAltFromOpeningMenu();
-            }
             dirty.Include(_pointer.Handle(surface.ToLocal(e), surface.Ink, pen, now, out bool tapped));
             if (tapped)
             {

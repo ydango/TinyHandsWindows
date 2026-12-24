@@ -17,7 +17,7 @@ internal readonly record struct InputEvent(InputKind Kind, int X, int Y, bool Le
 /// Why a thread of its own: Windows calls a low-level hook on the thread that installed it, and
 /// holds back *every* mouse event in the system until the callback returns. If that thread is
 /// busy, the whole desktop's pointer stutters, and after a few slow calls Windows quietly removes
-/// the hook. So this thread does nothing else, and the callbacks only decide and enqueue; the
+/// the hook. So this thread does nothing else, and the callbacks do little more than decide and enqueue; the
 /// render thread does the work.
 ///
 /// The hooks are installed only while the pointer is on, and removed the moment it turns off.
@@ -183,8 +183,11 @@ internal sealed class InputHook
         if (down)
         {
             _shiftTaps.OtherInput();
-            bool interact = ClickRouter.GoesThrough(_clickThrough, Win32.KeyDown(VIRTUAL_KEY.VK_MENU), _altClicks, _altDraws);
+            bool alt = Win32.KeyDown(VIRTUAL_KEY.VK_MENU);
+            bool interact = ClickRouter.GoesThrough(_clickThrough, alt, _altClicks, _altDraws);
             swallow = _router.Down(b, x, y, _suspended, interact, IsOverPassThrough(x, y), out report);
+            // Here and not on the render thread: if that is busy, Alt could be up again before it gets round to this.
+            if (swallow && alt) Win32.KeepAltFromOpeningMenu();
         }
         else
         {

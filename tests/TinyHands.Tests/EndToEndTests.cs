@@ -144,6 +144,34 @@ public class EndToEndTests : AppFolderTests
     }
 
     [Test]
+    public void Drawing_with_alt_never_opens_the_apps_menu_even_while_the_drawing_thread_is_busy()
+    {
+        Settings.Current.HandAsMouse = true;
+        TurnOn();
+        Click(_under.Middle);
+        Eventually(() => _under.Releases == 1, "the app is in front");
+
+        using var free = new ManualResetEventSlim();
+        using var done = new ManualResetEventSlim();
+        _app.Overlay.Post(() => { free.Wait(1500); done.Set(); }); // less than the watchdog allows
+        try
+        {
+            KeyDown(Keys.Menu);
+            Press();
+            Release();
+            KeyUp(Keys.Menu);
+            _under.CatchUp();
+            Assert.That(done.IsSet, Is.False, "the drawing thread was busy all along");
+            Assert.That(_under.MenusOpened, Is.Zero);
+        }
+        finally
+        {
+            free.Set();
+            done.Wait(5000);
+        }
+    }
+
+    [Test]
     public void Switching_the_hand_to_the_mouse_and_back_works_at_once()
     {
         TurnOn();
