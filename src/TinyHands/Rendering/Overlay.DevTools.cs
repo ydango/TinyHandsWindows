@@ -110,12 +110,12 @@ internal sealed partial class Overlay
         {
             cursor = new Point(m.X + m.Width / 3, m.Y + m.Height / 2);
             Pump(60);
-            o.Input.Inject(new InputEvent(InputKind.Down, cursor.X, cursor.Y, true));
+            o.Input.Inject(new InputEvent(InputKind.Down, cursor.X, cursor.Y, MouseButtons.Left));
             for (int i = 1; i <= 20; i++)
             {
-                o.Input.Inject(new InputEvent(InputKind.Drag, cursor.X + i * 15, cursor.Y - i * 6, true));
+                o.Input.Inject(new InputEvent(InputKind.Drag, cursor.X + i * 15, cursor.Y - i * 6, MouseButtons.Left));
             }
-            o.Input.Inject(new InputEvent(InputKind.Up, cursor.X + 300, cursor.Y - 120, true));
+            o.Input.Inject(new InputEvent(InputKind.Up, cursor.X + 300, cursor.Y - 120, MouseButtons.Left));
             Pump(150);
         }
         int LinesOn(Rectangle m) => all.Where(s => s.Rect == m).Sum(s => s.Ink.Count);

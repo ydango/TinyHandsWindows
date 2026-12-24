@@ -2,32 +2,32 @@ namespace TinyHands.Tests;
 
 public class ClickRouterTests
 {
-    private const int Left = 0, Right = 1, Middle = 2;
+    private const MouseButtons Left = MouseButtons.Left, Right = MouseButtons.Right, Middle = MouseButtons.Middle;
     private ClickRouter _r = null!;
     private InputEvent? _last;
 
     [SetUp]
     public void NewRouter() => _r = new ClickRouter();
 
-    private bool Down(int b, bool suspended = false, bool interact = false, bool overUi = false) =>
+    private bool Down(MouseButtons b, bool suspended = false, bool interact = false, bool overUi = false) =>
         _r.Down(b, 10, 20, suspended, interact, overUi, out _last);
 
-    private bool Up(int b) => _r.Up(b, 30, 40, out _last);
+    private bool Up(MouseButtons b) => _r.Up(b, 30, 40, out _last);
 
     [Test]
     public void Plain_click_is_swallowed_and_reported_as_a_tap()
     {
         Assert.That(Down(Left), Is.True);
-        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.Down, 10, 20, true)));
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.Down, 10, 20, Left)));
         Assert.That(Up(Left), Is.True);
-        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.Up, 30, 40, true)));
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.Up, 30, 40, Left)));
     }
 
     [Test]
-    public void Right_and_middle_clicks_are_swallowed_too_but_not_marked_left()
+    public void Right_and_middle_clicks_are_swallowed_too()
     {
         Assert.That(Down(Right), Is.True);
-        Assert.That(_last!.Value.Left, Is.False);
+        Assert.That(_last!.Value.Button, Is.EqualTo(Right));
         Assert.That(Up(Right), Is.True);
         Assert.That(Down(Middle), Is.True);
         Assert.That(Up(Middle), Is.True);
@@ -38,15 +38,32 @@ public class ClickRouterTests
     {
         Assert.That(_r.Move(1, 1), Is.Null);
         Down(Left);
-        Assert.That(_r.Move(5, 6), Is.EqualTo(new InputEvent(InputKind.Drag, 5, 6, true)));
+        Assert.That(_r.Move(5, 6), Is.EqualTo(new InputEvent(InputKind.Drag, 5, 6, Left)));
         Up(Left);
         Assert.That(_r.Move(7, 8), Is.Null);
     }
 
     [Test]
-    public void Moving_with_a_right_press_does_not_draw()
+    public void Moving_with_a_swallowed_right_press_draws_too()
     {
         Down(Right);
+        Assert.That(_r.DrawingHeld, Is.True);
+        Assert.That(_r.Move(5, 6), Is.EqualTo(new InputEvent(InputKind.Drag, 5, 6, Right)));
+        Up(Right);
+        Assert.That(_r.Move(7, 8), Is.Null);
+    }
+
+    [Test]
+    public void Moving_with_a_middle_press_does_not_draw()
+    {
+        Down(Middle);
+        Assert.That(_r.Move(5, 6), Is.Null);
+    }
+
+    [Test]
+    public void Moving_with_a_right_press_that_went_to_the_app_does_not_draw()
+    {
+        Down(Right, interact: true);
         Assert.That(_r.Move(5, 6), Is.Null);
     }
 
@@ -160,15 +177,15 @@ public class ClickRouterTests
         Assert.That(_last, Is.Null, "a second release belongs to no press");
     }
 
-    [TestCase(Left, true)]
-    [TestCase(Right, false)]
-    public void Clicks_that_go_through_say_which_button_and_where(int button, bool left)
+    [TestCase(Left)]
+    [TestCase(Right)]
+    public void Clicks_that_go_through_say_which_button_and_where(MouseButtons button)
     {
         Down(button, interact: true);
-        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.InteractDown, 10, 20, left)));
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.InteractDown, 10, 20, button)));
         Up(button);
-        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.InteractUp, 30, 40, left)));
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.InteractUp, 30, 40, button)));
         Down(button, overUi: true);
-        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.PassThroughDown, 10, 20, left)));
+        Assert.That(_last, Is.EqualTo(new InputEvent(InputKind.PassThroughDown, 10, 20, button)));
     }
 }

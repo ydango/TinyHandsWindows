@@ -106,10 +106,10 @@ treatment as its press. Some cases let the click through:
 
 A swallowed press goes to `PointerController`. If it is released within `Tuning.TapSlop` pixels of where
 it started, it is a tap: the hand presses and springs back, and the tap sound plays. If it moves further, it
-becomes a stroke of ink starting at the press point.
+becomes a stroke of ink starting at the press point: a freehand line for the left button, a rectangle for the right one.
 
 The stroke is drawn with an `InkPen`: a solid line in the chosen colour (`InkColors`) and thickness (`LineThicknesses`), or the
-highlighter if that setting is on. Holding Ctrl adds an arrowhead to a line, and holding Shift swaps to the other pen. `Overlay` reads both keys every frame and
+highlighter if that setting is on. Holding Ctrl adds an arrowhead to a line but not to a rectangle, and holding Shift swaps to the other pen. `Overlay` reads both keys every frame and
 passes the pen to `Ink.SetPen`, which restyles the whole stroke, so they can change partway through. Shift presses
 while drawing never count towards the double tap (`ShiftTapDetector`). `Ink` draws a highlighter stroke as one
 see-through path, so it doesn't get darker where it crosses itself.

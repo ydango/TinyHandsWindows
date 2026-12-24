@@ -10,7 +10,8 @@ internal readonly record struct InkPen(Color Color, float Width, bool Arrow, boo
 /// current monitor's own pixels, and reads <see cref="Press"/> and <see cref="GripX"/> to pose the hand.
 internal sealed class PointerController
 {
-    private PointF? _downPoint; // where the left button went down, while it is held
+    private PointF? _downPoint; // where the button that draws went down, while it is held
+    private MouseButtons _drawingButton; // that button: left for a line, right for a rectangle
 
     /// 0 at rest, 1 pressed all the way in. Jumps to 1 on a press and eases back after release.
     public double Press { get; private set; }
@@ -56,9 +57,10 @@ internal sealed class PointerController
                 Press = 1;
                 Held = true;
                 tapped = true;
-                if (e.Left)
+                if (_downPoint == null && e.Button is MouseButtons.Left or MouseButtons.Right) // the first one held draws
                 {
                     _downPoint = new PointF(e.X, e.Y);
+                    _drawingButton = e.Button;
                 }
                 return RectangleF.Empty;
 
@@ -71,13 +73,13 @@ internal sealed class PointerController
                         return RectangleF.Empty; // still a tap, not a drag
                     }
                     ink.Color = pen.Color;
-                    ink.Begin(start, pen.Width, pen.Highlighter);
+                    ink.Begin(start, pen.Width, pen.Highlighter, rectangle: _drawingButton == MouseButtons.Right);
                 }
                 return ink.Extend(point, pen.Arrow);
 
             case InputKind.Up:
                 Held = false;
-                if (e.Left)
+                if (e.Button == _drawingButton)
                 {
                     _downPoint = null;
                     ink.End(now);

@@ -7,14 +7,15 @@ internal sealed class HelpWindow : Form
         "Click the tray icon, or press Ctrl+Alt+H, to turn the pointer on or off.\n\n" +
         "Click — tap (nothing underneath gets clicked)\n" +
         "Hold and drag — draw on the screen\n" +
+        "Hold and drag with the right button — draw a rectangle around something\n" +
         "Hold Ctrl while drawing a line — add an arrowhead\n" +
-        "Hold Shift while drawing — switch that line to the highlighter (or back to a line)\n" +
+        "Hold Shift while drawing — use the highlighter this time (or a line, if the highlighter is on)\n" +
         "Pen button on the toolbar — switch between a line and a yellow highlighter\n" +
         "Color button on the toolbar — choose the line's color\n" +
         "Hold Alt while clicking — click for real\n" +
         "Double-tap Shift — let every click through, until you double-tap again. Meanwhile, hold Alt to draw\n" +
         "To use the hand as your normal mouse — turn on Use the hand as the mouse, under Options in the tray menu. " +
-        "Clicks and drags then work in your apps, and you hold Alt to draw (Ctrl+Alt for an arrow)\n" +
+        "Clicks and drags then work in your apps, and you hold Alt to draw (Ctrl+Alt for an arrow, or the right button for a rectangle)\n" +
         "Ctrl+Alt+X — clear the drawing\n" +
         "Ctrl+Alt+Z — undo: take away the last line, or bring back what you just cleared. The undo button on the toolbar does the same\n" +
         "Esc — clear everything and turn the pointer off\n\n" +

@@ -2,13 +2,14 @@ using System.Drawing.Drawing2D;
 
 namespace TinyHands;
 
-/// Freehand strokes drawn on the overlay. Finished strokes wait, then fade out.
+/// Freehand strokes and rectangles drawn on the overlay. Finished strokes wait, then fade out.
 /// Used only on the render thread.
 internal sealed class Ink
 {
     private sealed class Stroke
     {
-        public readonly List<PointF> Points = new();
+        public readonly List<PointF> Points = new(); // for a rectangle, only two opposite corners
+        public bool Rectangle; // never has an arrowhead
         public readonly long Number = Interlocked.Increment(ref _drawn); // higher is newer, on any monitor
         public Color Color;
         public float Width;
@@ -33,9 +34,9 @@ internal sealed class Ink
     /// Whether a finished stroke is waiting to fade or fading. `fadeSeconds` is as in <see cref="Tick"/>.
     public bool IsFading(double fadeSeconds) => fadeSeconds > 0 && _strokes.Any(s => s.EndedAt >= 0);
 
-    public void Begin(PointF p, float width, bool highlighter = false)
+    public void Begin(PointF p, float width, bool highlighter = false, bool rectangle = false)
     {
-        _current = new Stroke { Color = Color, Width = width, Highlighter = highlighter };
+        _current = new Stroke { Color = Color, Width = width, Highlighter = highlighter, Rectangle = rectangle };
         _current.Points.Add(p);
         _strokes.Add(_current);
         UpdateBounds(_current);
@@ -50,6 +51,12 @@ internal sealed class Ink
         }
         return Change(s =>
         {
+            if (s.Rectangle)
+            {
+                s.Points.RemoveRange(1, s.Points.Count - 1);
+                s.Points.Add(p);
+                return;
+            }
             var last = s.Points[^1];
             if (Math.Abs(p.X - last.X) + Math.Abs(p.Y - last.Y) >= 1.5f)
             {
@@ -62,9 +69,12 @@ internal sealed class Ink
     /// Redraws the whole stroke being drawn with this pen: Ctrl or Shift went down or up partway through.
     public RectangleF SetPen(InkPen pen)
     {
-        bool arrow = pen.Arrow && !pen.Highlighter;
-        if (_current is not { } c
-            || (c.Color == pen.Color && c.Width == pen.Width && c.Highlighter == pen.Highlighter && c.Arrow == arrow))
+        if (_current is not { } c)
+        {
+            return RectangleF.Empty;
+        }
+        bool arrow = pen.Arrow && !pen.Highlighter && !c.Rectangle;
+        if (c.Color == pen.Color && c.Width == pen.Width && c.Highlighter == pen.Highlighter && c.Arrow == arrow)
         {
             return RectangleF.Empty;
         }
@@ -211,6 +221,13 @@ internal sealed class Ink
         if (pts.Count == 1)
         {
             path.AddLine(pts[0], new PointF(pts[0].X + 0.01f, pts[0].Y));
+            return path;
+        }
+        if (s.Rectangle)
+        {
+            // Never quite flat: GDI+ draws nothing for a rectangle without width or height.
+            path.AddRectangle(new RectangleF(Math.Min(pts[0].X, pts[1].X), Math.Min(pts[0].Y, pts[1].Y),
+                Math.Max(0.01f, Math.Abs(pts[1].X - pts[0].X)), Math.Max(0.01f, Math.Abs(pts[1].Y - pts[0].Y))));
             return path;
         }
         // Midpoint quadratic smoothing, written as cubic Béziers.

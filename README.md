@@ -87,10 +87,11 @@ and NUnit). None of those ship. Every CI build checks this with `scripts/check-s
 | Right-click the tray icon | Menu: pointer, tap sound, size, line or highlighter, line color and thickness, fade time, options, sharing one window, settings |
 | Click | Tap (nothing underneath gets clicked) |
 | Hold and drag | Draw on the screen |
+| Hold and drag with the right button | Draw a rectangle around something |
 | Hold **Ctrl** while drawing a line | Add an arrowhead to the end of the line |
 | Pen button on the toolbar | Switch between a solid line and a broad yellow highlighter |
 | Color button on the toolbar | Choose the color of solid lines |
-| Hold **Shift** while drawing | Use the other pen for this line only |
+| Hold **Shift** while drawing | Use the other pen for this line or rectangle only |
 | Hold **Alt** while clicking | Click for real |
 | Double-tap **Shift** | Let every click through until you double-tap again. Meanwhile, hold **Alt** to draw |
 | **Ctrl+Alt+X** | Clear the drawing |
@@ -115,7 +116,7 @@ Drawings fade 4.5 seconds after you finish them. To change that, or to keep them
 the tray icon and choose **Drawings fade after**. For thinner or thicker lines, choose **Line thickness** there.
 
 **Shift** changes the whole line, including the part already drawn, and letting go changes it back. To keep the
-change, release the mouse button first. The highlighter never gets an arrowhead.
+change, release the mouse button first. The highlighter never gets an arrowhead, and neither does a rectangle.
 
 **Ctrl+Alt+Z** takes away the last line you drew. Press it again to take away the one before. After you clear the drawing with
 **Ctrl+Alt+X**, it brings back all the lines, on every monitor, and they wait their full time again before they fade. If you
@@ -135,6 +136,7 @@ stays on until you turn it off. While the pointer is on:
 | Click, double-click, right-click or drag | Works in the app underneath, as with your normal mouse |
 | Hold **Alt** and drag | Draw a line. Once it has started you can let go of **Alt** |
 | Hold **Ctrl+Alt** and drag | Draw a line with an arrowhead. Keep holding **Ctrl** until you release the mouse button |
+| Hold **Alt** and drag with the right button | Draw a rectangle |
 | Hold **Alt+Shift** and drag | Draw with the other pen: the highlighter, or a line if the highlighter is on |
 | Hold **Alt** and click | Tap (nothing underneath gets clicked) |
 | Double-tap **Shift** | Switch to taps and drawing without **Alt**, until you double-tap again or turn the pointer off |

@@ -223,6 +223,24 @@ public class EndToEndTests : AppFolderTests
     }
 
     [Test]
+    public void Dragging_with_the_right_button_draws_a_rectangle_that_the_app_underneath_never_notices()
+    {
+        TurnOn();
+        MoveTo(_under.At(0.2, 0.2));
+        PressRight();
+        for (double at = 0.2; at <= 0.6; at += 0.05) MoveTo(_under.At(at, at));
+        ReleaseRight();
+        MoveTo(_under.At(0.8, 0.8)); // the hand hangs below the cursor, so this uncovers the rectangle
+
+        var green = InkColors.Find("green")!.Fixed!.Value;
+        Eventually(() => IsClose(PixelAt(_under.At(0.4, 0.2)), green), "its top edge is on screen, in the chosen color");
+        Assert.That(IsClose(PixelAt(_under.At(0.2, 0.4)), green), Is.True, "and its left edge");
+        Assert.That(IsClose(PixelAt(_under.At(0.4, 0.4)), _under.Color), Is.True, "and it is empty inside");
+        _under.CatchUp();
+        Assert.That((_under.Presses, _under.Releases), Is.EqualTo((0, 0)));
+    }
+
+    [Test]
     public void Undo_brings_back_a_cleared_line_and_then_takes_it_away()
     {
         TurnOn();

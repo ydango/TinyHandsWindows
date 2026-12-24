@@ -9,7 +9,7 @@ namespace TinyHands;
 
 internal enum InputKind { Down, Up, Drag, InteractDown, InteractUp, PassThroughDown, ToggleClickThrough }
 
-internal readonly record struct InputEvent(InputKind Kind, int X, int Y, bool Left);
+internal readonly record struct InputEvent(InputKind Kind, int X, int Y, MouseButtons Button);
 
 /// Low-level mouse and keyboard hooks. While the pointer is on, clicks are swallowed (they become
 /// taps) and reported to the overlay; the keyboard hook only watches for a double-tap of Shift.
@@ -141,13 +141,13 @@ internal sealed class InputHook
         _mouseHook = _keyHook = default;
     }
 
-    private static int Button(uint msg, uint mouseData) => msg switch
+    private static MouseButtons Button(uint msg, uint mouseData) => msg switch
     {
-        PInvoke.WM_LBUTTONDOWN or PInvoke.WM_LBUTTONUP => 0,
-        PInvoke.WM_RBUTTONDOWN or PInvoke.WM_RBUTTONUP => 1,
-        PInvoke.WM_MBUTTONDOWN or PInvoke.WM_MBUTTONUP => 2,
-        PInvoke.WM_XBUTTONDOWN or PInvoke.WM_XBUTTONUP => (mouseData >> 16) == 1 ? 3 : 4,
-        _ => -1,
+        PInvoke.WM_LBUTTONDOWN or PInvoke.WM_LBUTTONUP => MouseButtons.Left,
+        PInvoke.WM_RBUTTONDOWN or PInvoke.WM_RBUTTONUP => MouseButtons.Right,
+        PInvoke.WM_MBUTTONDOWN or PInvoke.WM_MBUTTONUP => MouseButtons.Middle,
+        PInvoke.WM_XBUTTONDOWN or PInvoke.WM_XBUTTONUP => (mouseData >> 16) == 1 ? MouseButtons.XButton1 : MouseButtons.XButton2,
+        _ => MouseButtons.None,
     };
 
     private unsafe LRESULT MouseProc(int nCode, WPARAM wParam, LPARAM lParam)
@@ -172,8 +172,8 @@ internal sealed class InputHook
 
         bool down = msg is PInvoke.WM_LBUTTONDOWN or PInvoke.WM_RBUTTONDOWN or PInvoke.WM_MBUTTONDOWN or PInvoke.WM_XBUTTONDOWN;
         bool up = msg is PInvoke.WM_LBUTTONUP or PInvoke.WM_RBUTTONUP or PInvoke.WM_MBUTTONUP or PInvoke.WM_XBUTTONUP;
-        int b = Button(msg, info->mouseData);
-        if (b < 0 || (!down && !up))
+        var b = Button(msg, info->mouseData);
+        if (b == MouseButtons.None || (!down && !up))
         {
             return PInvoke.CallNextHookEx(_mouseHook, nCode, wParam, lParam); // wheel etc.
         }
@@ -207,10 +207,10 @@ internal sealed class InputHook
             var info = (KBDLLHOOKSTRUCT*)lParam.Value;
             var vk = (VIRTUAL_KEY)info->vkCode;
             bool isShift = vk is VIRTUAL_KEY.VK_SHIFT or VIRTUAL_KEY.VK_LSHIFT or VIRTUAL_KEY.VK_RSHIFT;
-            if (_shiftTaps.Key(isShift, info->flags.HasFlag(KBDLLHOOKSTRUCT_FLAGS.LLKHF_UP), Environment.TickCount64, _router.LeftHeld))
+            if (_shiftTaps.Key(isShift, info->flags.HasFlag(KBDLLHOOKSTRUCT_FLAGS.LLKHF_UP), Environment.TickCount64, _router.DrawingHeld))
             {
                 _clickThrough = !_clickThrough;
-                Post(new InputEvent(InputKind.ToggleClickThrough, 0, 0, false));
+                Post(new InputEvent(InputKind.ToggleClickThrough, 0, 0, MouseButtons.None));
             }
         }
         return PInvoke.CallNextHookEx(_keyHook, nCode, wParam, lParam);

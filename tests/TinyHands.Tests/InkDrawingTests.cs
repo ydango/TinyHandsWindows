@@ -96,6 +96,51 @@ public class InkDrawingTests
         });
     }
 
+    private static Ink Box(params PointF[] corners)
+    {
+        var ink = new Ink { Color = Color.Red };
+        ink.Begin(corners[0], Width, rectangle: true);
+        foreach (var p in corners.Skip(1)) ink.Extend(p, arrow: true);
+        return ink;
+    }
+
+    [TestCase(80, 100, 220, 200)]
+    [TestCase(220, 200, 80, 100)]
+    [TestCase(220, 100, 80, 200)]
+    public void A_rectangle_goes_from_corner_to_corner_whichever_way_it_is_dragged(int fromX, int fromY, int toX, int toY)
+    {
+        using var bmp = Paint(Box(new PointF(fromX, fromY), new PointF(150, 280), new PointF(toX, toY)));
+        Assert.Multiple(() =>
+        {
+            foreach (var (x, y) in new[] { (80, 100), (220, 100), (80, 200), (220, 200), (150, 100), (150, 200), (80, 150), (220, 150) })
+                Assert.That(Inked(bmp, x, y), Is.True, $"on the edge at {x},{y}");
+            Assert.That(Inked(bmp, 150, 150), Is.False, "empty inside");
+            Assert.That(Inked(bmp, 150, 280), Is.False, "nothing where the mouse only passed");
+            Assert.That(Inked(bmp, toX - 17, toY - 8) || Inked(bmp, toX - 17, toY + 8) || Inked(bmp, toX + 17, toY - 8) || Inked(bmp, toX + 17, toY + 8), Is.False, "no arrowhead");
+        });
+    }
+
+    [TestCase(220, 100)]
+    [TestCase(80, 240)]
+    public void A_flat_rectangle_still_shows(int toX, int toY)
+    {
+        using var bmp = Paint(Box(new PointF(80, 100), new PointF(toX, toY)));
+        Assert.That(Inked(bmp, (80 + toX) / 2, (100 + toY) / 2), Is.True);
+    }
+
+    [Test]
+    public void Shift_changes_the_pen_of_a_rectangle_and_ctrl_changes_nothing()
+    {
+        var ink = Box(new PointF(80, 100), new PointF(220, 200));
+        Assert.That(ink.SetPen(new InkPen(Color.Red, Width, Arrow: true)).IsEmpty, Is.True, "Ctrl");
+
+        var changed = ink.SetPen(new InkPen(Color.Yellow, 30, Arrow: false, Highlighter: true));
+        Assert.That(changed.Contains(new RectangleF(65, 85, 170, 130)), Is.True, "repaints the broad edges");
+        using var bmp = Paint(ink);
+        Assert.That(bmp.GetPixel(150, 110).A, Is.InRange(50, 200), "broad and see-through");
+        Assert.That(bmp.GetPixel(150, 150).A, Is.Zero, "still empty inside");
+    }
+
     [Test]
     public void A_stroke_that_has_not_moved_yet_is_a_dot()
     {

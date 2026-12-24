@@ -19,6 +19,8 @@ internal static class Desktop
 
     public static void Press() => Mouse(LEFT_DOWN);
     public static void Release() => Mouse(LEFT_UP);
+    public static void PressRight() => Mouse(RIGHT_DOWN);
+    public static void ReleaseRight() => Mouse(RIGHT_UP);
     public static void Scroll(int notches) => Mouse(WHEEL, data: notches * 120);
 
     public static void Click(Point p)
@@ -31,8 +33,8 @@ internal static class Desktop
     public static void RightClick(Point p)
     {
         MoveTo(p);
-        Mouse(RIGHT_DOWN);
-        Mouse(RIGHT_UP);
+        PressRight();
+        ReleaseRight();
     }
 
     public static void KeyDown(Keys key)
@@ -53,6 +55,7 @@ internal static class Desktop
     public static void ReleaseAll()
     {
         if (IsDown(Keys.LButton)) Release();
+        if (IsDown(Keys.RButton)) ReleaseRight();
         foreach (var key in new[] { Keys.ControlKey, Keys.Menu, Keys.ShiftKey })
         {
             if (IsDown(key)) KeyUp(key);

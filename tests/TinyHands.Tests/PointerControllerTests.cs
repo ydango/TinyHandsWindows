@@ -16,8 +16,8 @@ public class PointerControllerTests
         _ink = new Ink();
     }
 
-    private RectangleF Send(InputKind kind, int x, int y, bool left = true, InkPen? pen = null) =>
-        _p.Handle(new InputEvent(kind, x, y, left), _ink, pen ?? Pen, now: 1000, out _tapped);
+    private RectangleF Send(InputKind kind, int x, int y, MouseButtons button = MouseButtons.Left, InkPen? pen = null) =>
+        _p.Handle(new InputEvent(kind, x, y, button), _ink, pen ?? Pen, now: 1000, out _tapped);
 
     /// Runs frames until the pointer stops moving; returns how many it took.
     private int SettleFully(double cursorX = 500, double width = 1920)
@@ -86,12 +86,51 @@ public class PointerControllerTests
     }
 
     [Test]
-    public void A_right_button_press_presses_in_but_never_draws()
+    public void A_middle_button_press_presses_in_but_never_draws()
     {
-        Send(InputKind.Down, 100, 100, left: false);
+        Send(InputKind.Down, 100, 100, MouseButtons.Middle);
         Assert.That(_p.Press, Is.EqualTo(1));
         Send(InputKind.Drag, 300, 300);
         Assert.That(_ink.IsDrawing, Is.False);
+    }
+
+    [Test]
+    public void A_right_click_is_a_tap()
+    {
+        Send(InputKind.Down, 100, 100, MouseButtons.Right);
+        Assert.That(_tapped, Is.True);
+        Send(InputKind.Drag, 102, 101, MouseButtons.Right);
+        Send(InputKind.Up, 102, 101, MouseButtons.Right);
+        Assert.That(_ink.Count, Is.Zero);
+    }
+
+    [Test]
+    public void Dragging_with_the_right_button_draws_a_rectangle_between_the_corners([Values] bool rightButton)
+    {
+        var button = rightButton ? MouseButtons.Right : MouseButtons.Left;
+        Send(InputKind.Down, 50, 60, button);
+        Send(InputKind.Drag, 100, 90, button);
+        Send(InputKind.Drag, 200, 160, button);
+        Send(InputKind.Up, 200, 160, button);
+        Assert.That(_ink.IsDrawing, Is.False);
+
+        using var picture = new Bitmap(300, 300);
+        using (var g = Graphics.FromImage(picture)) _ink.Draw(g, new RectangleF(0, 0, 300, 300));
+        Assert.That(picture.GetPixel(200, 60).A > 128, Is.EqualTo(rightButton), "a corner the mouse never went to");
+    }
+
+    [TestCase(MouseButtons.Left, MouseButtons.Right)]
+    [TestCase(MouseButtons.Right, MouseButtons.Left)]
+    public void The_button_that_was_first_goes_on_drawing_when_the_other_is_clicked(MouseButtons first, MouseButtons other)
+    {
+        Send(InputKind.Down, 100, 100, first);
+        Send(InputKind.Drag, 200, 200, first);
+        Send(InputKind.Down, 200, 200, other);
+        Send(InputKind.Up, 200, 200, other);
+        Assert.That(_ink.IsDrawing, Is.True);
+        Send(InputKind.Up, 200, 200, first);
+        Assert.That(_ink.IsDrawing, Is.False);
+        Assert.That(_ink.Count, Is.EqualTo(1));
     }
 
     [Test]
